@@ -134,9 +134,9 @@
     }
   </script>
   
-  <link rel="icon" type="image/png" sizes="16x16" href="favicon.png?v=20261116d">
-  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png?v=20261116d">
-  <link rel="icon" href="favicon.png?v=20261116d">
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon.png?v=20261202a">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png?v=20261202a">
+  <link rel="icon" href="favicon.png?v=20261202a">
 
   <style type="text/tailwindcss">
     /* Visual atualizado (pedido do usuário: reskin baseado no modelo
@@ -1060,6 +1060,16 @@
       </ol>
     </div>
 
+    <style>
+      /* Modo treinamento (acesso na tela de login - opção B: linha fechada, abre ao tocar) */
+      .treino-acesso{border:1px dashed #D9A900;background:#FFFBEB;border-radius:8px;margin-top:8px;text-align:left}
+      .treino-acesso .treino-alternar{width:100%;min-height:44px;border:0;background:none;display:flex;align-items:center;gap:8px;padding:0 12px;font-size:14px;font-weight:600;color:#1F2937;text-align:left;cursor:pointer}
+      .treino-acesso .treino-seta{margin-left:auto;font-weight:400;font-size:12px;color:#44566A}
+      .treino-acesso .treino-corpo{padding:0 12px 12px}
+      .treino-acesso .treino-corpo p{font-size:12px;color:#6B7280;margin:0 0 8px}
+      .treino-acesso .treino-botoes{display:flex;gap:8px}
+      .treino-acesso .treino-botoes button{flex:1;min-height:44px;border:1px solid #D9A900;border-radius:8px;background:#fff;font-size:14px;font-weight:500;color:#1F2937;cursor:pointer}
+    </style>
 <!-- Tela de Login (Bootstrap 5 - igual ao exemplo) -->
     <div id="tela-login" class="min-h-screen flex items-center justify-center p-4">
       <!-- PEDIDO DO USUÁRIO: tela de login menor no navegador (20%) e maior
@@ -1121,6 +1131,20 @@
             <p class="mt-3 sm:mt-5 text-center text-sm">
               <a href="#" id="link-cadastro" class="text-green-600 hover:underline font-semibold" onclick="event.preventDefault(); abrirCadastro();">Criar conta</a>
             </p>
+
+            <div class="treino-acesso" id="treino-acesso">
+              <button type="button" class="treino-alternar" id="treino-alternar" aria-expanded="false" aria-controls="treino-opcoes" onclick="alternarAcessoTreinamento()">
+                <svg width="20" height="20" viewBox="0 0 32 32" aria-hidden="true" style="flex:none"><path d="M16 2 30 16 16 30 2 16z" fill="#F5B800" stroke="#0F1F2E" stroke-width="2" stroke-linejoin="round"/><path d="M16 9v9M16 21.5v1" stroke="#0F1F2E" stroke-width="2.4" stroke-linecap="round"/></svg>
+                <span>Modo treinamento</span><span class="treino-seta" id="treino-seta">▾</span>
+              </button>
+              <div class="treino-corpo hidden" id="treino-opcoes">
+                <p>Pratique com dados fictícios. Nada é gravado.</p>
+                <div class="treino-botoes">
+                  <button type="button" onclick="iniciarTreinamento('solicitante')">Solicitante</button>
+                  <button type="button" onclick="iniciarTreinamento('condutor')">Motorista</button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -4053,41 +4077,42 @@
   </script>
 
   <!-- Scripts -->
-  <script src="config.js?v=20261116d"></script>
-  <script src="Supabase/supabase-client.js?v=20261116d"></script>
-  <script src="api.js?v=20261116d"></script>
-  <script src="utils.js?v=20261116d"></script>
-  <script src="components.js?v=20261116d"></script>
-  <script src="pages/login.js?v=20261116d"></script>
-  <script src="pages/avisos-tempo-real.js?v=20261116d"></script>
-  <script src="pages/cadastro.js?v=20261116d"></script>
-  <script src="pages/nova-solicitacao.js?v=20261116d"></script>
-  <script src="pages/minhas-solicitacoes.js?v=20261116d"></script>
-  <script src="pages/dashboard-solicitante.js?v=20261116d"></script>
-  <script src="pages/viagens-do-dia.js?v=20261116d"></script>
-  <script src="pages/notificacoes.js?v=20261116d"></script>
-  <script src="pages/dashboard-condutor.js?v=20261116d"></script>
-  <script src="pages/painel-dia.js?v=20261116d"></script>
-  <script src="pages/proximas-agendas.js?v=20261116d"></script>
-  <script src="pages/agenda.js?v=20261116d"></script>
-  <script src="pages/agenda-combinada.js?v=20261116d"></script>
-  <script src="pages/agenda-condutor.js?v=20261116d"></script>
-  <script src="pages/registro-km.js?v=20261116d"></script>
-  <script src="pages/gestor.js?v=20261116d"></script>
-  <script src="pages/gerenciamento-solicitacoes.js?v=20261116d"></script>
-  <script src="pages/gerenciar-motoboy-documentos.js?v=20261116d"></script>
-  <script src="pages/gerenciar-condutores.js?v=20261116d"></script>
-  <script src="pages/gerenciar-km.js?v=20261116d"></script>
-  <script src="pages/gerenciar-usuarios.js?v=20261116d"></script>
-  <script src="pages/gerenciar-unidades.js?v=20261116d"></script>
-  <script src="pages/gerenciar-cooperativas.js?v=20261116d"></script>
-  <script src="pages/gerenciar-perfis-acesso.js?v=20261116d"></script>
-  <script src="pages/relatorios.js?v=20261116d"></script>
-  <script src="pages/avisos.js?v=20261116d"></script>
-  <script src="pages/atualizacao-apk.js?v=20261116d"></script>
-  <script src="pages/alterar-senha.js?v=20261116d"></script>
-  <script src="ui-layout.js?v=20261116d"></script>
-  <script src="app.js?v=20261116d"></script>
+  <script src="config.js?v=20261202a"></script>
+  <script src="Supabase/supabase-client.js?v=20261202a"></script>
+  <script src="api.js?v=20261202a"></script>
+  <script src="utils.js?v=20261202a"></script>
+  <script src="components.js?v=20261202a"></script>
+  <script src="pages/login.js?v=20261202a"></script>
+  <script src="pages/avisos-tempo-real.js?v=20261202a"></script>
+  <script src="pages/cadastro.js?v=20261202a"></script>
+  <script src="pages/nova-solicitacao.js?v=20261202a"></script>
+  <script src="pages/minhas-solicitacoes.js?v=20261202a"></script>
+  <script src="pages/dashboard-solicitante.js?v=20261202a"></script>
+  <script src="pages/viagens-do-dia.js?v=20261202a"></script>
+  <script src="pages/notificacoes.js?v=20261202a"></script>
+  <script src="pages/dashboard-condutor.js?v=20261202a"></script>
+  <script src="pages/painel-dia.js?v=20261202a"></script>
+  <script src="pages/proximas-agendas.js?v=20261202a"></script>
+  <script src="pages/agenda.js?v=20261202a"></script>
+  <script src="pages/agenda-combinada.js?v=20261202a"></script>
+  <script src="pages/agenda-condutor.js?v=20261202a"></script>
+  <script src="pages/registro-km.js?v=20261202a"></script>
+  <script src="pages/gestor.js?v=20261202a"></script>
+  <script src="pages/gerenciamento-solicitacoes.js?v=20261202a"></script>
+  <script src="pages/gerenciar-motoboy-documentos.js?v=20261202a"></script>
+  <script src="pages/gerenciar-condutores.js?v=20261202a"></script>
+  <script src="pages/gerenciar-km.js?v=20261202a"></script>
+  <script src="pages/gerenciar-usuarios.js?v=20261202a"></script>
+  <script src="pages/gerenciar-unidades.js?v=20261202a"></script>
+  <script src="pages/gerenciar-cooperativas.js?v=20261202a"></script>
+  <script src="pages/gerenciar-perfis-acesso.js?v=20261202a"></script>
+  <script src="pages/relatorios.js?v=20261202a"></script>
+  <script src="pages/avisos.js?v=20261202a"></script>
+  <script src="pages/atualizacao-apk.js?v=20261202a"></script>
+  <script src="pages/treinamento.js?v=20261202a"></script>
+  <script src="pages/alterar-senha.js?v=20261202a"></script>
+  <script src="ui-layout.js?v=20261202a"></script>
+  <script src="app.js?v=20261202a"></script>
 
   <!-- Proteção contra erro fatal de JavaScript:
        se um arquivo externo falhar, o usuário ainda consegue visualizar o login. -->
