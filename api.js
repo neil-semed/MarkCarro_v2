@@ -599,15 +599,64 @@ async function listarUnidades() {
   return [...new Set((data || []).map(item => item.unidade))];
 }
 
-async function listarSetoresPorUnidade(unidade) {
+async function listarSetoresPorUnidade(unidade, secretariaId) {
   _checarClient();
-  const { data, error } = await _sb
+  let q = _sb
     .from('tabelas_apoio')
     .select('setor, email')
-    .eq('unidade', unidade)
-    .order('setor');
+    .eq('unidade', unidade);
+  if (secretariaId) q = q.eq('secretaria_id', secretariaId);   // tela "Criar conta" (sem login): só a secretaria escolhida
+  const { data, error } = await q.order('setor');
   if (error) throw error;
   return data;
+}
+
+// ============================================================
+// CONTAS COM APROVAÇÃO (etapa 4)
+// ============================================================
+// Secretarias ativas, visíveis sem login (tela "Criar conta").
+async function listarSecretariasPublicas() {
+  _checarClient();
+  const { data, error } = await _sb.rpc('listar_secretarias_publicas');
+  if (error) throw error;
+  return data || [];
+}
+
+// Unidades de uma secretaria, para a tela "Criar conta" (sem login).
+async function listarUnidadesDaSecretaria(secretariaId) {
+  _checarClient();
+  const { data, error } = await _sb.from('tabelas_apoio').select('unidade').eq('secretaria_id', secretariaId).order('unidade');
+  if (error) throw error;
+  return [...new Set((data || []).map(i => i.unidade))];
+}
+
+// Situação da própria conta (funciona mesmo enquanto ela está sem acesso).
+async function minhaSituacaoConta() {
+  _checarClient();
+  const { data, error } = await _sb.rpc('minha_situacao_conta');
+  if (error) throw error;
+  return data || null;
+}
+
+async function listarCadastrosPendentes() {
+  _checarClient();
+  const { data, error } = await _sb.rpc('listar_cadastros_pendentes');
+  if (error) throw error;
+  return data || [];
+}
+
+async function contarCadastrosPendentes() {
+  _checarClient();
+  const { data, error } = await _sb.rpc('contar_cadastros_pendentes');
+  if (error) throw error;
+  return Number(data) || 0;
+}
+
+// decisao: 'aprovar' | 'recusar' | 'reabrir'
+async function decidirCadastro(userId, decisao) {
+  _checarClient();
+  const { error } = await _sb.rpc('decidir_cadastro', { p_user_id: userId, p_decisao: decisao });
+  if (error) throw error;
 }
 
 // ============================================================

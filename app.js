@@ -62,10 +62,8 @@ async function carregarDropdownsApoio() {
   cacheUnidades = resUnidades.status === 'fulfilled' ? (resUnidades.value || []) : [];
 
   try {
-    preencherDropdownUnidades(document.getElementById('cad-unidade'), true);
     preencherDropdownUnidades(document.getElementById('sol-unidade'), false);
 
-    document.getElementById('cad-setor').innerHTML = '<option value="">Selecione a Unidade primeiro</option>';
 
     const datalistUnidades = document.getElementById('lista-unidades-existentes');
     if (datalistUnidades) datalistUnidades.innerHTML = cacheUnidades.map(u => `<option value="${u}"></option>`).join('');
