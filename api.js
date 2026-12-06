@@ -1336,3 +1336,60 @@ async function salvarSecretariaRpc(id, dados, liberadas, copiarDe) {
   if (error) throw error;
   return data;
 }
+
+
+// ============================================================
+// ETAPA 3 - locais com endereço, cooperativas espelhadas, veículos,
+// gestora de frota (DVTI) e designações - ver sql/03_*.sql
+// ============================================================
+async function salvarLocal(id, dados) {
+  _checarClient();
+  const corpo = { nome: dados.nome, endereco: dados.endereco || null };
+  const q = id ? _sb.from('locais').update(corpo).eq('id', id) : _sb.from('locais').insert(corpo);
+  const { data, error } = await q.select();
+  if (error) throw error;
+  if (!data || !data.length) throw new Error('Não foi possível salvar o local (sem permissão).');
+  return data[0];
+}
+
+async function excluirLocal(id) {
+  _checarClient();
+  const { data, error } = await _sb.from('locais').delete().eq('id', id).select();
+  if (error) throw error;
+  if (!data || !data.length) throw new Error('Não foi possível excluir o local (sem permissão).');
+}
+
+async function _rpcEtapa3(nome, params) {
+  _checarClient();
+  const { data, error } = await _sb.rpc(nome, params || {});
+  if (error) throw error;
+  return data;
+}
+
+async function listarCooperativasCompartilhamento() { return (await _rpcEtapa3('listar_cooperativas_compartilhamento')) || []; }
+async function compartilharCooperativa(coopId, secretarias) { return _rpcEtapa3('compartilhar_cooperativa', { p_coop: coopId, p_secs: secretarias }); }
+
+async function listarVeiculos() {
+  _checarClient();
+  const { data, error } = await _sb.from('veiculos').select('*').order('placa');
+  if (error) throw error;
+  return data || [];
+}
+async function listarFrotaGestao() { return (await _rpcEtapa3('listar_frota_gestao')) || []; }
+async function listarSecretariasDestino() { return (await _rpcEtapa3('listar_secretarias_destino')) || []; }
+async function salvarVeiculo(id, dados) { return _rpcEtapa3('salvar_veiculo', { p_id: id || null, p_dados: dados }); }
+async function moverVeiculos(ids, secretariaId) { return _rpcEtapa3('mover_veiculos', { p_ids: ids, p_sec: secretariaId || null }); }
+
+async function listarDesignacoes() { return (await _rpcEtapa3('listar_designacoes')) || []; }
+async function designarCondutor(condutorId, destinoId, inicio, fim, veiculoId) {
+  return _rpcEtapa3('designar_condutor', { p_condutor: condutorId, p_destino: destinoId, p_inicio: inicio, p_fim: fim, p_veiculo: veiculoId || null });
+}
+async function cancelarDesignacao(id) { return _rpcEtapa3('cancelar_designacao', { p_id: id }); }
+async function frotaBaseKm() { return _rpcEtapa3('frota_base_km'); }
+
+async function listarEspelhosCooperativas() {
+  _checarClient();
+  const { data, error } = await _sb.from('cooperativa_secretarias').select('*');
+  if (error) throw error;
+  return data || [];
+}

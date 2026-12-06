@@ -320,3 +320,24 @@ window.debounce = debounce;
 window.mostrarToast = mostrarToast;
 window.renderizarAvisoCnh = renderizarAvisoCnh;
 window.tocarSomNotificacao = tocarSomNotificacao;
+
+
+// ============================================================
+// "Ver mapa" (etapa 3) - abre o Google Maps numa busca; só link externo,
+// sem GPS e sem custo. O texto vem do banco (origem_mapa/destino_mapa):
+// endereço do local da lista, ou o texto digitado em "Outro local".
+// Sem texto = sem botão.
+// ============================================================
+function urlMapa(texto) {
+  const t = String(texto == null ? '' : texto).trim();
+  if (!t) return '';
+  const consulta = /nova lima/i.test(t) ? t : `${t}, Nova Lima, MG`;
+  return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(consulta);
+}
+
+function htmlVerMapa(texto) {
+  const url = urlMapa(texto);
+  if (!url) return '';
+  return `<a class="btn-ver-mapa" href="${url}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" aria-label="Ver no mapa">` +
+    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg> Ver mapa</a>';
+}

@@ -134,9 +134,9 @@
     }
   </script>
   
-  <link rel="icon" type="image/png" sizes="16x16" href="favicon.png?v=20261206a">
-  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png?v=20261206a">
-  <link rel="icon" href="favicon.png?v=20261206a">
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon.png?v=20261206b">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png?v=20261206b">
+  <link rel="icon" href="favicon.png?v=20261206b">
 
   <style type="text/tailwindcss">
     /* Visual atualizado (pedido do usuário: reskin baseado no modelo
@@ -266,6 +266,15 @@
     .trip-route-point.origem::before { background: #10b981; }
     .trip-route-point.destino::before { background: #1e40af; }
     .trip-route-label { @apply block text-[10px] font-semibold text-slate-400 uppercase tracking-wider; }
+
+    /* Etapa 3: botão "Ver mapa" nas viagens e menu "Cadastros" */
+    .btn-ver-mapa { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 2px 8px; min-height: 24px; font-size: 11px; font-weight: 600; line-height: 1.2; color: #1e40af; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; text-decoration: none; vertical-align: middle; white-space: nowrap; }
+    .btn-ver-mapa:hover { background: #dbeafe; }
+    .btn-ver-mapa:focus-visible { outline: 2px solid #1e40af; outline-offset: 2px; }
+    @media (pointer: coarse) { .btn-ver-mapa { min-height: 32px; padding: 4px 10px; font-size: 12px; } }
+    #menu-cadastros .nav-pill, body.ui-admin #header-nav-admin #menu-cadastros .nav-pill { width: 100%; justify-content: flex-start; text-align: left; margin: 0; }
+    #menu-cadastros .nav-pill.hidden, body.ui-admin #header-nav-admin #menu-cadastros .nav-pill.hidden { display: none; }
+    #grupo-cadastros.ativo > .nav-pill { background: #1e293b; color: #fff; border-color: #1e293b; }
 
     /* Linha de metadado com ícone pequeno (solicitante, condutor, etc.) */
     .trip-meta-row { @apply flex items-center gap-1.5 text-xs text-slate-500 mt-2 font-medium; }
@@ -1348,11 +1357,30 @@
               <button id="btn-gerenciar-usuarios" data-aba="gerenciar-usuarios" onclick="abrirGerenciarUsuarios()" class="nav-pill nav-pill-amarelo hidden">
                 <span aria-hidden="true">📁</span> Usuários
               </button>
-              <button id="btn-gerenciar-unidades" data-aba="gerenciar-unidades" onclick="abrirGerenciarUnidades()" class="nav-pill nav-pill-cinza hidden">
-                <span aria-hidden="true">🏢</span> Unidades
-              </button>
-              <button id="btn-gerenciar-cooperativas" data-aba="gerenciar-cooperativas" onclick="abrirGerenciarCooperativas()" class="nav-pill nav-pill-teal hidden">
-                <span aria-hidden="true">🤝</span> Cooperativas
+              <!-- Etapa 3: grupo "Cadastros" (Unidades, Locais, Cooperativas, Veículos).
+                   Cada botão continua com o próprio id/data-aba; o grupo só aparece
+                   se pelo menos um deles estiver liberado (ver atualizarGrupoCadastros). -->
+              <div id="grupo-cadastros" class="relative hidden">
+                <button type="button" id="btn-grupo-cadastros" class="nav-pill nav-pill-cinza" aria-haspopup="true" aria-expanded="false" aria-controls="menu-cadastros" onclick="alternarMenuCadastros(event)">
+                  <span aria-hidden="true">🗃️</span> Cadastros <span aria-hidden="true" class="text-[10px]">▾</span>
+                </button>
+                <div id="menu-cadastros" class="hidden absolute left-0 top-full mt-1 z-50 min-w-[11rem] bg-white border border-slate-200 rounded-xl shadow-lg p-1.5 flex flex-col gap-1">
+                  <button id="btn-gerenciar-unidades" data-aba="gerenciar-unidades" onclick="abrirGerenciarUnidades()" class="nav-pill nav-pill-cinza hidden">
+                    <span aria-hidden="true">🏢</span> Unidades
+                  </button>
+                  <button id="btn-gerenciar-locais" data-aba="gerenciar-locais" onclick="abrirGerenciarLocais()" class="nav-pill nav-pill-cinza hidden">
+                    <span aria-hidden="true">📍</span> Locais
+                  </button>
+                  <button id="btn-gerenciar-cooperativas" data-aba="gerenciar-cooperativas" onclick="abrirGerenciarCooperativas()" class="nav-pill nav-pill-cinza hidden">
+                    <span aria-hidden="true">🤝</span> Cooperativas
+                  </button>
+                  <button id="btn-gerenciar-veiculos" data-aba="gerenciar-veiculos" onclick="abrirGerenciarVeiculos()" class="nav-pill nav-pill-cinza hidden">
+                    <span aria-hidden="true">🚐</span> Veículos
+                  </button>
+                </div>
+              </div>
+              <button id="btn-gerenciar-frota" data-aba="gerenciar-frota" onclick="abrirGerenciarFrota()" class="nav-pill nav-pill-laranja hidden">
+                <span aria-hidden="true">🔁</span> Designações e KM
               </button>
               <button id="btn-gerenciar-secretarias" data-aba="gerenciar-secretarias" onclick="abrirGerenciarSecretarias()" class="nav-pill nav-pill-cinza hidden">
                 <span aria-hidden="true">🏛️</span> Secretarias
@@ -2981,6 +3009,11 @@
                     <option value="">Nenhuma / Selecione...</option>
                   </select>
                 </div>
+                <div id="cond-box-veiculo" class="hidden">
+                  <label class="block text-sm font-medium text-slate-700 mb-1">Veículo</label>
+                  <select id="cond-veiculo" class="input-field" onchange="aoEscolherVeiculoCondutor()"><option value="">Sem veículo cadastrado</option></select>
+                  <p class="text-xs text-slate-500 mt-1">Escolhendo um veículo, placa, modelo e capacidade vêm dele.</p>
+                </div>
                 <div>
                   <label class="block text-sm font-medium text-slate-700 mb-1">Placa</label>
                   <input type="text" id="cond-placa" class="input-field" style="text-transform:uppercase;">
@@ -3634,6 +3667,200 @@
         </div>
 
         <!-- ============================================================
+             TELA: Locais (Cadastros) - pages/gerenciar-locais.js
+             ============================================================ -->
+        <div id="tela-gerenciar-locais" class="hidden animate-fade-in">
+          <div class="flex items-center justify-between gap-3 mb-4">
+            <h2 class="text-lg font-semibold text-slate-900 flex items-center gap-2"><span aria-hidden="true">📍</span> Gerenciar Locais</h2>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="card p-4 sm:p-6 lg:col-span-1 self-start">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-semibold text-slate-900" id="titulo-form-local">Novo Local</h3>
+                <button id="btn-cancelar-edicao-local" onclick="limparFormLocal()" class="hidden text-xs text-mc-vermelho hover:underline">Cancelar edição</button>
+              </div>
+              <form id="form-local" class="space-y-3" onsubmit="event.preventDefault(); salvarLocalForm();">
+                <input type="hidden" id="local-id-edicao">
+                <div>
+                  <label class="block text-sm font-medium text-slate-700 mb-1">Nome *</label>
+                  <input type="text" id="local-nome" class="input-field" required>
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-slate-700 mb-1">Endereço</label>
+                  <input type="text" id="local-endereco" class="input-field" placeholder="Rua, número, bairro">
+                  <p class="text-xs text-slate-500 mt-1">Com endereço, o botão "Ver mapa" aparece nas viagens novas que usam este local. Sem endereço, o botão não aparece.</p>
+                </div>
+                <button type="submit" class="btn-primary w-full">Salvar</button>
+              </form>
+            </div>
+            <div class="card p-4 sm:p-6 lg:col-span-2">
+              <h3 class="text-base font-semibold text-slate-900 mb-4">Locais cadastrados</h3>
+              <div class="flex flex-wrap items-center gap-2 mb-4">
+                <input type="search" id="filtro-local-busca" class="input-field text-sm" style="width:15rem;max-width:100%;" placeholder="Buscar por nome ou endereço" oninput="aplicarFiltroLocais()">
+                <select id="filtro-local-situacao" class="input-field text-sm" style="width:12rem;max-width:100%;" onchange="aplicarFiltroLocais()">
+                  <option value="">Todos os locais</option>
+                  <option value="sem">Sem endereço</option>
+                  <option value="com">Com endereço</option>
+                </select>
+                <button type="button" class="btn-outline btn-limpar btn-filtro-g btn-filtro-alt text-sm" onclick="limparFiltrosLocais()">Limpar filtros</button>
+              </div>
+              <p id="locais-resumo" class="text-xs text-slate-500 mb-2"></p>
+              <div class="table-container" style="overflow-x:auto;">
+                <table class="w-full text-sm" style="border-collapse:collapse;">
+                  <thead><tr><th class="table-th">Nome</th><th class="table-th">Endereço</th><th class="table-th">Ações</th></tr></thead>
+                  <tbody id="tb-locais"><tr><td colspan="3" class="text-center text-slate-500 py-8">Carregando...</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============================================================
+             TELA: Veículos (Cadastros) - pages/gerenciar-veiculos.js
+             ============================================================ -->
+        <div id="tela-gerenciar-veiculos" class="hidden animate-fade-in">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h2 class="text-lg font-semibold text-slate-900 flex items-center gap-2"><span aria-hidden="true">🚐</span> Veículos</h2>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="btn-trazer-veiculos" class="btn-outline text-sm hidden" onclick="abrirTrazerVeiculosCooperativa()">Trazer veículos da cooperativa</button>
+              <button type="button" id="btn-mover-selecionados" class="btn-outline text-sm hidden" onclick="moverVeiculosSelecionados()">Mover selecionados</button>
+            </div>
+          </div>
+          <p id="veiculos-aviso" class="text-sm text-slate-600 mb-3"></p>
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div id="veiculos-coluna-form" class="card p-4 sm:p-6 lg:col-span-1 self-start hidden">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-semibold text-slate-900" id="titulo-form-veiculo">Novo Veículo</h3>
+                <button id="btn-cancelar-edicao-veiculo" onclick="limparFormVeiculo()" class="hidden text-xs text-mc-vermelho hover:underline">Cancelar edição</button>
+              </div>
+              <form id="form-veiculo" class="space-y-3" onsubmit="event.preventDefault(); salvarVeiculoForm();">
+                <input type="hidden" id="veiculo-id-edicao">
+                <div>
+                  <label class="block text-sm font-medium text-slate-700 mb-1">Placa *</label>
+                  <input type="text" id="veiculo-placa" class="input-field" style="text-transform:uppercase;" required>
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-slate-700 mb-1">Modelo</label>
+                  <input type="text" id="veiculo-modelo" class="input-field">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Tipo *</label>
+                    <select id="veiculo-tipo" class="input-field">
+                      <option>Carro</option><option>Van</option><option>Ônibus</option><option>Motocicleta</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Lugares</label>
+                    <input type="number" min="1" id="veiculo-capacidade" class="input-field">
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-slate-700 mb-1">Cooperativa</label>
+                  <select id="veiculo-cooperativa" class="input-field"><option value="">Nenhuma</option></select>
+                </div>
+                <div id="veiculo-box-secretaria">
+                  <label class="block text-sm font-medium text-slate-700 mb-1">Secretaria</label>
+                  <select id="veiculo-secretaria" class="input-field"><option value="">Sem secretaria (ainda não distribuído)</option></select>
+                </div>
+                <label id="veiculo-box-ativo" class="hidden flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" id="veiculo-ativo" checked> Veículo ativo</label>
+                <button type="submit" class="btn-primary w-full">Salvar</button>
+              </form>
+            </div>
+            <div id="veiculos-coluna-lista" class="card p-4 sm:p-6 lg:col-span-2">
+              <h3 class="text-base font-semibold text-slate-900 mb-4">Veículos cadastrados</h3>
+              <div class="flex flex-wrap items-center gap-2 mb-4">
+                <input type="search" id="filtro-veiculo-busca" class="input-field text-sm" style="width:14rem;max-width:100%;" placeholder="Buscar placa ou modelo" oninput="aplicarFiltroVeiculos()">
+                <select id="filtro-veiculo-secretaria" class="input-field text-sm hidden" style="width:13rem;max-width:100%;" onchange="aplicarFiltroVeiculos()"></select>
+                <select id="filtro-veiculo-cooperativa" class="input-field text-sm" style="width:13rem;max-width:100%;" onchange="aplicarFiltroVeiculos()"></select>
+                <button type="button" class="btn-outline btn-limpar btn-filtro-g btn-filtro-alt text-sm" onclick="limparFiltrosVeiculos()">Limpar filtros</button>
+              </div>
+              <div class="table-container" style="overflow-x:auto;">
+                <table class="w-full text-sm" style="border-collapse:collapse;">
+                  <thead><tr>
+                    <th class="table-th veic-col-gestao hidden" style="width:1%"></th>
+                    <th class="table-th">Placa</th><th class="table-th">Modelo</th><th class="table-th">Tipo</th><th class="table-th">Lugares</th>
+                    <th class="table-th">Cooperativa</th><th class="table-th">Secretaria</th>
+                    <th class="table-th veic-col-gestao hidden">Condutores</th><th class="table-th">Status</th>
+                    <th class="table-th veic-col-gestao hidden">Ações</th>
+                  </tr></thead>
+                  <tbody id="tb-veiculos"><tr><td colspan="10" class="text-center text-slate-500 py-8">Carregando...</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============================================================
+             TELA: Designações e KM da frota (gestora de frota / superadmin) - pages/gerenciar-frota.js
+             ============================================================ -->
+        <div id="tela-gerenciar-frota" class="hidden animate-fade-in">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h2 class="text-lg font-semibold text-slate-900 flex items-center gap-2"><span aria-hidden="true">🔁</span> Designações e KM da frota</h2>
+            <div class="flex gap-2" role="tablist">
+              <button type="button" id="frota-aba-designacoes" role="tab" class="btn-primary text-sm" onclick="mostrarAbaFrota('designacoes')">Designações</button>
+              <button type="button" id="frota-aba-km" role="tab" class="btn-outline text-sm" onclick="mostrarAbaFrota('km')">KM por secretaria e veículo</button>
+            </div>
+          </div>
+
+          <div id="frota-painel-designacoes" class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="card p-4 sm:p-6 lg:col-span-1 self-start">
+              <h3 class="text-base font-semibold text-slate-900 mb-1">Designar substituto</h3>
+              <p class="text-xs text-slate-500 mb-4">O condutor continua vinculado à secretaria dele; só trabalha para a outra secretaria no período. A designação termina sozinha.</p>
+              <form id="form-designacao" class="space-y-3" onsubmit="event.preventDefault(); salvarDesignacaoForm();">
+                <div>
+                  <label class="block text-sm font-medium text-slate-700 mb-1">Condutor *</label>
+                  <select id="desig-condutor" class="input-field" required></select>
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-slate-700 mb-1">Vai trabalhar para *</label>
+                  <select id="desig-destino" class="input-field" required></select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">De *</label>
+                    <input type="date" id="desig-inicio" class="input-field" required>
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Até *</label>
+                    <input type="date" id="desig-fim" class="input-field" required>
+                  </div>
+                </div>
+                <p class="text-xs text-slate-500 -mt-1">Para um dia só, use a mesma data nos dois campos.</p>
+                <div>
+                  <label class="block text-sm font-medium text-slate-700 mb-1">Veículo <span class="text-xs text-slate-400">(opcional)</span></label>
+                  <select id="desig-veiculo" class="input-field"><option value="">Sem veículo definido</option></select>
+                </div>
+                <button type="submit" class="btn-primary w-full">Designar</button>
+              </form>
+            </div>
+            <div class="card p-4 sm:p-6 lg:col-span-2">
+              <h3 class="text-base font-semibold text-slate-900 mb-4">Designações</h3>
+              <div class="table-container" style="overflow-x:auto;">
+                <table class="w-full text-sm" style="border-collapse:collapse;">
+                  <thead><tr><th class="table-th">Condutor</th><th class="table-th">De → Para</th><th class="table-th">Período</th><th class="table-th">Veículo</th><th class="table-th">Situação</th><th class="table-th">Ações</th></tr></thead>
+                  <tbody id="tb-designacoes"><tr><td colspan="6" class="text-center text-slate-500 py-8">Carregando...</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div id="frota-painel-km" class="hidden">
+            <div class="card p-4 sm:p-6 mb-4">
+              <div class="flex flex-wrap items-end gap-3">
+                <div><label class="block text-sm font-medium text-slate-700 mb-1">De</label><input type="date" id="frota-km-ini" class="input-field"></div>
+                <div><label class="block text-sm font-medium text-slate-700 mb-1">Até</label><input type="date" id="frota-km-fim" class="input-field"></div>
+                <button type="button" class="btn-primary text-sm" onclick="gerarRelatorioKmFrota()">Gerar relatório</button>
+                <button type="button" id="frota-km-exportar" class="btn-outline text-sm hidden" onclick="exportarKmFrotaXlsx()">Exportar Excel</button>
+              </div>
+              <p class="text-xs text-slate-500 mt-3">O KM vem dos registros dos condutores (banco do Bora Lá). O sistema soma por secretaria e por veículo; num dia de designação, o KM conta para a secretaria que recebeu o condutor.</p>
+              <p id="frota-km-aviso" class="text-sm text-amber-700 mt-2 hidden"></p>
+            </div>
+            <div id="frota-km-resultado" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+          </div>
+        </div>
+
+        <!-- ============================================================
              TELA: Secretarias (só superadmin) - pages/gerenciar-secretarias.js
              ============================================================ -->
         <div id="tela-gerenciar-secretarias" class="hidden animate-fade-in">
@@ -3685,6 +3912,10 @@
                 <label class="flex items-start gap-2 text-sm text-slate-700 mb-3">
                   <input type="checkbox" id="sec-agenda" class="mt-1">
                   <span><span class="font-medium">Agenda combinada</span><br><span class="text-xs text-slate-500">Junta as viagens desta secretaria com as vans do Bora Lá. Hoje só a SEMED usa.</span></span>
+                </label>
+                <label class="flex items-start gap-2 text-sm text-slate-700 mb-3">
+                  <input type="checkbox" id="sec-gestora" class="mt-1">
+                  <span><span class="font-medium">Gestora de frota</span><br><span class="text-xs text-slate-500">Cadastra veículos e condutores, distribui os veículos entre as secretarias, designa substitutos e vê o KM por secretaria e veículo. Não vê solicitações nem pessoas das outras secretarias.</span></span>
                 </label>
                 <p class="text-sm font-medium text-slate-700 mb-1">Tipos de veículo</p>
                 <div class="flex flex-wrap gap-x-4 gap-y-1">
@@ -4196,43 +4427,46 @@
   </script>
 
   <!-- Scripts -->
-  <script src="config.js?v=20261206a"></script>
-  <script src="Supabase/supabase-client.js?v=20261206a"></script>
-  <script src="api.js?v=20261206a"></script>
-  <script src="utils.js?v=20261206a"></script>
-  <script src="components.js?v=20261206a"></script>
-  <script src="pages/login.js?v=20261206a"></script>
-  <script src="pages/avisos-tempo-real.js?v=20261206a"></script>
-  <script src="pages/cadastro.js?v=20261206a"></script>
-  <script src="pages/nova-solicitacao.js?v=20261206a"></script>
-  <script src="pages/minhas-solicitacoes.js?v=20261206a"></script>
-  <script src="pages/dashboard-solicitante.js?v=20261206a"></script>
-  <script src="pages/viagens-do-dia.js?v=20261206a"></script>
-  <script src="pages/notificacoes.js?v=20261206a"></script>
-  <script src="pages/dashboard-condutor.js?v=20261206a"></script>
-  <script src="pages/painel-dia.js?v=20261206a"></script>
-  <script src="pages/proximas-agendas.js?v=20261206a"></script>
-  <script src="pages/agenda.js?v=20261206a"></script>
-  <script src="pages/agenda-combinada.js?v=20261206a"></script>
-  <script src="pages/agenda-condutor.js?v=20261206a"></script>
-  <script src="pages/registro-km.js?v=20261206a"></script>
-  <script src="pages/gestor.js?v=20261206a"></script>
-  <script src="pages/gerenciamento-solicitacoes.js?v=20261206a"></script>
-  <script src="pages/gerenciar-motoboy-documentos.js?v=20261206a"></script>
-  <script src="pages/gerenciar-condutores.js?v=20261206a"></script>
-  <script src="pages/gerenciar-km.js?v=20261206a"></script>
-  <script src="pages/gerenciar-usuarios.js?v=20261206a"></script>
-  <script src="pages/gerenciar-unidades.js?v=20261206a"></script>
-  <script src="pages/gerenciar-cooperativas.js?v=20261206a"></script>
-  <script src="pages/gerenciar-secretarias.js?v=20261206a"></script>
-  <script src="pages/gerenciar-perfis-acesso.js?v=20261206a"></script>
-  <script src="pages/relatorios.js?v=20261206a"></script>
-  <script src="pages/avisos.js?v=20261206a"></script>
-  <script src="pages/atualizacao-apk.js?v=20261206a"></script>
-  <script src="pages/treinamento.js?v=20261206a"></script>
-  <script src="pages/alterar-senha.js?v=20261206a"></script>
-  <script src="ui-layout.js?v=20261206a"></script>
-  <script src="app.js?v=20261206a"></script>
+  <script src="config.js?v=20261206b"></script>
+  <script src="Supabase/supabase-client.js?v=20261206b"></script>
+  <script src="api.js?v=20261206b"></script>
+  <script src="utils.js?v=20261206b"></script>
+  <script src="components.js?v=20261206b"></script>
+  <script src="pages/login.js?v=20261206b"></script>
+  <script src="pages/avisos-tempo-real.js?v=20261206b"></script>
+  <script src="pages/cadastro.js?v=20261206b"></script>
+  <script src="pages/nova-solicitacao.js?v=20261206b"></script>
+  <script src="pages/minhas-solicitacoes.js?v=20261206b"></script>
+  <script src="pages/dashboard-solicitante.js?v=20261206b"></script>
+  <script src="pages/viagens-do-dia.js?v=20261206b"></script>
+  <script src="pages/notificacoes.js?v=20261206b"></script>
+  <script src="pages/dashboard-condutor.js?v=20261206b"></script>
+  <script src="pages/painel-dia.js?v=20261206b"></script>
+  <script src="pages/proximas-agendas.js?v=20261206b"></script>
+  <script src="pages/agenda.js?v=20261206b"></script>
+  <script src="pages/agenda-combinada.js?v=20261206b"></script>
+  <script src="pages/agenda-condutor.js?v=20261206b"></script>
+  <script src="pages/registro-km.js?v=20261206b"></script>
+  <script src="pages/gestor.js?v=20261206b"></script>
+  <script src="pages/gerenciamento-solicitacoes.js?v=20261206b"></script>
+  <script src="pages/gerenciar-motoboy-documentos.js?v=20261206b"></script>
+  <script src="pages/gerenciar-condutores.js?v=20261206b"></script>
+  <script src="pages/gerenciar-km.js?v=20261206b"></script>
+  <script src="pages/gerenciar-usuarios.js?v=20261206b"></script>
+  <script src="pages/gerenciar-unidades.js?v=20261206b"></script>
+  <script src="pages/gerenciar-cooperativas.js?v=20261206b"></script>
+  <script src="pages/gerenciar-locais.js?v=20261206b"></script>
+  <script src="pages/gerenciar-veiculos.js?v=20261206b"></script>
+  <script src="pages/gerenciar-frota.js?v=20261206b"></script>
+  <script src="pages/gerenciar-secretarias.js?v=20261206b"></script>
+  <script src="pages/gerenciar-perfis-acesso.js?v=20261206b"></script>
+  <script src="pages/relatorios.js?v=20261206b"></script>
+  <script src="pages/avisos.js?v=20261206b"></script>
+  <script src="pages/atualizacao-apk.js?v=20261206b"></script>
+  <script src="pages/treinamento.js?v=20261206b"></script>
+  <script src="pages/alterar-senha.js?v=20261206b"></script>
+  <script src="ui-layout.js?v=20261206b"></script>
+  <script src="app.js?v=20261206b"></script>
 
   <!-- Proteção contra erro fatal de JavaScript:
        se um arquivo externo falhar, o usuário ainda consegue visualizar o login. -->

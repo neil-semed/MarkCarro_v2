@@ -328,6 +328,54 @@ function abrirGerenciarCooperativas() {
   carregarGerenciarCooperativas();
 }
 
+function abrirGerenciarLocais() {
+  esconderTodasTelas();
+  document.getElementById('tela-gerenciar-locais').classList.remove('hidden');
+  marcarAbaAtiva('gerenciar-locais');
+  carregarGerenciarLocais();
+}
+
+function abrirGerenciarVeiculos() {
+  esconderTodasTelas();
+  document.getElementById('tela-gerenciar-veiculos').classList.remove('hidden');
+  marcarAbaAtiva('gerenciar-veiculos');
+  carregarGerenciarVeiculos();
+}
+
+function abrirGerenciarFrota() {
+  esconderTodasTelas();
+  document.getElementById('tela-gerenciar-frota').classList.remove('hidden');
+  marcarAbaAtiva('gerenciar-frota');
+  carregarGerenciarFrota();
+}
+
+// ---------- Menu "Cadastros" (Unidades, Locais, Cooperativas, Veículos) ----------
+function _idsMenuCadastros() { return ['btn-gerenciar-unidades', 'btn-gerenciar-locais', 'btn-gerenciar-cooperativas', 'btn-gerenciar-veiculos']; }
+
+function fecharMenuCadastros() {
+  document.getElementById('menu-cadastros')?.classList.add('hidden');
+  document.getElementById('btn-grupo-cadastros')?.setAttribute('aria-expanded', 'false');
+}
+
+function alternarMenuCadastros(ev) {
+  if (ev) ev.stopPropagation();
+  const menu = document.getElementById('menu-cadastros');
+  if (!menu) return;
+  const abrir = menu.classList.contains('hidden');
+  menu.classList.toggle('hidden', !abrir);
+  document.getElementById('btn-grupo-cadastros')?.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+}
+
+// O grupo só aparece quando pelo menos um dos 4 itens está liberado para a pessoa.
+function atualizarGrupoCadastros() {
+  const algum = _idsMenuCadastros().some(id => { const b = document.getElementById(id); return b && !b.classList.contains('hidden'); });
+  document.getElementById('grupo-cadastros')?.classList.toggle('hidden', !algum);
+  if (!algum) fecharMenuCadastros();
+}
+
+document.addEventListener('click', (e) => { if (!e.target.closest || !e.target.closest('#grupo-cadastros')) fecharMenuCadastros(); else if (e.target.closest('#menu-cadastros button')) fecharMenuCadastros(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharMenuCadastros(); });
+
 function abrirGerenciarSecretarias() {
   esconderTodasTelas();
   document.getElementById('tela-gerenciar-secretarias').classList.remove('hidden');
@@ -421,6 +469,7 @@ function marcarAbaAtiva(nomeAba) {
   document.querySelectorAll('#header-nav-admin [data-aba]').forEach(el => {
     el.classList.toggle('active', el.dataset.aba === nomeAba);
   });
+  document.getElementById('grupo-cadastros')?.classList.toggle('ativo', _idsMenuCadastros().some(id => document.getElementById(id)?.dataset.aba === nomeAba));
   // Menu lateral (PC, Condutor/Solicitante) - mesmo princípio: destaca a
   // pílula da tela aberta no momento.
   document.querySelectorAll('#sidebar-nav [data-aba]').forEach(el => {
@@ -510,3 +559,10 @@ window.abrirGerenciarMotoboyDocumentos = abrirGerenciarMotoboyDocumentos;
 window.abrirPainelDoDia = abrirPainelDoDia;
 window.abrirProximasAgendas = abrirProximasAgendas;
 window.voltarParaPainelGestor = voltarParaPainelGestor;
+
+window.abrirGerenciarLocais = abrirGerenciarLocais;
+window.abrirGerenciarVeiculos = abrirGerenciarVeiculos;
+window.abrirGerenciarFrota = abrirGerenciarFrota;
+window.alternarMenuCadastros = alternarMenuCadastros;
+window.fecharMenuCadastros = fecharMenuCadastros;
+window.atualizarGrupoCadastros = atualizarGrupoCadastros;
