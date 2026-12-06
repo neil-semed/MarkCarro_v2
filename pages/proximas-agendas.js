@@ -148,11 +148,11 @@ function renderizarProximasAgendas(lista) {
           ${situacaoBoraLaHTML}
           <div class="trip-route">
             <div class="trip-route-point origem">
-              <span class="trip-route-label">Origem</span>${s.origem || '—'}
+              <span class="trip-route-label">Origem</span>${s.origem || '—'}${htmlVerMapa(s.origem_mapa)}
               ${enderecoOrigemHTML}
             </div>
             <div class="trip-route-point destino">
-              <span class="trip-route-label">Destino</span>${s.destino || '—'}
+              <span class="trip-route-label">Destino</span>${s.destino || '—'}${htmlVerMapa(s.destino_mapa)}
               ${enderecoDestinoHTML}
             </div>
           </div>

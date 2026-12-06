@@ -6,18 +6,28 @@
 // (não só o id) na tabela e na exportação - carregada junto com os
 // condutores toda vez que a tela abre.
 let cacheCooperativasCondutor = [];
+// Etapa 3: veículos cadastrados da secretaria (dropdown Veículo) e designações vigentes
+// (condutores de outra secretaria que trabalham aqui por um período).
+let cacheVeiculosCondutor = [];
+let cacheDesignacoesCondutor = [];
 
 async function carregarGerenciarCondutores() {
   const tbody = document.getElementById('tb-condutores');
   Components.Loading.show(tbody);
   try {
-    const [condutores, cooperativas] = await Promise.all([
+    const [condutores, cooperativas, veiculos, designacoes] = await Promise.all([
       listarCondutores(),
-      listarCooperativasAtivas().catch(() => [])
+      listarCooperativasAtivas().catch(() => []),
+      listarVeiculos().catch(() => []),
+      listarDesignacoes().catch(() => [])
     ]);
     cacheCondutores = condutores || [];
     cacheCooperativasCondutor = cooperativas || [];
+    const minhaSec = usuarioAtual?.secretaria?.id;
+    cacheVeiculosCondutor = (veiculos || []).filter(v => v.ativo && (minhaSec == null || v.secretaria_id === minhaSec));
+    cacheDesignacoesCondutor = (designacoes || []).filter(d => !d.cancelada && d.destino_id === minhaSec && d.data_fim >= diaBrasilia(0));
     preencherSelectCooperativas();
+    preencherSelectVeiculosCondutor();
     await preencherSelectPerfilAcessoTipo('cond-perfil-acesso', 'condutor');
     preencherFiltrosCondutores();
     aplicarFiltroCondutores();
@@ -43,6 +53,29 @@ function preencherSelectCooperativas() {
   });
   select.value = valorAtual;
 }
+
+function preencherSelectVeiculosCondutor() {
+  const box = document.getElementById('cond-box-veiculo');
+  const sel = document.getElementById('cond-veiculo');
+  if (!sel) return;
+  const atual = sel.value;
+  box?.classList.toggle('hidden', !cacheVeiculosCondutor.length);
+  sel.innerHTML = '<option value="">Sem veículo cadastrado</option>' + cacheVeiculosCondutor
+    .map(v => `<option value="${v.id}">${String(v.placa).replace(/</g, '&lt;')}${v.modelo ? ' - ' + String(v.modelo).replace(/</g, '&lt;') : ''} (${v.tipo})</option>`).join('');
+  sel.value = cacheVeiculosCondutor.some(v => String(v.id) === atual) ? atual : '';
+}
+
+// Veículo escolhido: placa, modelo e capacidade vêm dele (e o banco mantém assim).
+function aoEscolherVeiculoCondutor() {
+  const id = document.getElementById('cond-veiculo')?.value;
+  const v = id ? cacheVeiculosCondutor.find(x => String(x.id) === id) : null;
+  const campos = ['cond-placa', 'cond-modelo', 'cond-capacidade'].map(i => document.getElementById(i));
+  if (v) {
+    campos[0].value = v.placa || ''; campos[1].value = v.modelo || ''; campos[2].value = v.capacidade == null ? '' : v.capacidade;
+  }
+  campos.forEach(c => { if (c) c.readOnly = !!v; });
+}
+window.aoEscolherVeiculoCondutor = aoEscolherVeiculoCondutor;
 
 function descreverCooperativa(cooperativaId) {
   if (!cooperativaId) return '';
@@ -88,9 +121,20 @@ function renderizarTabelaCondutores(condutores) {
     return;
   }
 
-  tbody.innerHTML = condutores.map(c => `
+  const minhaSec = usuarioAtual?.secretaria?.id;
+  tbody.innerHTML = condutores.map(c => {
+    // Condutor de outra secretaria que trabalha aqui por designação: só leitura.
+    const desig = (minhaSec != null && c.secretaria_id !== minhaSec) ? cacheDesignacoesCondutor.find(d => d.condutor_id === c.id) : null;
+    const acoes = desig
+      ? `<span class="text-xs text-slate-500">Cadastro na secretaria de origem</span>`
+      : `<div class="flex gap-2">
+          <button class="btn-azul-claro text-xs py-1.5 px-2.5" onclick="editarCondutor('${c.email}')">Editar</button>
+          <button class="${c.ativo ? 'btn-danger' : 'btn-success'} text-xs py-1.5 px-2.5" onclick="alternarAtivoCondutor('${c.email}', ${!c.ativo})">${c.ativo ? 'Bloquear' : 'Ativar'}</button>
+        </div>`;
+    const selo = desig ? ` <span class="badge badge-pendente" title="Condutor de ${desig.origem_sigla}, designado para esta secretaria">Designado ${desig.data_inicio > diaBrasilia(0) ? 'a partir de ' + formatarDataBR(desig.data_inicio) + ' até' : 'até'} ${formatarDataBR(desig.data_fim).slice(0, 5)}</span>` : '';
+    return `
     <tr>
-      <td>${c.nome}</td>
+      <td>${c.nome}${selo}</td>
       <td>${c.email}</td>
       <td>${c.telefone || ''}</td>
       <td>${c.categoria || ''}</td>
@@ -103,16 +147,11 @@ function renderizarTabelaCondutores(condutores) {
       <td>${formatarDataBR(c.validade_cnh) || ''}</td>
       <td><span class="badge ${c.ativo ? 'badge-confirmada' : 'badge-cancelada'}">${c.ativo ? 'Ativo' : 'Inativo'}</span></td>
       <td>
-        <input type="checkbox" class="w-5 h-5 accent-mc-azul cursor-pointer" ${c.ver_agenda_geral ? 'checked' : ''} onchange="alternarAgendaGeral('${c.email}', this.checked)" aria-label="Ver Agenda Geral">
+        <input type="checkbox" class="w-5 h-5 accent-mc-azul cursor-pointer" ${c.ver_agenda_geral ? 'checked' : ''} ${desig ? 'disabled' : ''} onchange="alternarAgendaGeral('${c.email}', this.checked)" aria-label="Ver Agenda Geral">
       </td>
-      <td>
-        <div class="flex gap-2">
-          <button class="btn-azul-claro text-xs py-1.5 px-2.5" onclick="editarCondutor('${c.email}')">Editar</button>
-          <button class="${c.ativo ? 'btn-danger' : 'btn-success'} text-xs py-1.5 px-2.5" onclick="alternarAtivoCondutor('${c.email}', ${!c.ativo})">${c.ativo ? 'Bloquear' : 'Ativar'}</button>
-        </div>
-      </td>
-    </tr>
-  `).join('');
+      <td>${acoes}</td>
+    </tr>`;
+  }).join('');
 }
 
 function preencherSelectCondutoresKm() {
@@ -126,6 +165,7 @@ function preencherSelectCondutoresKm() {
 
 function limparFormCondutor() {
   document.getElementById('form-condutor').reset();
+  aoEscolherVeiculoCondutor();
   document.getElementById('cond-email-original').value = '';
   document.getElementById('titulo-form-condutor').textContent = 'Novo Condutor';
   document.getElementById('btn-cancelar-edicao-condutor').classList.add('hidden');
@@ -169,6 +209,7 @@ async function salvarCondutorGestor() {
       capacidade: dados.capacidade ? parseInt(dados.capacidade) : null,
       categoria: dados.categoria,
       cooperativa_id: dados.cooperativaId ? parseInt(dados.cooperativaId) : null,
+      veiculo_id: document.getElementById('cond-veiculo')?.value ? parseInt(document.getElementById('cond-veiculo').value, 10) : null,
       perfil_acesso_id: document.getElementById('cond-perfil-acesso')?.value || null,
       cnh: dados.cnh,
       validade_cnh: dados.validadeCnh
@@ -213,6 +254,10 @@ async function salvarCondutorGestor() {
       // "Confirm email" já estiver desligado no projeto Supabase isso é só
       // um no-op, e um erro aqui não desfaz nada do que já foi salvo.
       try { await adminConfirmarEmail(user.id); } catch (e) { console.error('Erro ao confirmar e-mail (não bloqueia o cadastro):', e); }
+      // admin_upsert_perfil não conhece o veículo cadastrado - liga em seguida (o banco copia placa/modelo/capacidade dele).
+      if (perfil.veiculo_id) {
+        try { await atualizarPerfilPorEmailComVerificacao(dados.email, { veiculo_id: perfil.veiculo_id }); } catch (e) { console.error(e); Components.Toast.warning('Condutor criado, mas o veículo não foi ligado. Edite o condutor e escolha o veículo de novo.'); }
+      }
     }
     
     Components.Toast.success(emailOriginal ? 'Condutor atualizado!' : 'Condutor cadastrado!');
@@ -247,6 +292,9 @@ function editarCondutor(email) {
   document.getElementById('cond-placa').value = c.placa || '';
   document.getElementById('cond-modelo').value = c.modelo || '';
   document.getElementById('cond-capacidade').value = c.capacidade || '';
+  const selVeic = document.getElementById('cond-veiculo');
+  if (selVeic) { selVeic.value = c.veiculo_id ? String(c.veiculo_id) : ''; if (selVeic.value !== (c.veiculo_id ? String(c.veiculo_id) : '')) selVeic.value = ''; }
+  aoEscolherVeiculoCondutor();
   document.getElementById('cond-cnh').value = c.cnh || '';
   document.getElementById('cond-validade-cnh').value = c.validade_cnh || '';
   

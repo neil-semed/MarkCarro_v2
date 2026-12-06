@@ -8,13 +8,15 @@
 // Bloquear), só com os campos da Cooperativa.
 
 let cacheCooperativasGerenciar = [];
+let cacheEspelhosCoop = [];          // [{cooperativa_id, secretaria_id}] visíveis para esta secretaria
 
 async function carregarGerenciarCooperativas() {
   const tbody = document.getElementById('tb-cooperativas');
   Components.Loading.show(tbody);
   try {
-    const cooperativas = await listarTodasCooperativas();
+    const [cooperativas, espelhos] = await Promise.all([listarTodasCooperativas(), listarEspelhosCooperativas().catch(() => [])]);
     cacheCooperativasGerenciar = cooperativas || [];
+    cacheEspelhosCoop = espelhos || [];
     preencherFiltroCooperativas();
     aplicarFiltroCooperativas();
     aplicarModoConsultaTela('gerenciar-cooperativas', 'form-cooperativa');
@@ -60,21 +62,75 @@ function renderizarTabelaCooperativas(cooperativas) {
     return;
   }
 
-  tbody.innerHTML = cooperativas.map(c => `
+  const minha = usuarioAtual?.secretaria?.id;
+  const superadmin = !!usuarioAtual?.superadmin;
+  tbody.innerHTML = cooperativas.map(c => {
+    const deFora = minha != null && c.secretaria_id !== minha;                 // espelhada por outra secretaria
+    const qtdEspelhos = cacheEspelhosCoop.filter(e => e.cooperativa_id === c.id).length;
+    const selo = deFora
+      ? '<span class="badge badge-pendente ml-1" title="Cadastrada em outra secretaria e compartilhada com a sua">Compartilhada</span>'
+      : (qtdEspelhos ? `<span class="badge badge-pendente ml-1" title="Espelhada em ${qtdEspelhos} outra(s) secretaria(s)">Espelhada em ${qtdEspelhos}</span>` : '');
+    let acoes;
+    if (deFora) acoes = '<span class="text-xs text-slate-500">Só consulta</span>';
+    else if (qtdEspelhos && !superadmin) acoes = '<span class="text-xs text-slate-500">Só o superadmin edita</span>';
+    else acoes = `
+        <div class="flex flex-wrap gap-2">
+          <button class="btn-azul-claro text-xs py-1.5 px-2.5" onclick="editarCooperativa(${c.id})">Editar</button>
+          <button class="${c.ativo ? 'btn-danger' : 'btn-success'} text-xs py-1.5 px-2.5" onclick="alternarAtivoCooperativa(${c.id}, ${!c.ativo})">${c.ativo ? 'Bloquear' : 'Ativar'}</button>
+          ${superadmin ? `<button class="btn-outline text-xs py-1.5 px-2.5" onclick="abrirEspelharCooperativa(${c.id})">Espelhar</button>` : ''}
+        </div>`;
+    return `
     <tr>
-      <td class="table-td">${c.nome}</td>
+      <td class="table-td">${c.nome}${selo}</td>
       <td class="table-td">${c.email || ''}</td>
       <td class="table-td">${c.telefone || ''}</td>
       <td class="table-td"><span class="badge ${c.ativo ? 'badge-confirmada' : 'badge-cancelada'}">${c.ativo ? 'Ativa' : 'Bloqueada'}</span></td>
-      <td class="table-td">
-        <div class="flex gap-2">
-          <button class="btn-azul-claro text-xs py-1.5 px-2.5" onclick="editarCooperativa(${c.id})">Editar</button>
-          <button class="${c.ativo ? 'btn-danger' : 'btn-success'} text-xs py-1.5 px-2.5" onclick="alternarAtivoCooperativa(${c.id}, ${!c.ativo})">${c.ativo ? 'Bloquear' : 'Ativar'}</button>
-        </div>
-      </td>
-    </tr>
-  `).join('');
+      <td class="table-td">${acoes}</td>
+    </tr>`;
+  }).join('');
 }
+
+// Superadmin: escolhe em quais outras secretarias a cooperativa aparece (espelho).
+// Uma secretaria só pode ser retirada se não tiver condutores ligados à cooperativa.
+async function abrirEspelharCooperativa(id) {
+  if (!usuarioAtual?.superadmin) return;
+  if (!usuarioPodeEditarTela('gerenciar-cooperativas')) return Components.Toast.error('Seu perfil de acesso só permite consulta nesta tela.');
+  const c = cacheCooperativasGerenciar.find(x => x.id === id);
+  if (!c) return;
+  let secs, atual;
+  try {
+    const [resumo, compart] = await Promise.all([listarSecretariasResumo(), listarCooperativasCompartilhamento()]);
+    secs = (resumo || []).filter(s => s.id !== c.secretaria_id && s.ativo);
+    atual = new Set(((compart || []).find(x => x.id === id) || {}).compartilhadas || []);
+  } catch (e) {
+    return Components.Toast.error(e.message || 'Erro ao carregar as secretarias');
+  }
+  if (!secs.length) return Components.Toast.warning('Não há outras secretarias ativas.');
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const overlay = Components.Modal.show(`
+    <p class="text-sm text-slate-600 mb-3">Marque as secretarias que também usam <b>${esc(c.nome)}</b>. Só você (superadmin) edita uma cooperativa espelhada.</p>
+    <div class="space-y-1 max-h-72 overflow-y-auto">
+      ${secs.map(s => `<label class="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" class="espelho-sec" value="${s.id}" ${atual.has(s.id) ? 'checked' : ''}> ${esc(s.sigla)} - ${esc(s.nome)}</label>`).join('')}
+    </div>`, {
+    title: 'Espelhar cooperativa',
+    footer: '<button type="button" id="espelho-cancelar" class="btn-outline text-sm py-2 px-4">Cancelar</button><button type="button" id="espelho-salvar" class="btn-primary text-sm py-2 px-4">Salvar</button>'
+  });
+  overlay.querySelector('#espelho-cancelar').onclick = () => overlay.remove();
+  overlay.querySelector('#espelho-salvar').onclick = async () => {
+    const marcadas = [...overlay.querySelectorAll('.espelho-sec:checked')].map(i => parseInt(i.value, 10));
+    const btn = overlay.querySelector('#espelho-salvar'); btn.disabled = true;
+    try {
+      await compartilharCooperativa(id, marcadas);
+      overlay.remove();
+      Components.Toast.success('Espelhamento salvo!');
+      carregarGerenciarCooperativas();
+    } catch (e) {
+      btn.disabled = false;
+      Components.Toast.error(e.message || 'Erro ao salvar o espelhamento', 8000);
+    }
+  };
+}
+window.abrirEspelharCooperativa = abrirEspelharCooperativa;
 
 function limparFormCooperativa() {
   document.getElementById('form-cooperativa').reset();

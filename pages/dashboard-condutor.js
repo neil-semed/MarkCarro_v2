@@ -139,8 +139,8 @@ function _renderizarHojeEProximasDashCond() {
         </div>
         <span class="trip-tag mt-2 inline-block">${papelIdaVoltaHtml(papel)}</span>
         <div class="trip-route">
-          <div class="trip-route-point origem"><span class="trip-route-label">Origem</span>${s.origem || '—'}</div>
-          <div class="trip-route-point destino"><span class="trip-route-label">Destino</span>${s.destino || '—'}</div>
+          <div class="trip-route-point origem"><span class="trip-route-label">Origem</span>${s.origem || '—'}${htmlVerMapa(s.origem_mapa)}</div>
+          <div class="trip-route-point destino"><span class="trip-route-label">Destino</span>${s.destino || '—'}${htmlVerMapa(s.destino_mapa)}</div>
         </div>
       </div>`;
   }).join('');
@@ -182,8 +182,8 @@ function renderizarViagensHojeDashCond(hoje) {
         ${ehUltimaHora ? `<div class="trip-meta-row" style="color:#c2410c;"><span aria-hidden="true">⚠️</span><span class="font-semibold">Atribuição de última hora - agendada hoje para hoje</span></div>` : ''}
         <span class="trip-tag mt-2 inline-block">${papelIdaVoltaHtml(papel)}</span>
         <div class="trip-route">
-          <div class="trip-route-point origem"><span class="trip-route-label">Origem</span>${s.origem || '—'}</div>
-          <div class="trip-route-point destino"><span class="trip-route-label">Destino</span>${s.destino || '—'}</div>
+          <div class="trip-route-point origem"><span class="trip-route-label">Origem</span>${s.origem || '—'}${htmlVerMapa(s.origem_mapa)}</div>
+          <div class="trip-route-point destino"><span class="trip-route-label">Destino</span>${s.destino || '—'}${htmlVerMapa(s.destino_mapa)}</div>
         </div>
       </div>`;
   }).join('');

@@ -141,8 +141,8 @@ function renderizarViagensDoDia(dados) {
         <span class="badge ${classeStatus(s.status)} shrink-0">${s.status}</span>
       </div>
       <div class="trip-route">
-        <div class="trip-route-point origem"><span class="trip-route-label">Origem</span>${s.origem || '—'}</div>
-        <div class="trip-route-point destino"><span class="trip-route-label">Destino</span>${s.destino || '—'}</div>
+        <div class="trip-route-point origem"><span class="trip-route-label">Origem</span>${s.origem || '—'}${htmlVerMapa(s.origem_mapa)}</div>
+        <div class="trip-route-point destino"><span class="trip-route-label">Destino</span>${s.destino || '—'}${htmlVerMapa(s.destino_mapa)}</div>
       </div>
       <div class="trip-meta-row">${IconesViagem.usuario}<span>${nomeSolicitante(s)}${telefoneSolicitante(s) ? ` · ${telefoneSolicitante(s)}` : ''}</span></div>
       ${_linhasMotoristaViagensDoDia(s).map(linha => `<div class="trip-meta-row">${IconesViagem.carro}<span>${linha}</span></div>`).join('')}

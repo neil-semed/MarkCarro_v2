@@ -37,6 +37,9 @@ const TELAS_PERFIL_POR_TIPO = {
     { id: 'gerenciar-usuarios', label: 'Usuários', nivel: 'editavel' },
     { id: 'gerenciar-unidades', label: 'Unidades', nivel: 'editavel' },
     { id: 'gerenciar-cooperativas', label: 'Cooperativas', nivel: 'editavel' },
+    { id: 'gerenciar-locais', label: 'Locais', nivel: 'editavel' },
+    { id: 'gerenciar-veiculos', label: 'Veículos', nivel: 'editavel' },
+    { id: 'gerenciar-frota', label: 'Designar substitutos e KM da frota', nivel: 'editavel' },
     { id: 'gerenciar-perfis-acesso', label: 'Perfis de Acesso', nivel: 'editavel' },
     { id: 'relatorios', label: 'Relatórios', nivel: 'consulta' },
     { id: 'avisos', label: 'Avisos', nivel: 'editavel' }

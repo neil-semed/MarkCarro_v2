@@ -270,6 +270,9 @@ const _BOTAO_NAV_POR_TELA_ADMIN = {
   'gerenciar-usuarios': 'btn-gerenciar-usuarios',
   'gerenciar-unidades': 'btn-gerenciar-unidades',
   'gerenciar-cooperativas': 'btn-gerenciar-cooperativas',
+  'gerenciar-locais': 'btn-gerenciar-locais',
+  'gerenciar-veiculos': 'btn-gerenciar-veiculos',
+  'gerenciar-frota': 'btn-gerenciar-frota',
   'gerenciar-perfis-acesso': 'btn-gerenciar-perfis-acesso',
   'relatorios': 'btn-relatorios',
   'avisos': 'btn-avisos'
@@ -288,10 +291,25 @@ const _ABRIR_TELA_POR_TELA_ADMIN = {
   'gerenciar-usuarios': 'abrirGerenciarUsuarios',
   'gerenciar-unidades': 'abrirGerenciarUnidades',
   'gerenciar-cooperativas': 'abrirGerenciarCooperativas',
+  'gerenciar-locais': 'abrirGerenciarLocais',
+  'gerenciar-veiculos': 'abrirGerenciarVeiculos',
+  'gerenciar-frota': 'abrirGerenciarFrota',
   'gerenciar-perfis-acesso': 'abrirGerenciarPerfisAcesso',
   'relatorios': 'abrirRelatorios',
   'avisos': 'abrirAvisos'
 };
+
+// "Designações e KM" só existe para o superadmin e para a secretaria marcada como
+// gestora de frota (DVTI); para os demais Admins a pílula nunca aparece, mesmo com
+// o perfil de acesso liberando a tela.
+function podeGerirFrota() {
+  return String(usuarioAtual?.tipo || '').toLowerCase() === 'admin' && !!(usuarioAtual?.superadmin || usuarioAtual?.secretaria?.gestora_frota);
+}
+window.podeGerirFrota = podeGerirFrota;
+
+function ajustarNavFrotaAdmin() {
+  if (!podeGerirFrota()) document.getElementById('btn-gerenciar-frota')?.classList.add('hidden');
+}
 
 async function aplicarRestricaoPerfilAcessoAdmin() {
   // Reseta pra "acesso total" a cada login/restauração de sessão - sem
@@ -425,6 +443,8 @@ async function carregarPainelPorPerfil() {
   // Barra de pílulas do Condutor/Solicitante no topo (PC, ids "topo-*") -
   // não começam com "btn-", então precisam do próprio reset aqui.
   document.querySelectorAll('#header-nav-admin [id^="topo-"]').forEach(btn => btn.classList.add('hidden'));
+  document.getElementById('grupo-cadastros')?.classList.add('hidden');
+  fecharMenuCadastros?.();
 
   // Reset dos itens exclusivos do topo do Solicitante (saudação
   // centralizada, botão Sair direto) - sem isso, trocar de perfil na mesma
@@ -499,6 +519,9 @@ async function carregarPainelPorPerfil() {
     document.getElementById('btn-gerenciar-usuarios').classList.remove('hidden');
     document.getElementById('btn-gerenciar-unidades')?.classList.remove('hidden');
     document.getElementById('btn-gerenciar-cooperativas')?.classList.remove('hidden');
+    document.getElementById('btn-gerenciar-locais')?.classList.remove('hidden');
+    document.getElementById('btn-gerenciar-veiculos')?.classList.remove('hidden');
+    document.getElementById('btn-grupo-cadastros')?.classList.remove('hidden');
     document.getElementById('btn-gerenciar-perfis-acesso')?.classList.remove('hidden');
     document.getElementById('btn-relatorios')?.classList.remove('hidden');
     document.getElementById('btn-avisos')?.classList.remove('hidden');
@@ -520,6 +543,8 @@ async function carregarPainelPorPerfil() {
     // não muda nada (aplicarRestricaoPerfilAcessoAdmin só mexe nas
     // pílulas quando existe restrição de verdade).
     await aplicarRestricaoPerfilAcessoAdmin();
+    ajustarNavFrotaAdmin();
+    atualizarGrupoCadastros();
     abrirTelaInicialAdmin();
   } else if (tipo === 'condutor') {
     // PC: barra de pílulas fixa no topo.

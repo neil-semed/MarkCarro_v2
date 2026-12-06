@@ -107,7 +107,7 @@ function _linhaTabelaSolicitacaoSetor(s) {
       <td style="max-width:170px; overflow-wrap:break-word;">${s.nome_ext || s.email_solicitante || ''}</td>
       <td>${formatarDataBR(s.data_viagem)}</td>
       <td>${formatarHoraBR(s.hora_saida)} - ${formatarHoraBR(s.hora_retorno)}</td>
-      <td style="max-width:200px; overflow-wrap:break-word;">${s.origem} → ${s.destino}</td>
+      <td style="max-width:200px; overflow-wrap:break-word;">${s.origem}${htmlVerMapa(s.origem_mapa)} → ${s.destino}${htmlVerMapa(s.destino_mapa)}</td>
       <td><span class="badge ${classeStatus(s.status)}">${s.status}</span></td>
       <td>${infoCondutorParaSolicitante(s).join('<br>')}</td>
       <td style="max-width:150px">
@@ -301,7 +301,7 @@ function _linhaTabelaMinhasSolic(s) {
       <td>${formatarDataHoraBR(s.data_solicitacao)}</td>
       <td>${formatarDataBR(s.data_viagem)}</td>
       <td>${formatarHoraBR(s.hora_saida)} - ${formatarHoraBR(s.hora_retorno)}</td>
-      <td style="max-width:200px; overflow-wrap:break-word;">${s.origem} → ${s.destino}</td>
+      <td style="max-width:200px; overflow-wrap:break-word;">${s.origem}${htmlVerMapa(s.origem_mapa)} → ${s.destino}${htmlVerMapa(s.destino_mapa)}</td>
       <td style="max-width:200px; overflow-wrap:break-word;">${s.justificativa || ''}</td>
       <td><span class="badge ${classeStatus(s.status)}">${s.status}</span> ${s.tipo_viagem === 'Motoboy' ? '<span class="badge badge-motoboy">🏍️ Motoboy</span>' : ''} ${_mostraBadgeEditado(s) ? '<span class="badge badge-editado">Editado</span>' : ''}</td>
       <td style="max-width:170px; overflow-wrap:break-word;">${infoCondutorParaSolicitante(s).join('<br>')}</td>
@@ -345,10 +345,10 @@ function _cardMinhasSolic(s) {
         ${_mostraBadgeEditado(s) ? '<span class="badge badge-editado mt-1 inline-block">Editado</span>' : ''}
         <div class="trip-route">
           <div class="trip-route-point origem">
-            <span class="trip-route-label">Origem</span>${s.origem || '—'}
+            <span class="trip-route-label">Origem</span>${s.origem || '—'}${htmlVerMapa(s.origem_mapa)}
           </div>
           <div class="trip-route-point destino">
-            <span class="trip-route-label">Destino</span>${s.destino || '—'}
+            <span class="trip-route-label">Destino</span>${s.destino || '—'}${htmlVerMapa(s.destino_mapa)}
           </div>
         </div>
         ${s.justificativa ? `<div class="trip-meta-row"><span class="italic">${s.justificativa}</span></div>` : ''}

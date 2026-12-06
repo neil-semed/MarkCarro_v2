@@ -140,6 +140,7 @@ function mostrarListaSecretarias() {
 function _resumoRecursos(s) {
   const partes = [];
   if (s.agenda_combinada) partes.push('Agenda combinada');
+  if (s.gestora_frota) partes.push('Gestora de frota');
   partes.push((s.tipos_veiculo || []).join(', ') || 'sem veículos');
   return partes.join(' · ');
 }
@@ -221,6 +222,7 @@ function abrirFormSecretaria(s) {
   _val('sec-telefone').value = s?.telefone || '';
   _val('sec-email').value = s?.email || '';
   _val('sec-agenda').checked = !!s?.agenda_combinada;
+  _val('sec-gestora').checked = !!s?.gestora_frota;
   const tipos = s ? (s.tipos_veiculo || []) : TIPOS_VEICULO_SECRETARIA;
   document.querySelectorAll('.sec-tipo').forEach(cb => { cb.checked = tipos.includes(cb.value); });
   _val('sec-ativa').checked = s ? !!s.ativo : true;
@@ -266,6 +268,7 @@ async function salvarFormSecretaria() {
     telefone: _val('sec-telefone').value.trim(),
     email: _val('sec-email').value.trim().toLowerCase(),
     agenda_combinada: _val('sec-agenda').checked,
+    gestora_frota: _val('sec-gestora').checked,
     tipos_veiculo: Array.from(document.querySelectorAll('.sec-tipo:checked')).map(cb => cb.value),
     ativo: s ? _val('sec-ativa').checked : true
   };
