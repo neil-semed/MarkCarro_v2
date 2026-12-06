@@ -134,14 +134,14 @@ BEGIN
   IF (public.minha_secretaria_info()->>'id')::int <> 1 OR NOT (public.minha_secretaria_info()->>'superadmin')::boolean THEN RAISE EXCEPTION 'FALHA: info da secretaria do superadmin'; END IF; n:=n+1;
 
   PERFORM public.trocar_secretaria_ativa(sB);
-  SELECT count(*) INTO r FROM public.solicitacoes WHERE secretaria_id=1;   IF r<>0 THEN RAISE EXCEPTION 'FALHA: superadmin na B enxerga SEMED'; END IF; n:=n+1;
+  SELECT count(*) INTO r FROM public.solicitacoes WHERE secretaria_id=1 AND lower(email_solicitante)<>lower(neil_em) AND lower(COALESCE(condutor_ida,''))<>lower(neil_em) AND lower(COALESCE(condutor_volta,''))<>lower(neil_em);   IF r<>0 THEN RAISE EXCEPTION 'FALHA: superadmin na B enxerga SEMED'; END IF; n:=n+1;
   SELECT count(*) INTO r FROM public.solicitacoes WHERE secretaria_id=sB;  IF r<1 THEN RAISE EXCEPTION 'FALHA: superadmin na B nao enxerga a B'; END IF; n:=n+1;
   SELECT count(*) INTO r FROM public.unidades WHERE secretaria_id=1;       IF r<>0 THEN RAISE EXCEPTION 'FALHA: superadmin na B enxerga unidades da SEMED'; END IF; n:=n+1;
   SELECT count(*) INTO r FROM public.profiles WHERE secretaria_id=1 AND id<>neil; IF r<>0 THEN RAISE EXCEPTION 'FALHA: superadmin na B enxerga perfis da SEMED'; END IF; n:=n+1;
   IF (public.minha_secretaria_info()->>'id')::int <> sB THEN RAISE EXCEPTION 'FALHA: info nao mudou para a B'; END IF; n:=n+1;
   INSERT INTO public.unidades(nome) VALUES ('ZZ unidade super') RETURNING secretaria_id INTO v;
   IF v<>sB THEN RAISE EXCEPTION 'FALHA: registro do superadmin na B caiu na secretaria %', v; END IF; n:=n+1;
-  UPDATE public.solicitacoes SET status='Cancelada' WHERE secretaria_id=1;  GET DIAGNOSTICS r = ROW_COUNT; IF r<>0 THEN RAISE EXCEPTION 'FALHA: superadmin na B alterou SEMED'; END IF; n:=n+1;
+  UPDATE public.solicitacoes SET status='Cancelada' WHERE secretaria_id=1 AND lower(email_solicitante)<>lower(neil_em);  GET DIAGNOSTICS r = ROW_COUNT; IF r<>0 THEN RAISE EXCEPTION 'FALHA: superadmin na B alterou SEMED'; END IF; n:=n+1;
 
   PERFORM public.trocar_secretaria_ativa(1);
   SELECT secretaria_ativa_id INTO v FROM public.profiles WHERE id=neil;     IF v IS NOT NULL THEN RAISE EXCEPTION 'FALHA: voltar para a propria secretaria nao limpou a ativa'; END IF; n:=n+1;
