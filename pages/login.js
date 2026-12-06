@@ -61,6 +61,7 @@ async function restaurarLoginGravado() {
   try { sessionStorage.setItem('markcarro_usuario', JSON.stringify(usuarioAtual)); } catch (e) {}
   carregarSaudacao();
   carregarPainelPorPerfil();
+  verificarSecretariaDaSessao();
   return true;
 }
 
@@ -82,6 +83,7 @@ function restaurarSessao() {
   }
   carregarSaudacao();
   carregarPainelPorPerfil();
+  verificarSecretariaDaSessao();
 }
 
 async function processarLogin() {
@@ -140,8 +142,19 @@ async function processarLogin() {
           // ver aplicarRestricaoPerfilAcessoAdmin(), mais abaixo. null/
           // undefined = admin com acesso total, sem restrição (o que todo
           // admin cadastrado antes desta função existir já tinha).
-          perfil_acesso_id: perfil.perfil_acesso_id || null
+          perfil_acesso_id: perfil.perfil_acesso_id || null,
+          secretaria: null,
+          superadmin: false
         };
+
+        // Secretaria da pessoa: nome nas telas e bloqueio se estiver desativada.
+        if (await carregarIdentidadeSecretaria() === 'bloqueada') {
+          const nomeSec = usuarioAtual?.secretaria?.nome || 'sua secretaria';
+          usuarioAtual = null;
+          try { await supabaseLogout(); } catch (e) {}
+          Components.Toast.error(`O acesso de ${nomeSec} está desativado. Procure o gestor do sistema.`);
+          return;
+        }
 
         try { localStorage.setItem(CHAVE_MANTER_PREF, document.getElementById('login-manter')?.checked ? '1' : '0'); } catch (e) {}
         salvarSessao();
@@ -382,6 +395,7 @@ async function carregarPainelPorPerfil() {
   document.getElementById('app-principal').classList.remove('hidden');
 
   const tipo = usuarioAtual?.tipo?.toLowerCase();
+  aplicarIdentidadeSecretaria();   // nome da secretaria no topo / título (usa o que já foi carregado)
 
   // Esconder todos os botões de navegação do header primeiro - EXCETO o sino
   // e o menu do usuário, que não são botões "por perfil" e sim utilitários
@@ -477,7 +491,8 @@ async function carregarPainelPorPerfil() {
     document.getElementById('btn-gerenciamento-solicitacoes')?.classList.remove('hidden');
     document.getElementById('btn-gerenciar-motoboy-documentos')?.classList.remove('hidden');
     document.getElementById('btn-ir-agenda').classList.remove('hidden');
-    document.getElementById('btn-agenda-combinada')?.classList.remove('hidden');
+    if (agendaCombinadaAtiva()) document.getElementById('btn-agenda-combinada')?.classList.remove('hidden');
+    if (usuarioAtual?.superadmin) document.getElementById('btn-gerenciar-secretarias')?.classList.remove('hidden');
     document.getElementById('btn-nova-solicitacao-gestor').classList.remove('hidden');
     document.getElementById('btn-gerenciar-condutores').classList.remove('hidden');
     document.getElementById('btn-gerenciar-km').classList.remove('hidden');
