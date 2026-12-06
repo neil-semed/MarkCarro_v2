@@ -328,6 +328,13 @@ function abrirGerenciarCooperativas() {
   carregarGerenciarCooperativas();
 }
 
+function abrirGerenciarSecretarias() {
+  esconderTodasTelas();
+  document.getElementById('tela-gerenciar-secretarias').classList.remove('hidden');
+  marcarAbaAtiva('gerenciar-secretarias');
+  carregarGerenciarSecretarias();
+}
+
 function abrirGerenciarPerfisAcesso() {
   esconderTodasTelas();
   document.getElementById('tela-gerenciar-perfis-acesso').classList.remove('hidden');
@@ -495,6 +502,7 @@ window.abrirGerenciarKm = abrirGerenciarKm;
 window.abrirGerenciarUsuarios = abrirGerenciarUsuarios;
 window.abrirGerenciarUnidades = abrirGerenciarUnidades;
 window.abrirGerenciarCooperativas = abrirGerenciarCooperativas;
+window.abrirGerenciarSecretarias = abrirGerenciarSecretarias;
 window.abrirGerenciarPerfisAcesso = abrirGerenciarPerfisAcesso;
 window.abrirRelatorios = abrirRelatorios;
 window.abrirAvisos = abrirAvisos;

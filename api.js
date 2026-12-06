@@ -76,6 +76,11 @@ async function supabaseCadastro(email, senha, metaDados) {
 async function criarUsuarioComoAdmin(email, senha, metaDados) {
   _checarClient();
 
+  // Conta criada por um Admin nasce na secretaria em que ele está trabalhando
+  // (o banco ainda confere de novo - ver admin_upsert_perfil).
+  const secAtual = usuarioAtual && usuarioAtual.secretaria && usuarioAtual.secretaria.id;
+  if (secAtual && !(metaDados && metaDados.secretaria_id)) metaDados = Object.assign({}, metaDados, { secretaria_id: secAtual });
+
   // Caminho principal: Edge Function admin-criar-usuario (cria a conta já
   // confirmada, sem enviar e-mail - não esbarra no limite de envios do
   // Supabase). Se a função ainda não foi publicada, cai no caminho antigo
@@ -501,6 +506,8 @@ async function buscarSolicitacoesPorData(dataIni, dataFim) {
 // client normal (_sb) porque é outro projeto/projeto diferente, com login
 // e RLS próprios; por isso fetch() direto, com a anon key do Bora Lá.
 async function buscarAgendaBoraLa(dataIni, dataFim) {
+  // Só secretarias com "Agenda combinada" ligada consultam o Bora Lá.
+  if (typeof agendaCombinadaAtiva === 'function' && !agendaCombinadaAtiva()) return [];
   const url = `${CONFIG.BORA_LA_AGENDA_URL}?desde=${encodeURIComponent(dataIni)}&ate=${encodeURIComponent(dataFim)}`;
   const resp = await fetch(url, {
     headers: {
@@ -1297,4 +1304,35 @@ async function listarTodosKM() {
     resultado._erroBridge = doBridge.reason?.message || String(doBridge.reason);
   }
   return resultado;
+}
+
+
+// ============================================================
+// SECRETARIAS (etapa 2) - ver sql/02_secretarias.sql
+// ============================================================
+async function minhaSecretariaInfo() {
+  _checarClient();
+  const { data, error } = await _sb.rpc('minha_secretaria_info');
+  if (error) throw error;
+  return data;
+}
+
+async function listarSecretariasResumo() {
+  _checarClient();
+  const { data, error } = await _sb.rpc('listar_secretarias_resumo');
+  if (error) throw error;
+  return data || [];
+}
+
+async function trocarSecretariaAtiva(id) {
+  _checarClient();
+  const { error } = await _sb.rpc('trocar_secretaria_ativa', { p_id: id });
+  if (error) throw error;
+}
+
+async function salvarSecretariaRpc(id, dados, liberadas, copiarDe) {
+  _checarClient();
+  const { data, error } = await _sb.rpc('salvar_secretaria', { p_id: id, p_dados: dados, p_liberadas: liberadas, p_copiar_de: copiarDe });
+  if (error) throw error;
+  return data;
 }

@@ -9,6 +9,9 @@ const CONFIG = {
   // Endereço público do app (GitHub Pages) - usado como destino do link de
   // confirmação de cadastro enviado por e-mail (emailRedirectTo).
   APP_URL: 'https://neil-semed.github.io/MarkCarro_v2/',
+  MUNICIPIO: 'Nova Lima',
+  // Nome do órgão nos cabeçalhos (PDF/Excel/topo). Trocado no login pela
+  // sigla da secretaria da pessoa (ver pages/gerenciar-secretarias.js).
   ORGAO: 'SEMED Nova Lima',
   // Agenda combinada (só LEITURA) com o Bora Lá - outro projeto Supabase,
   // usado pelas excursões escolares. As mesmas vans atendem os 2 sistemas,
