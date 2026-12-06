@@ -37,6 +37,7 @@ function aplicarIdentidadeSecretaria() {
     const marca = document.getElementById('header-marca-texto-solicitante');
     if (marca) marca.textContent = `MarkCarro · ${s.sigla}`;
   }
+  document.querySelectorAll('.js-secretaria-atual').forEach(el => { el.value = s ? `${s.sigla ? s.sigla + ' - ' : ''}${s.nome || ''}` : ''; });
   const adm = String(usuarioAtual?.tipo || '').toLowerCase() === 'admin';
   document.getElementById('btn-agenda-combinada')?.classList.toggle('hidden', !(adm && agendaCombinadaAtiva()));
   document.getElementById('btn-gerenciar-secretarias')?.classList.toggle('hidden', !(adm && usuarioAtual?.superadmin));

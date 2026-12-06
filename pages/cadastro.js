@@ -16,6 +16,36 @@ function alternarCamposPerfil() {
   }
 }
 
+// Etapa 4: a pessoa escolhe a secretaria primeiro; Unidade e Setor listam só os dela.
+async function carregarSecretariasCadastro() {
+  const sel = document.getElementById('cad-secretaria');
+  if (!sel) return;
+  try {
+    const lista = await listarSecretariasPublicas();
+    sel.innerHTML = '<option value="">Selecione a secretaria...</option>' +
+      lista.map(s => `<option value="${s.id}">${s.sigla ? s.sigla + ' - ' : ''}${s.nome}</option>`).join('');
+    if (lista.length === 1) { sel.value = String(lista[0].id); carregarUnidadesCadastro(); }
+  } catch (e) {
+    console.error('Erro ao carregar secretarias:', e);
+    sel.innerHTML = '<option value="">Erro ao carregar - tente de novo</option>';
+  }
+}
+
+async function carregarUnidadesCadastro() {
+  const sec = document.getElementById('cad-secretaria').value;
+  const selUn = document.getElementById('cad-unidade');
+  document.getElementById('cad-setor').innerHTML = '<option value="">Selecione a unidade primeiro</option>';
+  if (!sec) { selUn.innerHTML = '<option value="">Selecione a secretaria primeiro</option>'; return; }
+  try {
+    const unidades = await listarUnidadesDaSecretaria(sec);
+    selUn.innerHTML = '<option value="">Selecione a Unidade...</option>' +
+      unidades.map(u => `<option value="${u}">${u}</option>`).join('') + '<option value="Outro">Outra Unidade</option>';
+  } catch (e) {
+    console.error('Erro ao carregar unidades:', e);
+    selUn.innerHTML = '<option value="">Erro ao carregar</option>';
+  }
+}
+
 async function carregarSetoresCadastro() {
   const unidade = document.getElementById('cad-unidade').value;
   const selSetor = document.getElementById('cad-setor');
@@ -26,7 +56,7 @@ async function carregarSetoresCadastro() {
   }
   
   try {
-    const dados = await listarSetoresPorUnidade(unidade);
+    const dados = await listarSetoresPorUnidade(unidade, document.getElementById('cad-secretaria').value);
     selSetor.innerHTML = '<option value="">Selecione o Setor...</option>';
     (dados || []).forEach(s => {
       selSetor.innerHTML += `<option value="${s.setor}">${s.setor}</option>`;
@@ -44,7 +74,13 @@ async function salvarCadastro() {
   const email = document.getElementById('cad-email').value.trim().toLowerCase();
   const senha = document.getElementById('cad-senha').value;
   const telefone = document.getElementById('cad-telefone').value;
-  
+  const secretariaId = document.getElementById('cad-secretaria').value;
+
+  if (!secretariaId) {
+    Components.Toast.error('Escolha a secretaria');
+    return;
+  }
+
   if (!nome || !email || !senha || !telefone) {
     Components.Toast.error('Preencha todos os campos obrigatórios');
     return;
@@ -58,7 +94,8 @@ async function salvarCadastro() {
   const metaDados = {
     tipo,
     nome,
-    telefone
+    telefone,
+    secretaria_id: Number(secretariaId)
   };
   
   if (tipo === 'solicitante') {
@@ -116,7 +153,7 @@ async function salvarCadastro() {
       // tela sempre acontecem, porque a conta, de fato, foi criada.
       try {
         await completarCadastroProprio(resultado.user.id, dadosPerfil);
-        Components.Toast.success('Conta criada! Verifique seu e-mail para confirmar.');
+        Components.Toast.success('Cadastro enviado! Confirme seu e-mail e aguarde a aprovação do administrador da secretaria.', 9000);
       } catch (erroPerfil) {
         // CORREÇÃO URGENTE ("não está salvando telefone/setor"): antes esse
         // erro só ia pro console - o usuário via "Conta criada!" normal e
@@ -145,6 +182,7 @@ function voltarLogin() {
   document.getElementById('tela-login').classList.remove('hidden');
   document.getElementById('form-cadastro').reset();
   alternarCamposPerfil();
+  carregarUnidadesCadastro();
 }
 
 // O link "Criar conta" na tela de login chamava alternarTelas(), uma função
@@ -154,13 +192,14 @@ function voltarLogin() {
 function abrirCadastro() {
   document.getElementById('tela-login').classList.add('hidden');
   document.getElementById('tela-cadastro').classList.remove('hidden');
-  // Se a carga inicial das Unidades falhou/voltou vazia, tenta de novo ao abrir.
-  if (typeof cacheUnidades === 'undefined' || !cacheUnidades.length) carregarDropdownsApoio();
+  carregarSecretariasCadastro();
 }
 
 // Expor globalmente
 window.alternarCamposPerfil = alternarCamposPerfil;
 window.carregarSetoresCadastro = carregarSetoresCadastro;
+window.carregarUnidadesCadastro = carregarUnidadesCadastro;
+window.carregarSecretariasCadastro = carregarSecretariasCadastro;
 window.salvarCadastro = salvarCadastro;
 window.voltarLogin = voltarLogin;
 window.abrirCadastro = abrirCadastro;

@@ -116,7 +116,16 @@ async function processarLogin() {
 
       if (perfil) {
         if (!perfil.ativo) {
-          Components.Toast.error('Seu perfil está inativo. Entre em contato com o administrador.');
+          // Etapa 4: conta nova ainda sem aprovação (ou recusada) - mensagem própria.
+          let msg = 'Seu perfil está inativo. Entre em contato com o administrador.';
+          try {
+            const sit = await minhaSituacaoConta();
+            const nomeSec = (sit && sit.secretaria_nome) || 'secretaria';
+            if (sit && sit.situacao === 'pendente') msg = `Seu cadastro ainda não foi aprovado pela ${nomeSec}. Assim que for aprovado, você poderá entrar.`;
+            else if (sit && sit.situacao === 'recusado') msg = `Seu cadastro não foi aprovado pela ${nomeSec}. Fale com o administrador.`;
+          } catch (e) { console.error('Situação da conta:', e); }
+          try { await supabaseLogout(); } catch (e) {}
+          Components.Toast.error(msg, 8000);
           btn.disabled = false;
           btn.innerHTML = '<span class="flex items-center justify-center gap-2"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a1 1 0 01-1 1h-1"/></svg> Entrar</span>';
           return;
@@ -517,6 +526,7 @@ async function carregarPainelPorPerfil() {
     document.getElementById('btn-gerenciar-condutores').classList.remove('hidden');
     document.getElementById('btn-gerenciar-km').classList.remove('hidden');
     document.getElementById('btn-gerenciar-usuarios').classList.remove('hidden');
+    if (typeof atualizarContadorCadastrosPendentes === 'function') atualizarContadorCadastrosPendentes();
     document.getElementById('btn-gerenciar-unidades')?.classList.remove('hidden');
     document.getElementById('btn-gerenciar-cooperativas')?.classList.remove('hidden');
     document.getElementById('btn-gerenciar-locais')?.classList.remove('hidden');

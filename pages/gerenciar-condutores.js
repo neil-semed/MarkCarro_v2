@@ -129,7 +129,7 @@ function renderizarTabelaCondutores(condutores) {
       ? `<span class="text-xs text-slate-500">Cadastro na secretaria de origem</span>`
       : `<div class="flex gap-2">
           <button class="btn-azul-claro text-xs py-1.5 px-2.5" onclick="editarCondutor('${c.email}')">Editar</button>
-          <button class="${c.ativo ? 'btn-danger' : 'btn-success'} text-xs py-1.5 px-2.5" onclick="alternarAtivoCondutor('${c.email}', ${!c.ativo})">${c.ativo ? 'Bloquear' : 'Ativar'}</button>
+          ${(c.situacao_conta && c.situacao_conta !== 'aprovado') ? '<span class="text-xs text-slate-500" title="Aprove em Usuários">Aprovar em Usuários</span>' : `<button class="${c.ativo ? 'btn-danger' : 'btn-success'} text-xs py-1.5 px-2.5" onclick="alternarAtivoCondutor('${c.email}', ${!c.ativo})">${c.ativo ? 'Bloquear' : 'Ativar'}</button>`}
         </div>`;
     const selo = desig ? ` <span class="badge badge-pendente" title="Condutor de ${desig.origem_sigla}, designado para esta secretaria">Designado ${desig.data_inicio > diaBrasilia(0) ? 'a partir de ' + formatarDataBR(desig.data_inicio) + ' até' : 'até'} ${formatarDataBR(desig.data_fim).slice(0, 5)}</span>` : '';
     return `
@@ -145,7 +145,7 @@ function renderizarTabelaCondutores(condutores) {
       <td>${c.capacidade || ''}</td>
       <td>${c.cnh || ''}</td>
       <td>${formatarDataBR(c.validade_cnh) || ''}</td>
-      <td><span class="badge ${c.ativo ? 'badge-confirmada' : 'badge-cancelada'}">${c.ativo ? 'Ativo' : 'Inativo'}</span></td>
+      <td>${typeof _statusConta === 'function' ? _statusConta(c) : (c.ativo ? 'Ativo' : 'Inativo')}</td>
       <td>
         <input type="checkbox" class="w-5 h-5 accent-mc-azul cursor-pointer" ${c.ver_agenda_geral ? 'checked' : ''} ${desig ? 'disabled' : ''} onchange="alternarAgendaGeral('${c.email}', this.checked)" aria-label="Ver Agenda Geral">
       </td>

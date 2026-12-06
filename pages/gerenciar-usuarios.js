@@ -35,9 +35,84 @@ let cachePerfisAcessoParaUsuarios = [];
 // e-mail de destino, não um usuário do sistema).
 let cacheDestinatariosRelatorio = [];
 
+// ---------- Etapa 4: cadastros aguardando aprovação ----------
+let cacheCadastrosPendentes = [];
+
+async function atualizarContadorCadastrosPendentes() {
+  const el = document.getElementById('badge-cadastros-pendentes');
+  if (!el) return;
+  try {
+    const n = await contarCadastrosPendentes();
+    el.textContent = String(n);
+    el.classList.toggle('hidden', !n);
+  } catch (e) { el.classList.add('hidden'); }
+}
+
+async function carregarCadastrosPendentes() {
+  const painel = document.getElementById('painel-cadastros-pendentes');
+  if (!painel) return;
+  try {
+    cacheCadastrosPendentes = await listarCadastrosPendentes();
+  } catch (e) {
+    console.error('Erro ao carregar cadastros pendentes:', e);
+    cacheCadastrosPendentes = [];
+  }
+  const tb = document.getElementById('tb-cadastros-pendentes');
+  const aguardando = cacheCadastrosPendentes.filter(c => c.situacao === 'pendente').length;
+  painel.classList.toggle('hidden', !cacheCadastrosPendentes.length);
+  document.getElementById('cad-pend-total').textContent = aguardando;
+  const mostrarSec = !!usuarioAtual?.superadmin;
+  painel.querySelectorAll('.cad-pend-col-sec').forEach(th => th.classList.toggle('hidden', !mostrarSec));
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  tb.innerHTML = cacheCadastrosPendentes.map(c => {
+    const pend = c.situacao === 'pendente';
+    const quando = c.criado_em ? new Date(c.criado_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+    const unSet = [c.unidade, c.setor].filter(Boolean).join(' / ');
+    return `<tr>
+      <td>${esc(c.nome)}</td>
+      <td>${esc(c.email)}</td>
+      <td>${c.tipo === 'condutor' ? 'Condutor' : 'Solicitante'}</td>
+      <td>${esc(unSet) || '—'}</td>
+      ${mostrarSec ? `<td>${esc(c.secretaria_sigla)}</td>` : ''}
+      <td>${quando}</td>
+      <td><span class="badge ${pend ? 'badge-pendente' : 'badge-cancelada'}">${pend ? 'Aguardando' : 'Recusado'}</span></td>
+      <td><div class="flex gap-2">${pend
+        ? `<button class="btn-success text-xs py-1.5 px-2.5" onclick="decidirCadastroUI('${c.id}', 'aprovar')">Aprovar</button>
+           <button class="btn-danger text-xs py-1.5 px-2.5" onclick="decidirCadastroUI('${c.id}', 'recusar')">Recusar</button>`
+        : `<button class="btn-azul-claro text-xs py-1.5 px-2.5" onclick="decidirCadastroUI('${c.id}', 'reabrir')">Reabrir</button>`}</div></td>
+    </tr>`;
+  }).join('');
+  atualizarContadorCadastrosPendentes();
+}
+
+async function decidirCadastroUI(id, decisao) {
+  if (!usuarioPodeEditarTela('gerenciar-usuarios')) return Components.Toast.error('Seu perfil de acesso só permite consulta nesta tela.');
+  const c = cacheCadastrosPendentes.find(x => x.id === id);
+  if (decisao === 'recusar' && !confirm(`Recusar o cadastro de ${c ? c.nome : 'este usuário'}? A conta fica bloqueada (você pode reabrir depois).`)) return;
+  try {
+    await decidirCadastro(id, decisao);
+    Components.Toast.success(decisao === 'aprovar' ? 'Cadastro aprovado!' : decisao === 'recusar' ? 'Cadastro recusado.' : 'Cadastro reaberto.');
+    carregarGerenciarUsuarios();
+  } catch (e) {
+    console.error('Erro ao decidir cadastro:', e);
+    Components.Toast.error('Erro: ' + (e.message || 'não foi possível concluir.'));
+  }
+}
+window.decidirCadastroUI = decidirCadastroUI;
+window.atualizarContadorCadastrosPendentes = atualizarContadorCadastrosPendentes;
+
+// Status mostrado nas tabelas: conta nova sem aprovação não é "Inativo" comum.
+function _statusConta(u) {
+  if (u.situacao_conta === 'pendente') return '<span class="badge badge-pendente">Aguardando aprovação</span>';
+  if (u.situacao_conta === 'recusado') return '<span class="badge badge-cancelada">Recusado</span>';
+  return `<span class="badge ${u.ativo ? 'badge-confirmada' : 'badge-cancelada'}">${u.ativo ? 'Ativo' : 'Inativo'}</span>`;
+}
+window._statusConta = _statusConta;
+
 async function carregarGerenciarUsuarios() {
   const tbody = document.getElementById('tb-usuarios');
   Components.Loading.show(tbody);
+  carregarCadastrosPendentes();
   preencherDropdownUnidadeUsuario();
   aplicarModoConsultaTela('gerenciar-usuarios', ['form-usuario', 'form-usuario-admin', 'form-destinatario-relatorio']);
   try {
@@ -138,14 +213,14 @@ function renderizarTabelaUsuarios(usuarios) {
       <td>${u.setor || ''}</td>
       <td>${_ehResponsavelPeloSetor(u) ? '<span class="badge badge-confirmada">Responsável</span>' : ''}</td>
       <td class="text-xs">${nomePerfilAcessoPorId(u.perfil_acesso_id)}</td>
-      <td><span class="badge ${u.ativo ? 'badge-confirmada' : 'badge-cancelada'}">${u.ativo ? 'Ativo' : 'Inativo'}</span></td>
+      <td>${_statusConta(u)}</td>
       <td>
         <button class="btn-azul-claro text-xs py-1.5 px-2.5" onclick="editarUsuario('${u.email}')">Editar</button>
       </td>
       <td>
-        <button class="${u.ativo ? 'btn-danger' : 'btn-success'} text-xs py-1.5 px-2.5" onclick="alternarAtivoUsuario('${u.email}', ${!u.ativo})">
+        ${(u.situacao_conta && u.situacao_conta !== 'aprovado') ? '<span class="text-xs text-slate-400" title="Use Aprovar/Recusar no quadro acima">—</span>' : `<button class="${u.ativo ? 'btn-danger' : 'btn-success'} text-xs py-1.5 px-2.5" onclick="alternarAtivoUsuario('${u.email}', ${!u.ativo})">
           ${u.ativo ? 'Bloquear' : 'Ativar'}
-        </button>
+        </button>`}
       </td>
     </tr>
   `).join('');
@@ -299,7 +374,7 @@ async function salvarUsuarioGestor() {
       // uma vez, sem depender do gatilho do banco nem de esperar/tentar de
       // novo por e-mail.
       const { user } = await criarUsuarioComoAdmin(dados.email, dados.senha, { tipo: 'solicitante', nome: dados.nome });
-      await adminUpsertPerfil(user.id, Object.assign({ tipo: 'solicitante', email: dados.email }, perfil));
+      await adminUpsertPerfil(user.id, Object.assign({ tipo: 'solicitante', email: dados.email }, perfil));   // nasce aprovada, na secretaria do Admin (o banco confere)
       if (perfil.perfil_acesso_id) {
         try { await atualizarPerfilPorEmailComVerificacao(dados.email, { perfil_acesso_id: perfil.perfil_acesso_id }); } catch (e) { console.error(e); Components.Toast.warning('Usuário criado, mas o Perfil de acesso não foi gravado. Edite o usuário e salve de novo.'); }
       }
@@ -423,7 +498,7 @@ function renderizarTabelaUsuariosAdmin(usuarios) {
       <td class="table-td">${u.nome}</td>
       <td class="table-td">${u.email}</td>
       <td class="table-td text-xs">${_nomePerfilAcessoUsuarios(u.perfil_acesso_id)}</td>
-      <td class="table-td"><span class="badge ${u.ativo ? 'badge-confirmada' : 'badge-cancelada'}">${u.ativo ? 'Ativo' : 'Inativo'}</span></td>
+      <td class="table-td">${_statusConta(u)}</td>
       <td class="table-td">
         <div class="flex gap-2">
           <button class="btn-azul-claro text-xs py-1.5 px-2.5" onclick="editarUsuarioAdmin('${u.email}')">Editar</button>
