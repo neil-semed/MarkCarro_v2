@@ -189,6 +189,13 @@ function ajudaAba(qual) {
 }
 
 // Tela de login: "Como usar" (só guias de Solicitante, sem dados de nenhuma secretaria)
+// Link da apresentação "Instalar no iPhone": leva o nome da secretaria para a cena final.
+function _ajudaLinkIphone() {
+  const base = 'https://neil-semed.github.io/MarkCarro_v2/apresentacoes/Instalacao_iPhone.html';
+  const n = String((typeof usuarioAtual !== 'undefined' && usuarioAtual && usuarioAtual.secretaria && usuarioAtual.secretaria.nome) || document.getElementById('header-subtitle')?.textContent || '').trim();
+  return n ? base + '?sec=' + encodeURIComponent(n) : base;
+}
+
 async function abrirAjudaPublica() {
   const ov = document.getElementById('ajuda-publica');
   if (!ov) return;
@@ -221,7 +228,7 @@ function _ajudaRenderLeitura(cont, guias, opc) {
       <div class="aj-dir"><div id="aj-card"></div>
         ${opc.praticar ? '<button type="button" class="aj-btn aj-pri aj-praticar" onclick="ajudaPraticar()">Praticar no Modo treinamento</button><p class="aj-nota" style="margin:8px 0 0">Usa dados fictícios e nada é gravado. Ao concluir, o aplicativo recarrega.</p>' : ''}</div>
     </div>
-    <p class="aj-nota" style="margin:16px 0 0"><a href="https://neil-semed.github.io/MarkCarro_v2/apresentacoes/Instalacao_iPhone.html" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:44px;color:#0B4F9C;font-weight:600;text-decoration:underline">Instalar no iPhone (apresentação narrada)</a></p>`;
+    <p class="aj-nota" style="margin:16px 0 0"><a href="${_ajudaLinkIphone()}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:44px;color:#0B4F9C;font-weight:600;text-decoration:underline">Instalar no iPhone (apresentação narrada)</a></p>`;
   _ajudaAtualizarLeitura();
 }
 function ajudaBuscar(v) { _ajuda.busca = v || ''; _ajudaAtualizarLeitura(); }
