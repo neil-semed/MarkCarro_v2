@@ -1,0 +1,140 @@
+/* MarkCarro - Etapa 8: visual "Sinalização" + topo + menu Admin agrupado.
+   So aparencia: nenhuma funcao muda. Fontes locais (sem custo, funcionam offline). */
+@font-face{font-family:"Barlow";font-weight:400;font-style:normal;font-display:swap;src:url(fonts/barlow-400.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:500;font-style:normal;font-display:swap;src:url(fonts/barlow-500.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:600;font-style:normal;font-display:swap;src:url(fonts/barlow-600.woff2) format("woff2")}
+@font-face{font-family:"Barlow SC";font-weight:600;font-style:normal;font-display:swap;src:url(fonts/barlow-sc-600.woff2) format("woff2")}
+
+:root{--sn-canvas:#F1F4F7;--sn-azul:#0B4F9C;--sn-azul-bg:#E8F0FA;--sn-amarelo:#F5B800;--sn-tinta:#0F1F2E;--sn-linha:#D6DEE6;--sn-ink2:#44566A}
+
+html body, html body button, html body input, html body select, html body textarea{font-family:"Barlow","Plus Jakarta Sans",system-ui,sans-serif}
+html body #app-principal{background:var(--sn-canvas)}
+
+/* faixa dupla amarela separando o cabecalho do conteudo */
+#app-principal > header{position:sticky}
+#app-principal > header::after{content:"";position:absolute;left:0;right:0;bottom:-8px;height:8px;pointer-events:none;
+  background:linear-gradient(var(--sn-amarelo) 2px,transparent 2px 6px,var(--sn-amarelo) 6px 8px)}
+#app-principal > header{margin-bottom:8px}
+
+/* numeros e horarios em Barlow Semi Condensed */
+.sn-num{font-family:"Barlow SC","Barlow",sans-serif;font-weight:600;font-variant-numeric:tabular-nums}
+
+/* ===== Topo "modelo A" (Solicitante e Condutor) ===== */
+#topo-marca-a{display:none}
+body.ui-marca-a #topo-marca-a{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto;order:1}
+#topo-marca-a img{width:34px;height:34px;border-radius:9999px;object-fit:contain;flex:none}
+#topo-marca-a .tm-txt{min-width:0;line-height:1.15}
+#topo-marca-a .tm-nome{display:block;font-weight:600;font-size:16px;color:var(--sn-azul)}
+#topo-marca-a .tm-ola{display:block;font-size:13px;color:var(--sn-tinta);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#topo-marca-a .tm-sec{display:block;font-size:11px;color:var(--sn-ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.ui-marca-a #header-titulo-marca-padrao,
+body.ui-marca-a #header-marca-wrap,
+body.ui-marca-a #bloco-saudacao,
+body.ui-marca-a #header-titulo-pagina-sol,
+body.ui-marca-a #btn-menu-lateral{display:none !important}
+body.ui-marca-a #header-linha-principal{justify-content:space-between !important;overflow:visible !important;flex-wrap:wrap !important}
+body.ui-marca-a #header-bloco-usuario{margin-left:auto;gap:0 !important;flex:none}
+@media (max-width:767.98px){
+  body.ui-marca-a #header-linha-principal{flex-wrap:nowrap !important;gap:8px}
+  body.ui-marca-a #header-nav-admin{display:none !important}
+}
+
+/* icones do topo: todos do mesmo tamanho (Solicitante, Condutor e Admin) */
+body.ui-marca-a #btn-pane-topo-condutor:not(.hidden),
+body.ui-marca-a #ajuda-topo-btn,
+body.ui-marca-a #btn-senha-topo:not(.hidden),
+body.ui-marca-a #btn-sair-topo:not(.hidden),
+body.ui-admin #ajuda-topo-btn,
+body.ui-admin #btn-senha-topo:not(.hidden),
+body.ui-admin #btn-sair-topo:not(.hidden),
+body.ui-admin #btn-sino:not(.hidden),
+body.ui-admin #btn-usuario-menu:not(.hidden){
+  width:40px;min-width:40px;height:44px;min-height:44px;padding:0 !important;margin:0 !important;
+  display:inline-flex;align-items:center;justify-content:center;border-radius:12px}
+body.ui-admin #btn-usuario-menu:not(.hidden){gap:0}
+body.ui-admin #btn-usuario-menu:not(.hidden) > svg{display:none}
+body.ui-marca-a #ajuda-topo-btn .aj-q, body.ui-admin #ajuda-topo-btn .aj-q{margin:0}
+
+/* Admin: saudacao some no celular (o nome aparece no menu do avatar) */
+@media (max-width:767.98px){
+  body.ui-admin #bloco-saudacao{display:none}
+  body.ui-admin #header-bloco-usuario{gap:0 !important}
+  body.ui-admin #header-titulo-marca-padrao{flex:1 1 0;min-width:0}
+  body.ui-admin #header-titulo-marca-padrao > div{min-width:0}
+  body.ui-admin #header-subtitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body.ui-admin #header-secretaria-select{max-width:100%;text-overflow:ellipsis}
+}
+
+/* ===== Menu Admin agrupado (abas com sublinhado + menus) ===== */
+body.ui-admin #header-nav-admin{display:none !important}
+#menu-admin{display:none}
+body.ui-admin #menu-admin{display:flex;order:3;flex:0 0 100%;align-items:stretch;gap:2px;border-top:1px solid var(--sn-linha);
+  margin:2px -16px 0;padding:0 12px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+body.ui-admin #menu-admin::-webkit-scrollbar{display:none}
+@media (min-width:640px){body.ui-admin #menu-admin{margin:2px -24px 0;padding:0 20px}}
+#menu-admin .ma-aba{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:0;background:none;cursor:pointer;
+  font-size:15px;font-weight:500;color:var(--sn-ink2);border-bottom:2px solid transparent;white-space:nowrap}
+#menu-admin .ma-aba:hover{color:var(--sn-azul)}
+#menu-admin .ma-aba.ativa{color:var(--sn-azul);font-weight:600;border-bottom-color:var(--sn-azul)}
+#menu-admin .ma-aba:focus-visible{outline:2px solid var(--sn-azul);outline-offset:-2px;border-radius:6px}
+#menu-admin .ma-seta{font-size:10px;opacity:.7}
+#menu-admin .ma-badge{background:#dc2626;color:#fff;border-radius:9999px;font-size:12px;font-weight:600;line-height:1;padding:3px 6px;min-width:18px;text-align:center}
+#ma-painel{position:fixed;z-index:60;background:#fff;border:1px solid var(--sn-linha);border-radius:12px;box-shadow:0 8px 24px rgba(15,31,46,.12);padding:6px;min-width:15rem}
+#ma-painel[hidden]{display:none}
+#ma-painel .ma-item{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:0 12px;border:0;background:none;border-radius:8px;text-align:left;font-size:15px;color:var(--sn-tinta);cursor:pointer}
+#ma-painel .ma-item:hover{background:var(--sn-azul-bg)}
+#ma-painel .ma-item.ativa{background:var(--sn-azul-bg);color:var(--sn-azul);font-weight:600}
+#ma-painel .ma-item:focus-visible{outline:2px solid var(--sn-azul);outline-offset:-2px}
+#ma-painel .ma-tit{display:none;padding:6px 12px 4px;font-size:12px;color:var(--sn-ink2)}
+#ma-fundo{position:fixed;inset:0;z-index:59;background:rgba(15,31,46,.35)}
+#ma-fundo[hidden]{display:none}
+@media (max-width:767.98px){
+  #ma-painel{left:0 !important;right:0;bottom:0;top:auto !important;border-radius:16px 16px 0 0;border-width:1px 0 0;padding:8px 8px calc(8px + env(safe-area-inset-bottom));min-width:0;max-height:70vh;overflow:auto}
+  #ma-painel .ma-item{min-height:48px;font-size:16px}
+  #ma-painel .ma-tit{display:block}
+}
+
+/* ===== Cartoes (Veiculos) / quadro por secretaria / KPI / locais ===== */
+.sn-vistas{display:inline-flex;border:1px solid var(--sn-linha);border-radius:10px;overflow:hidden;background:#fff}
+.sn-vistas button{min-height:40px;padding:0 14px;border:0;background:none;font-size:14px;font-weight:500;color:var(--sn-ink2);cursor:pointer}
+.sn-vistas button+button{border-left:1px solid var(--sn-linha)}
+.sn-vistas button.on{background:var(--sn-azul-bg);color:var(--sn-azul);font-weight:600}
+.vc-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.vc-card{position:relative;background:#fff;border:1px solid var(--sn-linha);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;box-shadow:0 1px 2px rgba(15,31,46,.05)}
+.vc-card.inativo{opacity:.7}
+.vc-topo{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.vc-placa{font-family:"Barlow SC","Barlow",sans-serif;font-weight:600;font-size:20px;letter-spacing:.02em;color:var(--sn-tinta);line-height:1.1}
+.vc-mod{font-size:14px;color:var(--sn-ink2)}
+.vc-meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--sn-ink2)}
+.vc-cond{font-size:14px;color:var(--sn-tinta);border-top:1px solid var(--sn-linha);padding-top:6px;margin-top:2px}
+.vc-cond small{display:block;font-size:12px;color:var(--sn-ink2)}
+.vc-acoes{display:flex;gap:8px;margin-top:4px}
+.vc-sel{position:absolute;top:10px;right:10px}
+.vc-quadro{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;align-items:start}
+.vc-col{background:#F7F9FB;border:1px solid var(--sn-linha);border-radius:12px;padding:10px}
+.vc-col h4{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;font-weight:600;margin:0 0 8px;color:var(--sn-tinta)}
+.vc-col h4 span{font-size:12px;font-weight:500;color:var(--sn-ink2)}
+.vc-col .vc-card{margin-bottom:8px}
+.kpi-faixa{display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border:1px solid var(--sn-linha);border-radius:12px;margin-bottom:16px;overflow:hidden}
+.kpi-faixa > div{padding:12px 16px;border-right:1px solid var(--sn-linha)}
+.kpi-faixa > div:last-child{border-right:0}
+.kpi-faixa b{display:block;font-family:"Barlow SC","Barlow",sans-serif;font-weight:600;font-size:28px;line-height:1.15;color:var(--sn-tinta)}
+.kpi-faixa span{font-size:13px;color:var(--sn-ink2)}
+@media (max-width:639.98px){
+  .kpi-faixa{grid-template-columns:repeat(2,1fr)}
+  .kpi-faixa > div:nth-child(2){border-right:0}
+  .kpi-faixa > div:nth-child(-n+2){border-bottom:1px solid var(--sn-linha)}
+}
+.km-barra{display:block;height:8px;border-radius:4px;background:var(--sn-azul-bg);min-width:80px}
+.km-barra i{display:block;height:100%;border-radius:4px;background:var(--sn-azul)}
+.loc-lista{display:flex;flex-direction:column}
+.loc-linha{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 4px;border-bottom:1px solid var(--sn-linha)}
+.loc-linha:last-child{border-bottom:0}
+.loc-nome{font-weight:600;font-size:16px;color:var(--sn-tinta)}
+.loc-end{font-size:14px;color:var(--sn-ink2)}
+.loc-sem{font-size:13px;color:#B45309}
+.loc-acoes{display:flex;gap:8px;flex:none}
+.sn-modal-fundo{position:fixed;inset:0;z-index:70;background:rgba(15,31,46,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.sn-modal-fundo[hidden]{display:none}
+.sn-modal{background:#fff;border-radius:16px;width:100%;max-width:440px;max-height:90vh;overflow:auto;padding:16px 20px}
+@media (max-width:639.98px){.sn-modal-fundo{align-items:flex-end;padding:0}.sn-modal{border-radius:16px 16px 0 0;max-width:none}}

@@ -57,7 +57,7 @@
             sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
           },
           colors: {
-            'mc-azul': '#1e40af',
+            'mc-azul': '#0B4F9C',
             'mc-azul-escuro': '#0f172a',
             'mc-verde': '#10b981',
             'mc-verde-escuro': '#047857',
@@ -134,9 +134,9 @@
     }
   </script>
   
-  <link rel="icon" type="image/png" sizes="16x16" href="favicon.png?v=20261207b">
-  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png?v=20261207b">
-  <link rel="icon" href="favicon.png?v=20261207b">
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon.png?v=20261207d">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png?v=20261207d">
+  <link rel="icon" href="favicon.png?v=20261207d">
 
   <style type="text/tailwindcss">
     /* Visual atualizado (pedido do usuário: reskin baseado no modelo
@@ -987,6 +987,7 @@
     .perfil-tipo-opt:has(input:disabled) { opacity:.6; cursor:default; }
   </style>
   <script>try{var C=window.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform())document.documentElement.classList.add('app-nativo');}catch(e){}</script>
+  <link rel="stylesheet" href="estilo-sinalizacao.css?v=20261207d">
 </head>
 <body class="min-h-screen">
   <!-- PEDIDO DO USUÁRIO: tela de login 20% menor no navegador, e 15% MAIOR
@@ -1304,6 +1305,16 @@
                  junto com a saudação e o sino (ver header-marca-solicitante
                  mais abaixo) - sem isso "MarkCarro" apareceria duplicado na
                  tela. Continua igual pra Admin/Condutor. -->
+            <!-- Etapa 8 (modelo A): marca + "Olá, nome" + secretaria, só Solicitante/Condutor
+                 (preenchido por atualizarTopoMarcaA, pages/menu-topo.js). O favicon é o mesmo de sempre. -->
+            <div id="topo-marca-a" aria-label="MarkCarro">
+              <img src="favicon.png" alt="" onerror="this.style.display='none'">
+              <div class="tm-txt">
+                <span class="tm-nome">MarkCarro</span>
+                <span class="tm-ola" id="topo-ola"></span>
+                <span class="tm-sec" id="topo-secretaria"></span>
+              </div>
+            </div>
             <div id="header-titulo-marca-padrao" class="flex items-center gap-3">
               <!-- CORREÇÃO (pedido do usuário: "no topo, tire o fivecon"):
                    o favicon do perfil Condutor (que tinha sido aumentado
@@ -1470,6 +1481,9 @@
               </div>
             </div>
 
+            <!-- Etapa 8: menu do Admin em abas agrupadas (montado por pages/menu-topo.js a partir dos botões acima) -->
+            <nav id="menu-admin" aria-label="Menu do administrador"></nav>
+
             <!-- Botão ☰ Menu: abre a gaveta lateral (#sidebar-nav) - só existe
                  no celular (md:hidden) e só pro Condutor/Solicitante (login.js
                  desconde pro Admin). -->
@@ -1492,7 +1506,7 @@
                    continua tendo sua própria classe "hidden" alternada por
                    perfil em carregarPainelPorPerfil() (pages/login.js), então
                    só precisou trocar o layout do wrapper, nada no JS. -->
-              <div class="flex flex-col items-center">
+              <div id="header-marca-wrap" class="flex flex-col items-center">
                 <img id="header-marca-solicitante" src="favicon.png" alt="MarkCarro" class="hidden w-7 h-7 rounded-full object-contain" onerror="this.style.display='none'">
                 <span id="header-marca-texto-solicitante" class="hidden text-[11px] leading-tight font-bold text-mc-azul mt-0.5">MarkCarro</span>
               </div>
@@ -3715,12 +3729,27 @@
         <div id="tela-gerenciar-locais" class="hidden animate-fade-in">
           <div class="flex items-center justify-between gap-3 mb-4">
             <h2 class="text-lg font-semibold text-slate-900 flex items-center gap-2"><span aria-hidden="true">📍</span> Gerenciar Locais</h2>
+            <button type="button" id="btn-novo-local" class="btn-primary text-sm" onclick="novoLocal()">Novo local</button>
           </div>
-          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <div class="card p-4 sm:p-6 lg:col-span-1 self-start">
+          <div class="card p-4 sm:p-6">
+            <div class="flex flex-wrap items-center gap-2 mb-4">
+              <input type="search" id="filtro-local-busca" class="input-field text-sm" style="width:15rem;max-width:100%;" placeholder="Buscar por nome ou endereço" oninput="aplicarFiltroLocais()">
+              <select id="filtro-local-situacao" class="input-field text-sm" style="width:12rem;max-width:100%;" onchange="aplicarFiltroLocais()">
+                <option value="">Todos os locais</option>
+                <option value="sem">Sem endereço</option>
+                <option value="com">Com endereço</option>
+              </select>
+              <button type="button" class="btn-outline btn-limpar btn-filtro-g btn-filtro-alt text-sm" onclick="limparFiltrosLocais()">Limpar filtros</button>
+            </div>
+            <p id="locais-resumo" class="text-xs text-slate-500 mb-2"></p>
+            <div id="tb-locais" class="loc-lista"><p class="text-center text-slate-500 py-8">Carregando...</p></div>
+          </div>
+          <!-- Cadastro/edição em janela (mesmos campos de antes) -->
+          <div id="local-modal" class="sn-modal-fundo" hidden>
+            <div class="sn-modal" role="dialog" aria-modal="true" aria-labelledby="titulo-form-local">
               <div class="flex items-center justify-between mb-4">
                 <h3 class="text-base font-semibold text-slate-900" id="titulo-form-local">Novo Local</h3>
-                <button id="btn-cancelar-edicao-local" onclick="limparFormLocal()" class="hidden text-xs text-mc-vermelho hover:underline">Cancelar edição</button>
+                <button id="btn-cancelar-edicao-local" type="button" onclick="limparFormLocal()" class="text-sm text-slate-600 hover:underline" style="min-height:44px">Fechar</button>
               </div>
               <form id="form-local" class="space-y-3" onsubmit="event.preventDefault(); salvarLocalForm();">
                 <input type="hidden" id="local-id-edicao">
@@ -3735,25 +3764,6 @@
                 </div>
                 <button type="submit" class="btn-primary w-full">Salvar</button>
               </form>
-            </div>
-            <div class="card p-4 sm:p-6 lg:col-span-2">
-              <h3 class="text-base font-semibold text-slate-900 mb-4">Locais cadastrados</h3>
-              <div class="flex flex-wrap items-center gap-2 mb-4">
-                <input type="search" id="filtro-local-busca" class="input-field text-sm" style="width:15rem;max-width:100%;" placeholder="Buscar por nome ou endereço" oninput="aplicarFiltroLocais()">
-                <select id="filtro-local-situacao" class="input-field text-sm" style="width:12rem;max-width:100%;" onchange="aplicarFiltroLocais()">
-                  <option value="">Todos os locais</option>
-                  <option value="sem">Sem endereço</option>
-                  <option value="com">Com endereço</option>
-                </select>
-                <button type="button" class="btn-outline btn-limpar btn-filtro-g btn-filtro-alt text-sm" onclick="limparFiltrosLocais()">Limpar filtros</button>
-              </div>
-              <p id="locais-resumo" class="text-xs text-slate-500 mb-2"></p>
-              <div class="table-container" style="overflow-x:auto;">
-                <table class="w-full text-sm" style="border-collapse:collapse;">
-                  <thead><tr><th class="table-th">Nome</th><th class="table-th">Endereço</th><th class="table-th">Ações</th></tr></thead>
-                  <tbody id="tb-locais"><tr><td colspan="3" class="text-center text-slate-500 py-8">Carregando...</td></tr></tbody>
-                </table>
-              </div>
             </div>
           </div>
         </div>
@@ -3811,14 +3821,22 @@
               </form>
             </div>
             <div id="veiculos-coluna-lista" class="card p-4 sm:p-6 lg:col-span-2">
-              <h3 class="text-base font-semibold text-slate-900 mb-4">Veículos cadastrados</h3>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <h3 class="text-base font-semibold text-slate-900">Veículos cadastrados</h3>
+                <div class="sn-vistas" role="group" aria-label="Forma de exibição">
+                  <button type="button" id="veic-vista-cartoes" class="on" onclick="mostrarVistaVeiculos('cartoes')">Cartões</button>
+                  <button type="button" id="veic-vista-quadro" class="hidden" onclick="mostrarVistaVeiculos('quadro')">Por secretaria</button>
+                  <button type="button" id="veic-vista-tabela" onclick="mostrarVistaVeiculos('tabela')">Tabela</button>
+                </div>
+              </div>
               <div class="flex flex-wrap items-center gap-2 mb-4">
                 <input type="search" id="filtro-veiculo-busca" class="input-field text-sm" style="width:14rem;max-width:100%;" placeholder="Buscar placa ou modelo" oninput="aplicarFiltroVeiculos()">
                 <select id="filtro-veiculo-secretaria" class="input-field text-sm hidden" style="width:13rem;max-width:100%;" onchange="aplicarFiltroVeiculos()"></select>
                 <select id="filtro-veiculo-cooperativa" class="input-field text-sm" style="width:13rem;max-width:100%;" onchange="aplicarFiltroVeiculos()"></select>
                 <button type="button" class="btn-outline btn-limpar btn-filtro-g btn-filtro-alt text-sm" onclick="limparFiltrosVeiculos()">Limpar filtros</button>
               </div>
-              <div class="table-container" style="overflow-x:auto;">
+              <div id="veiculos-cartoes"></div>
+              <div id="veiculos-tabela-wrap" class="table-container hidden" style="overflow-x:auto;">
                 <table class="w-full text-sm" style="border-collapse:collapse;">
                   <thead><tr>
                     <th class="table-th veic-col-gestao hidden" style="width:1%"></th>
@@ -4414,6 +4432,26 @@
           .aj-form{padding:4px 14px 14px;border-top:1px solid rgba(30,41,59,.08)}
           .aj-chk{display:flex;align-items:center;gap:8px;margin:12px 0;font-size:14px;min-height:44px}
           .aj-chk input{width:20px;height:20px}
+          .aj-grid{display:block}
+          .aj-form{display:block}
+          @media (min-width:900px){
+            #ajuda-conteudo{max-width:1280px}
+            #ajuda-conteudo .aj-busca,#ajuda-conteudo .aj-sel{min-height:40px;font-size:14px}
+            #aj-busca{max-width:460px;margin-bottom:12px}
+            #aj-escopo{max-width:360px}
+            .aj-grid{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}
+            .aj-grid .aj-lista{flex-direction:column;overflow:visible;padding:0;position:sticky;top:8px}
+            .aj-grid .aj-chip{white-space:normal;text-align:left;min-height:40px;padding:8px 12px;width:100%;font-size:14px}
+            .aj-grid .aj-card{margin-top:0;padding:20px 26px}
+            .aj-tit{font-size:20px}
+            .aj-praticar{width:auto;min-width:280px}
+            .aj-btn{min-height:40px}
+            .aj-ed-grid{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px;align-items:start}
+            .aj-ed-esq .aj-sec:first-child{margin-top:0}
+            .aj-ed-dir{position:sticky;top:8px}
+            .aj-ed-dir .aj-form{display:grid;grid-template-columns:1fr 1fr;column-gap:16px;background:#fff;border:1px solid rgba(30,41,59,.14);border-radius:12px;padding:8px 22px 18px;box-shadow:0 1px 3px rgba(15,23,42,.05)}
+            .aj-ed-dir .aj-full{grid-column:1/-1}
+          }
           #ajuda-publica{position:fixed;inset:0;z-index:9000;background:#f6f8fa;overflow-y:auto;-webkit-overflow-scrolling:touch}
           #ajuda-publica .aj-topo{position:sticky;top:0;background:#fff;border-bottom:1px solid rgba(30,41,59,.14);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px}
           #ajuda-publica .aj-corpo{max-width:760px;margin:0 auto;padding:12px 16px 32px}
@@ -4426,7 +4464,7 @@
             <button type="button" class="rel-tab ativa" data-aj="ver" onclick="ajudaAba('ver')">Ver</button>
             <button type="button" class="rel-tab" data-aj="editar" onclick="ajudaAba('editar')">Editar guias</button>
           </div>
-          <div id="ajuda-conteudo" style="max-width:860px"></div>
+          <div id="ajuda-conteudo"></div>
         </div>
 
         <div id="tela-alterar-senha" class="hidden animate-fade-in">
@@ -4566,47 +4604,48 @@
       <button type="button" class="aj-btn" onclick="fecharAjudaPublica()">Fechar</button></div>
     <div class="aj-corpo"><div id="ajuda-publica-conteudo"></div></div>
   </div>
-  <script src="config.js?v=20261207b"></script>
-  <script src="Supabase/supabase-client.js?v=20261207b"></script>
-  <script src="api.js?v=20261207b"></script>
-  <script src="utils.js?v=20261207b"></script>
-  <script src="components.js?v=20261207b"></script>
-  <script src="pages/login.js?v=20261207b"></script>
-  <script src="pages/avisos-tempo-real.js?v=20261207b"></script>
-  <script src="pages/cadastro.js?v=20261207b"></script>
-  <script src="pages/nova-solicitacao.js?v=20261207b"></script>
-  <script src="pages/minhas-solicitacoes.js?v=20261207b"></script>
-  <script src="pages/dashboard-solicitante.js?v=20261207b"></script>
-  <script src="pages/viagens-do-dia.js?v=20261207b"></script>
-  <script src="pages/notificacoes.js?v=20261207b"></script>
-  <script src="pages/dashboard-condutor.js?v=20261207b"></script>
-  <script src="pages/painel-dia.js?v=20261207b"></script>
-  <script src="pages/proximas-agendas.js?v=20261207b"></script>
-  <script src="pages/agenda.js?v=20261207b"></script>
-  <script src="pages/agenda-combinada.js?v=20261207b"></script>
-  <script src="pages/agenda-condutor.js?v=20261207b"></script>
-  <script src="pages/registro-km.js?v=20261207b"></script>
-  <script src="pages/gestor.js?v=20261207b"></script>
-  <script src="pages/gerenciamento-solicitacoes.js?v=20261207b"></script>
-  <script src="pages/gerenciar-motoboy-documentos.js?v=20261207b"></script>
-  <script src="pages/gerenciar-condutores.js?v=20261207b"></script>
-  <script src="pages/gerenciar-km.js?v=20261207b"></script>
-  <script src="pages/gerenciar-usuarios.js?v=20261207b"></script>
-  <script src="pages/gerenciar-unidades.js?v=20261207b"></script>
-  <script src="pages/gerenciar-cooperativas.js?v=20261207b"></script>
-  <script src="pages/gerenciar-locais.js?v=20261207b"></script>
-  <script src="pages/gerenciar-veiculos.js?v=20261207b"></script>
-  <script src="pages/gerenciar-frota.js?v=20261207b"></script>
-  <script src="pages/gerenciar-secretarias.js?v=20261207b"></script>
-  <script src="pages/gerenciar-perfis-acesso.js?v=20261207b"></script>
-  <script src="pages/relatorios.js?v=20261207b"></script>
-  <script src="pages/avisos.js?v=20261207b"></script>
-  <script src="pages/atualizacao-apk.js?v=20261207b"></script>
-  <script src="pages/treinamento.js?v=20261207b"></script>
-  <script src="pages/ajuda.js?v=20261207b"></script>
-  <script src="pages/alterar-senha.js?v=20261207b"></script>
-  <script src="ui-layout.js?v=20261207b"></script>
-  <script src="app.js?v=20261207b"></script>
+  <script src="config.js?v=20261207d"></script>
+  <script src="Supabase/supabase-client.js?v=20261207d"></script>
+  <script src="api.js?v=20261207d"></script>
+  <script src="utils.js?v=20261207d"></script>
+  <script src="components.js?v=20261207d"></script>
+  <script src="pages/login.js?v=20261207d"></script>
+  <script src="pages/avisos-tempo-real.js?v=20261207d"></script>
+  <script src="pages/cadastro.js?v=20261207d"></script>
+  <script src="pages/nova-solicitacao.js?v=20261207d"></script>
+  <script src="pages/minhas-solicitacoes.js?v=20261207d"></script>
+  <script src="pages/dashboard-solicitante.js?v=20261207d"></script>
+  <script src="pages/viagens-do-dia.js?v=20261207d"></script>
+  <script src="pages/notificacoes.js?v=20261207d"></script>
+  <script src="pages/dashboard-condutor.js?v=20261207d"></script>
+  <script src="pages/painel-dia.js?v=20261207d"></script>
+  <script src="pages/proximas-agendas.js?v=20261207d"></script>
+  <script src="pages/agenda.js?v=20261207d"></script>
+  <script src="pages/agenda-combinada.js?v=20261207d"></script>
+  <script src="pages/agenda-condutor.js?v=20261207d"></script>
+  <script src="pages/registro-km.js?v=20261207d"></script>
+  <script src="pages/gestor.js?v=20261207d"></script>
+  <script src="pages/gerenciamento-solicitacoes.js?v=20261207d"></script>
+  <script src="pages/gerenciar-motoboy-documentos.js?v=20261207d"></script>
+  <script src="pages/gerenciar-condutores.js?v=20261207d"></script>
+  <script src="pages/gerenciar-km.js?v=20261207d"></script>
+  <script src="pages/gerenciar-usuarios.js?v=20261207d"></script>
+  <script src="pages/gerenciar-unidades.js?v=20261207d"></script>
+  <script src="pages/gerenciar-cooperativas.js?v=20261207d"></script>
+  <script src="pages/gerenciar-locais.js?v=20261207d"></script>
+  <script src="pages/gerenciar-veiculos.js?v=20261207d"></script>
+  <script src="pages/gerenciar-frota.js?v=20261207d"></script>
+  <script src="pages/gerenciar-secretarias.js?v=20261207d"></script>
+  <script src="pages/gerenciar-perfis-acesso.js?v=20261207d"></script>
+  <script src="pages/relatorios.js?v=20261207d"></script>
+  <script src="pages/avisos.js?v=20261207d"></script>
+  <script src="pages/atualizacao-apk.js?v=20261207d"></script>
+  <script src="pages/treinamento.js?v=20261207d"></script>
+  <script src="pages/ajuda.js?v=20261207d"></script>
+  <script src="pages/alterar-senha.js?v=20261207d"></script>
+  <script src="pages/menu-topo.js?v=20261207d"></script>
+  <script src="ui-layout.js?v=20261207d"></script>
+  <script src="app.js?v=20261207d"></script>
 
   <!-- Proteção contra erro fatal de JavaScript:
        se um arquivo externo falhar, o usuário ainda consegue visualizar o login. -->
