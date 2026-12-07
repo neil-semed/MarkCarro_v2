@@ -317,6 +317,21 @@ function podeGerirFrota() {
 }
 window.podeGerirFrota = podeGerirFrota;
 
+// DVTI = secretaria marcada como gestora de frota (e não o superadmin). Tela própria: só frota.
+function ehGestoraDeFrota() {
+  return String(usuarioAtual?.tipo || '').toLowerCase() === 'admin' && !usuarioAtual?.superadmin && !!usuarioAtual?.secretaria?.gestora_frota;
+}
+window.ehGestoraDeFrota = ehGestoraDeFrota;
+
+function ajustarNavGestoraFrota() {
+  const dvti = ehGestoraDeFrota();
+  document.getElementById('btn-painel-frota')?.classList.toggle('hidden', !dvti);
+  if (!dvti) return;
+  ['btn-painel-gestor', 'btn-gerenciamento-solicitacoes', 'btn-gerenciar-motoboy-documentos', 'btn-ir-agenda', 'btn-agenda-combinada',
+   'btn-nova-solicitacao-gestor', 'btn-gerenciar-km', 'btn-gerenciar-unidades', 'btn-gerenciar-locais', 'btn-relatorios']
+    .forEach(id => document.getElementById(id)?.classList.add('hidden'));
+}
+
 function ajustarNavFrotaAdmin() {
   if (!podeGerirFrota()) document.getElementById('btn-gerenciar-frota')?.classList.add('hidden');
 }
@@ -407,6 +422,7 @@ async function aplicarRestricaoPerfilAcessoUsuario(tipo) {
 // perfil dele restringe exatamente essa tela (aí abre a primeira tela
 // que o perfil libera).
 function abrirTelaInicialAdmin() {
+  if (ehGestoraDeFrota()) { abrirPainelFrota(); return; }
   const perm = window.PERMISSOES_PERFIL_ACESSO;
   if (!perm || !perm.telasPermitidas.length || perm.telasPermitidas.includes('gestor')) {
     abrirPainelGestor();
@@ -564,6 +580,7 @@ async function _carregarPainelPorPerfilReal() {
     // pílulas quando existe restrição de verdade).
     await aplicarRestricaoPerfilAcessoAdmin();
     ajustarNavFrotaAdmin();
+    ajustarNavGestoraFrota();
     atualizarGrupoCadastros();
     abrirTelaInicialAdmin();
   } else if (tipo === 'condutor') {

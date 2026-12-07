@@ -7,6 +7,7 @@
 // escondido por permissão, o item some; grupo sem itens some também.
 
 const MENU_ADMIN_GRUPOS = [
+  { rotulo: 'Painel da frota', botao: 'btn-painel-frota' },
   { rotulo: 'Dashboard', botao: 'btn-painel-gestor' },
   { rotulo: 'Solicitações', itens: [
     ['btn-gerenciamento-solicitacoes', 'Gerenciar Solicitações'],
