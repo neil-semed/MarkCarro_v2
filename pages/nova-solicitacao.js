@@ -60,6 +60,7 @@ async function prepararFormSolicitacao() {
   // Item 7: "acrescente listagem dos últimos agendamentos registrados pelo
   // admin" - só faz sentido no modo Gestor (o Solicitante comum já tem a
   // tela "Minhas Solicitações" pra isso).
+  const modoExterno = !document.getElementById('bloco-solicitante-externo')?.classList.contains('hidden');
   document.getElementById('bloco-ultimos-agendamentos-admin')?.classList.toggle('hidden', !modoExterno);
   if (modoExterno) carregarUltimosAgendamentosAdmin();
 }
