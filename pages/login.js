@@ -325,7 +325,8 @@ window.ehGestoraDeFrota = ehGestoraDeFrota;
 
 function ajustarNavGestoraFrota() {
   const dvti = ehGestoraDeFrota();
-  document.getElementById('btn-painel-frota')?.classList.toggle('hidden', !dvti);
+  // O superadmin também vê o Painel da frota (extra no menu), sem perder o resto.
+  document.getElementById('btn-painel-frota')?.classList.toggle('hidden', !(dvti || (String(usuarioAtual?.tipo || '').toLowerCase() === 'admin' && !!usuarioAtual?.superadmin)));
   if (!dvti) return;
   ['btn-painel-gestor', 'btn-gerenciamento-solicitacoes', 'btn-gerenciar-motoboy-documentos', 'btn-ir-agenda', 'btn-agenda-combinada',
    'btn-nova-solicitacao-gestor', 'btn-gerenciar-km', 'btn-gerenciar-unidades', 'btn-gerenciar-locais', 'btn-relatorios']
