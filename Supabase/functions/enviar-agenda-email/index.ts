@@ -123,16 +123,30 @@ Deno.serve(async (req: Request) => {
       return resposta({ error: 'Só administradores podem enviar a Agenda por e-mail.' }, 403);
     }
 
+    // Secretaria em que o Admin está trabalhando (nome/sigla/contato nos textos e filtro explícito).
+    const { data: secInfo } = await supabase.rpc('minha_secretaria_info');
+    const escHtml = (t: unknown) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const secId: number | null = secInfo?.id ?? null;
+    const sigla = String(secInfo?.sigla || 'SEMED').trim();
+    const nomeSec = String(secInfo?.nome || 'Secretaria Municipal de Educação').trim();
+    let contato = String(secInfo?.email || '').trim();
+    if (!contato) {
+      const { data: cfg } = await supabase.from('config_sistema').select('valor').eq('chave', 'email_contato_mensagens').maybeSingle();
+      contato = String(cfg?.valor || '').trim();
+    }
+
     const corpoReq = await req.json().catch(() => ({}));
     const dataInicio: string | undefined = corpoReq.data_inicio;
     const dataFim: string = corpoReq.data_fim || dataInicio;
     if (!dataInicio) return resposta({ error: 'Informe ao menos a data inicial.' }, 400);
 
-    const { data: solicitacoes, error: erroSolic } = await supabase
+    let qSolic = supabase
       .from('solicitacoes')
       .select('*')
       .gte('data_viagem', dataInicio)
-      .lte('data_viagem', dataFim)
+      .lte('data_viagem', dataFim);
+    if (secId) qSolic = qSolic.eq('secretaria_id', secId);
+    const { data: solicitacoes, error: erroSolic } = await qSolic
       .order('data_viagem')
       .order('hora_saida');
     if (erroSolic) return resposta({ error: 'Erro ao buscar a agenda: ' + erroSolic.message }, 500);
@@ -148,9 +162,11 @@ Deno.serve(async (req: Request) => {
     // agora manda pra TODOS os destinatários cadastrados, bloqueados ou
     // não (o botão Bloquear/Ativar continua existindo na tela, só não
     // afeta mais quem recebe o e-mail).
-    const { data: destinatarios, error: erroDestin } = await supabase
+    let qDest = supabase
       .from('destinatarios_relatorio')
       .select('email, nome');
+    if (secId) qDest = qDest.eq('secretaria_id', secId);
+    const { data: destinatarios, error: erroDestin } = await qDest;
     if (erroDestin) return resposta({ error: 'Erro ao buscar destinatários: ' + erroDestin.message }, 500);
 
     const listaDestinatarios = (destinatarios || []) as Destinatario[];
@@ -247,7 +263,7 @@ Deno.serve(async (req: Request) => {
             </td>
             <td>
               <h2 style="margin:0;font-size:15px;color:#1e293b;">MarkCarro | Agenda de Corridas</h2>
-              <p style="margin:1px 0 0;font-size:10px;color:#64748b;">SEMED Nova Lima</p>
+              <p style="margin:1px 0 0;font-size:10px;color:#64748b;">${escHtml(sigla)} Nova Lima</p>
             </td>
           </tr>
         </table>
@@ -267,7 +283,7 @@ Deno.serve(async (req: Request) => {
             </thead>
             <tbody>${linhasHtml}</tbody>
           </table>
-          <p style="font-size:10px;color:#64748b;margin-top:14px;">Transporte - SEMED.<br>(Essa mensagem foi gerada automaticamente - modelo v20261002a)</p>
+          <p style="font-size:10px;color:#64748b;margin-top:14px;">${escHtml(nomeSec)} - Nova Lima${contato ? ' &middot; ' + escHtml(contato) : ''}.<br>(Mensagem automática do MarkCarro - modelo v20261207a)</p>
         </div>
       </div>`;
 
@@ -295,7 +311,7 @@ ${htmlEmail}
 </body>
 </html>`;
 
-    const tituloEmail = `[MarkCarro] Agenda de Corridas - ${periodoTitulo}`;
+    const tituloEmail = `[MarkCarro · ${sigla}] Agenda de Corridas - ${periodoTitulo}`;
 
     const respostaBrevo = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',
@@ -305,10 +321,11 @@ ${htmlEmail}
         'Accept': 'application/json',
       },
       body: JSON.stringify({
-        sender: { name: REMETENTE_NOME, email: REMETENTE_EMAIL },
+        sender: { name: `${REMETENTE_NOME} · ${sigla}`, email: REMETENTE_EMAIL },
         to: listaDestinatarios.map((d) => ({ email: d.email, name: d.nome || d.email })),
         subject: tituloEmail,
         htmlContent: htmlEmailCompleto,
+        ...(contato ? { replyTo: { email: contato } } : {}),
       }),
     });
 

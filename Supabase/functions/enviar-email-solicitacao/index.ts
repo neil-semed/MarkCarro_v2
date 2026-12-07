@@ -26,7 +26,7 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
-const MODELO = 'v20261024c';
+const MODELO = 'v20261207a';
 
 function resposta(corpo: unknown, status = 200): Response {
   return new Response(JSON.stringify(corpo), { status, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } });
@@ -82,8 +82,14 @@ Deno.serve(async (req: Request) => {
     if (evento === 'confirmada' && st !== 'Confirmada') return resposta({ ignorado: true, motivo: 'status não é Confirmada' });
     if (evento === 'cancelada' && st !== 'Cancelada' && st !== 'Desprezado') return resposta({ ignorado: true, motivo: 'status não é cancelado' });
 
+    // Secretaria da solicitação: nome/sigla/contato nos textos do e-mail e Unidades só desta secretaria
+    // (esta função usa a chave de serviço, que ignora o isolamento entre secretarias - o filtro é aqui).
+    const { data: sec } = await db.from('secretarias').select('nome, sigla, email, telefone').eq('id', s.secretaria_id).maybeSingle();
+    const sigla = String(sec?.sigla || 'SEMED').trim();
+    const nomeSec = String(sec?.nome || 'Secretaria Municipal de Educação').trim();
+
     // Unidades na rota (nome igual, ignorando acento/maiúscula).
-    const { data: unidades } = await db.from('unidades').select('nome, email, ativo');
+    const { data: unidades } = await db.from('unidades').select('nome, email, ativo').eq('secretaria_id', s.secretaria_id);
     const nomes = new Set([norm(s.origem), norm(s.destino)]);
     const naRota = (unidades || []).filter((u: { nome: string; ativo: boolean }) => u.ativo !== false && nomes.has(norm(u.nome)));
     if (!naRota.length) return resposta({ ignorado: true, motivo: 'origem/destino não é Unidade cadastrada' });
@@ -99,9 +105,11 @@ Deno.serve(async (req: Request) => {
     }
     if (!para.size) return resposta({ ignorado: true, motivo: 'nenhum destinatário com e-mail' });
 
-    // E-mail de contato (editado na tela Perfis de Acesso).
+    // E-mail de contato: o da própria secretaria (tela Secretarias); se estiver vazio, o contato geral
+    // (editado na tela Perfis de Acesso).
     const { data: cfg } = await db.from('config_sistema').select('valor').eq('chave', 'email_contato_mensagens').maybeSingle();
-    const contato = (cfg?.valor || '').trim();
+    const contato = String(sec?.email || cfg?.valor || '').trim();
+    const telefoneSec = String(sec?.telefone || '').trim();
 
     // Operador (quem definiu o status) e perfil.
     let perfilNome = 'Solicitante';
@@ -155,7 +163,7 @@ Deno.serve(async (req: Request) => {
       L(`${cfgEv.rot} em`, esc(agoraBR())) + L(`${cfgEv.rot} por`, esc(operadorTxt));
 
     const rodape = contato
-      ? `Para cancelar ou alterar a viagem, responda este e-mail ou escreva para ${esc(contato)}.`
+      ? `Para cancelar ou alterar a viagem, responda este e-mail ou fale com o Transporte da ${esc(sigla)}: ${esc(contato)}${telefoneSec ? ` &middot; ${esc(telefoneSec)}` : ''}.`
       : 'Para cancelar ou alterar a viagem, responda este e-mail.';
     const FAVICON_URL = 'https://neil-semed.github.io/MarkCarro_v2/favicon.png';
     const html = `<!DOCTYPE html>
@@ -165,16 +173,16 @@ Deno.serve(async (req: Request) => {
 <div style="font-family:Arial,Helvetica,sans-serif;max-width:900px;margin:0 auto;color:#1e293b;">
   <table role="presentation" style="width:100%;border-collapse:collapse;padding:12px 4px;border-bottom:2px solid #facc15;"><tr>
     <td style="padding:0 10px 0 0;width:28px;"><img src="${FAVICON_URL}" alt="" width="28" height="28" style="width:28px;height:28px;border-radius:6px;display:block;"></td>
-    <td><h2 style="margin:0;font-size:15px;color:#1e293b;">MarkCarro | ${cfgEv.titulo}</h2><p style="margin:1px 0 0;font-size:10px;color:#64748b;">SEMED Nova Lima</p></td></tr></table>
+    <td><h2 style="margin:0;font-size:15px;color:#1e293b;">MarkCarro | ${cfgEv.titulo}</h2><p style="margin:1px 0 0;font-size:10px;color:#64748b;">${esc(sigla)} Nova Lima</p></td></tr></table>
   <div style="padding:12px 4px;">${corpo}
-    <p style="font-size:10px;color:#64748b;margin-top:14px;">${rodape}<br>Transporte - SEMED.<br>(Essa mensagem foi gerada automaticamente - modelo ${MODELO})</p>
+    <p style="font-size:10px;color:#64748b;margin-top:14px;">${rodape}<br>${esc(nomeSec)} - Nova Lima.<br>(Mensagem automática do MarkCarro - modelo ${MODELO})</p>
   </div>
 </div></body></html>`;
 
     const payload: Record<string, unknown> = {
-      sender: { name: REMETENTE_NOME, email: REMETENTE_EMAIL },
+      sender: { name: `${REMETENTE_NOME} · ${sigla}`, email: REMETENTE_EMAIL },
       to: [...para.entries()].map(([email, nome]) => ({ email, name: nome || email })),
-      subject: `[MarkCarro] ${cfgEv.titulo} - ${dd}/${mm}/${aa}`,
+      subject: `[MarkCarro · ${sigla}] ${cfgEv.titulo} - ${dd}/${mm}/${aa}`,
       htmlContent: html,
     };
     if (contato) payload.replyTo = { email: contato };
