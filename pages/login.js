@@ -417,7 +417,14 @@ function abrirTelaInicialAdmin() {
   else abrirPainelGestor();
 }
 
+// Etapa 10: envolve o carregamento do painel com a tela de carregamento (pages/carregamento.js).
 async function carregarPainelPorPerfil() {
+  window.mostrarCarregamentoApp?.();
+  try { return await _carregarPainelPorPerfilReal(); }
+  finally { requestAnimationFrame(() => requestAnimationFrame(() => window.finalizarCarregamentoApp?.())); }
+}
+
+async function _carregarPainelPorPerfilReal() {
   document.getElementById('restricao-perfil-usuario')?.remove();
   document.getElementById('tela-login').classList.add('hidden');
   document.getElementById('app-principal').classList.remove('hidden');

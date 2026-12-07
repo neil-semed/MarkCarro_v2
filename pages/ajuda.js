@@ -216,9 +216,12 @@ function _ajudaRenderLeitura(cont, guias, opc) {
   cont.innerHTML = `
     <label class="aj-lab" for="aj-busca">Buscar na ajuda</label>
     <input id="aj-busca" class="aj-busca" type="search" placeholder="Ex.: cancelar, KM, senha" autocomplete="off" oninput="ajudaBuscar(this.value)">
-    <div id="aj-lista" class="aj-lista" role="group" aria-label="Guias"></div>
-    <div id="aj-card"></div>
-    ${opc.praticar ? '<button type="button" class="aj-btn aj-pri aj-praticar" onclick="ajudaPraticar()">Praticar no Modo treinamento</button>' : ''}`;
+    <div class="aj-grid">
+      <div id="aj-lista" class="aj-lista" role="group" aria-label="Guias"></div>
+      <div class="aj-dir"><div id="aj-card"></div>
+        ${opc.praticar ? '<button type="button" class="aj-btn aj-pri aj-praticar" onclick="ajudaPraticar()">Praticar no Modo treinamento</button><p class="aj-nota" style="margin:8px 0 0">Usa dados fictícios e nada é gravado. Ao concluir, o aplicativo recarrega.</p>' : ''}</div>
+    </div>
+    <p class="aj-nota" style="margin:16px 0 0"><a href="https://neil-semed.github.io/MarkCarro_v2/apresentacoes/Instalacao_iPhone.html" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:44px;color:#0B4F9C;font-weight:600;text-decoration:underline">Instalar no iPhone (apresentação narrada)</a></p>`;
   _ajudaAtualizarLeitura();
 }
 function ajudaBuscar(v) { _ajuda.busca = v || ''; _ajudaAtualizarLeitura(); }
@@ -250,10 +253,15 @@ function _ajudaAtualizarLeitura() {
 
 function ajudaPraticar() {
   const perfil = _ajuda.publico ? 'solicitante' : _ajPerfilUsuario();
-  if (perfil === 'admin' || typeof iniciarTreinamento !== 'function') return;
-  if (!_ajuda.publico && !confirm('O Modo treinamento usa dados fictícios e nada é gravado. Ao concluir, o aplicativo recarrega. Continuar?')) return;
+  if (perfil === 'admin') return;
+  if (typeof iniciarTreinamento !== 'function') { Components.Toast.error('O Modo treinamento não está disponível nesta versão. Atualize o aplicativo.'); return; }
   fecharAjudaPublica();
-  iniciarTreinamento(perfil);
+  Promise.resolve().then(() => iniciarTreinamento(perfil)).then(() => {
+    if (!window.MODO_TREINAMENTO) Components.Toast.error('Não foi possível abrir o Modo treinamento. Tente de novo.');
+  }).catch(e => {
+    console.error('[ajuda] treinamento:', e);
+    Components.Toast.error('Não foi possível abrir o Modo treinamento: ' + (e && e.message ? e.message : 'erro desconhecido'));
+  });
 }
 
 // ---------- editor (Admin) ----------
@@ -279,37 +287,50 @@ function _ajudaLinhaDoEscopo(chave) {
 }
 function _ajudaSecretariaId() { return usuarioAtual?.secretaria?.id ?? null; }
 
+function _ajWide() { return !!(window.matchMedia && window.matchMedia('(min-width: 900px)').matches); }
+if (window.matchMedia) {
+  const _mq = window.matchMedia('(min-width: 900px)');
+  const _aoMudar = () => { if (document.getElementById('aj-editor-lista') && !document.getElementById('tela-ajuda')?.classList.contains('hidden')) _ajudaAtualizarEditor(); };
+  if (_mq.addEventListener) _mq.addEventListener('change', _aoMudar); else if (_mq.addListener) _mq.addListener(_aoMudar);
+}
+
 function _ajudaAtualizarEditor() {
   const alvo = document.getElementById('aj-editor-lista');
   if (!alvo) return;
   const guias = _ajudaGuiasEditor();
-  let html = '';
-  if (_ajudaEd.novo) html += _ajudaFormHtml(_ajudaEd.novo, true);
+  const largo = _ajWide();
+  let esq = '', dir = '';
   ['solicitante', 'condutor', 'admin'].forEach(p => {
     const lista = guias.filter(g => g.perfil === p);
-    html += `<h3 class="aj-sec">${_AJUDA_PERFIS[p]}</h3>`;
-    if (!lista.length) html += '<p class="aj-nota">Nenhum guia.</p>';
+    esq += `<h3 class="aj-sec">${_AJUDA_PERFIS[p]}</h3>`;
+    if (!lista.length) esq += '<p class="aj-nota">Nenhum guia.</p>';
     lista.forEach((g, i) => {
       const tem = !!_ajudaLinhaDoEscopo(g.chave);
-      const aberto = _ajudaEd.aberto === g.chave;
-      html += `<div class="aj-item ${aberto ? 'aberto' : ''}"><button type="button" class="aj-item-cab" aria-expanded="${aberto}" onclick="ajudaAbrirItem('${_ajEsc(g.chave)}')">
+      const aberto = _ajudaEd.aberto === g.chave && !_ajudaEd.novo;
+      esq += `<div class="aj-item ${aberto ? 'aberto' : ''}"><button type="button" class="aj-item-cab" aria-expanded="${aberto}" onclick="ajudaAbrirItem('${_ajEsc(g.chave)}')">
           <span>${_ajEsc(g.titulo)}</span><span class="aj-flags">${g.visivel ? '' : '<em>oculto</em>'}${tem ? '<em>editado</em>' : ''}</span></button>
-        ${aberto ? _ajudaFormHtml(g, false, tem, i, lista.length) : ''}</div>`;
+        ${aberto && !largo ? _ajudaFormHtml(g, false, tem, i, lista.length) : ''}</div>`;
+      if (aberto && largo) dir = _ajudaFormHtml(g, false, tem, i, lista.length);
     });
   });
-  alvo.innerHTML = html;
+  if (_ajudaEd.novo) dir = _ajudaFormHtml(_ajudaEd.novo, true);
+  if (largo) {
+    alvo.innerHTML = `<div class="aj-ed-grid"><div class="aj-ed-esq">${esq}</div><div class="aj-ed-dir">${dir || '<div class="aj-card"><p class="aj-nota" style="margin:0">Escolha um guia na lista para editar, ou toque em <b>Novo guia</b>.</p></div>'}</div></div>`;
+  } else {
+    alvo.innerHTML = (_ajudaEd.novo ? _ajudaFormHtml(_ajudaEd.novo, true) : '') + esq;
+  }
 }
 
 function _ajudaFormHtml(g, novo, tem, i, total) {
   const k = _ajEsc(g.chave);
-  return `<form class="aj-form" onsubmit="event.preventDefault(); ajudaSalvar('${k}', ${novo ? 'true' : 'false'})">
-    <label class="aj-lab" for="aj-f-titulo">Título</label><input id="aj-f-titulo" class="aj-busca" maxlength="120" value="${_ajEsc(g.titulo)}" required>
-    <label class="aj-lab" for="aj-f-perfil">Quem vê</label>
-    <select id="aj-f-perfil" class="aj-sel" ${novo ? '' : 'disabled'}>${Object.entries(_AJUDA_PERFIS).map(([v, r]) => `<option value="${v}" ${g.perfil === v ? 'selected' : ''}>${r}</option>`).join('')}</select>
-    <label class="aj-lab" for="aj-f-passos">Passos (um por linha)</label><textarea id="aj-f-passos" class="aj-busca" rows="6" maxlength="4000">${_ajEsc(_ajPassosTexto(g))}</textarea>
-    <label class="aj-lab" for="aj-f-dica">Dica (opcional)</label><input id="aj-f-dica" class="aj-busca" maxlength="500" value="${_ajEsc(g.dica || '')}">
-    <label class="aj-chk"><input type="checkbox" id="aj-f-visivel" ${g.visivel !== false ? 'checked' : ''}> Visível para os usuários</label>
-    <div class="aj-linha">
+  return `<form class="aj-form aj-card-form" onsubmit="event.preventDefault(); ajudaSalvar('${k}', ${novo ? 'true' : 'false'})">
+    <div><label class="aj-lab" for="aj-f-titulo">Título</label><input id="aj-f-titulo" class="aj-busca" maxlength="120" value="${_ajEsc(g.titulo)}" required></div>
+    <div><label class="aj-lab" for="aj-f-perfil">Quem vê</label>
+    <select id="aj-f-perfil" class="aj-sel" ${novo ? '' : 'disabled'}>${Object.entries(_AJUDA_PERFIS).map(([v, r]) => `<option value="${v}" ${g.perfil === v ? 'selected' : ''}>${r}</option>`).join('')}</select></div>
+    <div class="aj-full"><label class="aj-lab" for="aj-f-passos">Passos (um por linha)</label><textarea id="aj-f-passos" class="aj-busca" rows="8" maxlength="4000">${_ajEsc(_ajPassosTexto(g))}</textarea></div>
+    <div class="aj-full"><label class="aj-lab" for="aj-f-dica">Dica (opcional)</label><input id="aj-f-dica" class="aj-busca" maxlength="500" value="${_ajEsc(g.dica || '')}"></div>
+    <label class="aj-chk aj-full"><input type="checkbox" id="aj-f-visivel" ${g.visivel !== false ? 'checked' : ''}> Visível para os usuários</label>
+    <div class="aj-linha aj-full">
       <button type="submit" class="aj-btn aj-pri">Salvar</button>
       ${novo ? '<button type="button" class="aj-btn" onclick="ajudaCancelarNovo()">Cancelar</button>' : `
         <button type="button" class="aj-btn" ${i === 0 ? 'disabled' : ''} onclick="ajudaMover('${k}', -1)">Subir</button>
