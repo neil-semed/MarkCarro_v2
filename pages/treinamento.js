@@ -393,6 +393,10 @@ window.MODO_TREINAMENTO = false;
       #guia-treinamento .tr-bt button{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid #D6DEE6;background:#fff;font-weight:500;font-size:14px;cursor:pointer}
       #guia-treinamento .tr-bt button.tr-pri{background:#1E40AF;border-color:#1E40AF;color:#fff}
       #guia-treinamento .tr-bt button.tr-leve{border-color:transparent;color:#1E40AF;margin-left:auto}
+      #guia-treinamento .tr-inst{margin-top:12px}
+      #guia-treinamento .tr-inst span{display:block;font-size:13px;font-weight:600;color:#44566A;margin-bottom:6px}
+      #guia-treinamento .tr-inst div{display:flex;gap:8px}
+      #guia-treinamento .tr-inst a{flex:1;min-height:44px;display:flex;align-items:center;justify-content:center;border:1.5px solid #1E40AF;border-radius:8px;color:#1E40AF;font-weight:600;font-size:14px;text-decoration:none;background:#fff}
       #guia-treinamento.tr-recolhido .tr-corpo{display:none}
     `;
     document.head.appendChild(st);
@@ -417,20 +421,36 @@ window.MODO_TREINAMENTO = false;
 
   const PASSOS = {
     solicitante: [
-      { t: 'Este é o seu painel', d: 'Resumo das suas solicitações e das do seu setor.', abrir: 'abrirDashboardSolicitante' },
+      { t: 'Este é o seu painel', d: 'Resumo das suas solicitações e das do seu setor.', abrir: 'abrirDashboardSolicitante', instalar: true },
       { t: 'Faça uma nova solicitação', d: 'Informe data, horários, origem, destino e passageiros e toque em Enviar. Aqui nada é gravado.', abrir: 'abrirNovaSolicitacao' },
       { t: 'Acompanhe suas solicitações', d: 'Veja o status de cada viagem. Pendentes podem ser editadas ou canceladas.', abrir: 'abrirMinhasSolicitacoes' },
       { t: 'Veja as viagens do dia', d: 'Mostra as viagens de uma data e os motoristas escalados.', abrir: 'abrirViagensDoDia' },
       { t: 'Confira os alertas', d: 'Avisos sobre aprovação e horário das suas viagens.', abrir: 'abrirTelaNotificacoes' }
     ],
     condutor: [
-      { t: 'Este é o seu painel', d: 'Resumo das suas viagens e do seu km.', abrir: 'abrirDashboardCondutor' },
+      { t: 'Este é o seu painel', d: 'Resumo das suas viagens e do seu km.', abrir: 'abrirDashboardCondutor', instalar: true },
       { t: 'Estas são as viagens de hoje', d: 'Cada cartão mostra horário, trajeto e quem pediu.', abrir: 'abrirPainelDoDia' },
       { t: 'Veja as próximas viagens', d: 'As viagens dos próximos dias em que você está escalado.', abrir: 'abrirProximasAgendas' },
       { t: 'Consulte a agenda geral', d: 'Filtre por data, motorista, origem e destino.', abrir: 'abrirAgendaCondutor' },
       { t: 'Registre o km', d: 'Informe o km inicial e o final do dia. Aqui nada é gravado.', abrir: 'abrirRegistroKm' }
     ]
   };
+
+  // Passo 1: links das apresentações de instalação (Android e iPhone). Some se o app já está instalado.
+  function _appInstalado() {
+    try {
+      return !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true ||
+        !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    } catch (e) { return false; }
+  }
+  function _blocoInstalar() {
+    if (_appInstalado()) return '';
+    const base = 'https://neil-semed.github.io/MarkCarro_v2/apresentacoes/';
+    const iph = (typeof _ajudaLinkIphone === 'function') ? _ajudaLinkIphone() : base + 'Instalacao_iPhone.html';
+    return `<div class="tr-inst"><span>Instalar o app no celular:</span><div>
+      <a href="${base}Instalacao_Android.html" target="_blank" rel="noopener">🤖 Android</a>
+      <a href="${iph}" target="_blank" rel="noopener">🍎 iPhone</a></div></div>`;
+  }
 
   function _desenharGuia() {
     if (!_guia) return;
@@ -452,7 +472,7 @@ window.MODO_TREINAMENTO = false;
     const p = passos[indice];
     const ultimo = indice === total - 1;
     g.innerHTML = `<div class="tr-corpo"><ol class="tr-marcos" aria-label="Passo ${indice + 1} de ${total}">${marcos}</ol>
-      <h4>${p.t}</h4><p>${p.d}</p>
+      <h4>${p.t}</h4><p>${p.d}</p>${p.instalar ? _blocoInstalar() : ''}
       <div class="tr-bt">${indice > 0 ? '<button type="button" onclick="treinamentoPasso(-1)">Voltar</button>' : ''}
       ${ultimo ? '<button type="button" class="tr-pri" onclick="sairTreinamento()">Concluir treinamento</button>' : '<button type="button" class="tr-pri" onclick="treinamentoPasso(1)">Próximo passo</button>'}
       <button type="button" class="tr-leve" onclick="treinamentoAlternarGuia()">Ocultar guia</button></div></div>

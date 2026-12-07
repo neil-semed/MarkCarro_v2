@@ -228,7 +228,7 @@ function _ajudaRenderLeitura(cont, guias, opc) {
       <div class="aj-dir"><div id="aj-card"></div>
         ${opc.praticar ? '<button type="button" class="aj-btn aj-pri aj-praticar" onclick="ajudaPraticar()">Praticar no Modo treinamento</button><p class="aj-nota" style="margin:8px 0 0">Usa dados fictícios e nada é gravado. Ao concluir, o aplicativo recarrega.</p>' : ''}</div>
     </div>
-    <p class="aj-nota" style="margin:16px 0 0"><a href="${_ajudaLinkIphone()}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:44px;color:#0B4F9C;font-weight:600;text-decoration:underline">Instalar no iPhone (apresentação narrada)</a></p>`;
+    <p class="aj-nota" style="margin:16px 0 0;display:flex;flex-wrap:wrap;gap:4px 20px"><a href="https://neil-semed.github.io/MarkCarro_v2/apresentacoes/Instalacao_Android.html" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:44px;color:#0B4F9C;font-weight:600;text-decoration:underline">Instalar no Android (apresentação narrada)</a><a href="${_ajudaLinkIphone()}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:44px;color:#0B4F9C;font-weight:600;text-decoration:underline">Instalar no iPhone (apresentação narrada)</a></p>`;
   _ajudaAtualizarLeitura();
 }
 function ajudaBuscar(v) { _ajuda.busca = v || ''; _ajudaAtualizarLeitura(); }
