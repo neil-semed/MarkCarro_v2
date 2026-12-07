@@ -134,9 +134,9 @@
     }
   </script>
   
-  <link rel="icon" type="image/png" sizes="16x16" href="favicon.png?v=20261207a">
-  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png?v=20261207a">
-  <link rel="icon" href="favicon.png?v=20261207a">
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon.png?v=20261207b">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png?v=20261207b">
+  <link rel="icon" href="favicon.png?v=20261207b">
 
   <style type="text/tailwindcss">
     /* Visual atualizado (pedido do usuário: reskin baseado no modelo
@@ -1139,6 +1139,8 @@
 
             <p class="mt-3 sm:mt-5 text-center text-sm">
               <a href="#" id="link-cadastro" class="text-green-600 hover:underline font-semibold" onclick="event.preventDefault(); abrirCadastro();">Criar conta</a>
+              <span class="text-gray-300 mx-2" aria-hidden="true">|</span>
+              <a href="#" id="link-como-usar" class="text-green-600 hover:underline font-semibold" onclick="event.preventDefault(); abrirAjudaPublica();">Como usar</a>
             </p>
 
             <div class="treino-acesso" id="treino-acesso">
@@ -1476,7 +1478,7 @@
             </button>
 
             <!-- Saudação + Sino + Menu do usuário -->
-            <div id="header-bloco-usuario" class="flex items-center gap-3 order-2 lg:order-3">
+            <div id="header-bloco-usuario" class="flex items-center gap-1.5 sm:gap-3 order-2 lg:order-3">
               <!-- Favicon + "MarkCarro" (perfil Solicitante, replicado pro
                    Condutor): pedido do usuário pra reunir favicon | MarkCarro |
                    saudação+nome | sino num único bloco (em vez de favicon/marca
@@ -1517,6 +1519,12 @@
                    Condutor mostra (ver carregarPainelPorPerfil, pages/login.js). -->
               <button id="btn-pane-topo-condutor" onclick="reportarPaneMecanicaGeral()" class="hidden p-2 rounded-lg hover:bg-amber-50 text-amber-600 transition-colors" aria-label="Reportar Pane Mecânica">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 15l-3-3a2 2 0 010-2.83l3.17-3.17a2 2 0 012.83 0l1 1a2 2 0 002.83 0l1.17-1.17M11 15l4.5 4.5M11 15l-5.5 5.5M15 5l4 4m0-4l-4 4"/></svg>
+              </button>
+
+              <!-- Ajuda (etapa 7): "?" no topo, todos os perfis. O id NAO começa com "btn-" de propósito:
+                   o reset de login.js esconde todo "#app-principal header button[id^=btn-]". -->
+              <button id="ajuda-topo-btn" type="button" onclick="abrirAjuda()" class="px-1 rounded-lg hover:bg-slate-100 transition-colors" aria-label="Ajuda" title="Ajuda" style="min-width:36px;min-height:44px;margin-left:-6px">
+                <span class="aj-q" aria-hidden="true">?</span>
               </button>
 
               <!-- Sino de Notificações -->
@@ -4376,6 +4384,51 @@
         <!-- ============================================================
              TELA: Alterar Senha (todos os perfis)
              ============================================================ -->
+        <!-- ============================================================
+             TELA: Ajuda (todos os perfis) - etapa 7
+             ============================================================ -->
+        <style>
+          .aj-q{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;border:2px solid #1e40af;color:#1e40af;font-weight:700;font-size:14px;line-height:1}
+          .aj-nota{margin:0 0 10px;color:#5b6676;font-size:14px;max-width:78ch}
+          .aj-lab{display:block;font-size:13px;font-weight:600;color:#475569;margin:10px 0 4px}
+          .aj-busca,.aj-sel{font:inherit;font-size:15px;min-height:44px;padding:8px 12px;border:1px solid rgba(30,41,59,.2);border-radius:10px;background:#fff;width:100%;max-width:100%;box-sizing:border-box}
+          textarea.aj-busca{min-height:120px}
+          .aj-lista{display:flex;gap:8px;overflow-x:auto;padding:10px 0 6px;-webkit-overflow-scrolling:touch}
+          .aj-chip{flex:none;font:inherit;font-size:14px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid rgba(30,41,59,.2);background:#fff;color:#1e293b;cursor:pointer;white-space:nowrap}
+          .aj-chip.on{background:#eff6ff;border-color:#bfdbfe;color:#1e40af;font-weight:600}
+          .aj-card{background:#fff;border:1px solid rgba(30,41,59,.14);border-radius:12px;padding:14px 16px;box-shadow:0 1px 3px rgba(15,23,42,.05);margin-top:6px}
+          .aj-tit{margin:0 0 4px;font-size:18px;font-weight:600;color:#0f172a;line-height:1.25}
+          .aj-tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 9px;border-radius:99px;border:1px solid #bfdbfe;background:#eff6ff;color:#1e40af}
+          .aj-passos{margin:10px 0 0;padding-left:22px;font-size:15px;line-height:1.55;max-width:75ch}.aj-passos li{margin:6px 0}
+          .aj-dica{margin-top:12px;background:#fffbeb;border:1px solid #fde68a;color:#78350f;border-radius:10px;padding:9px 12px;font-size:14px;max-width:75ch}
+          .aj-btn{font:inherit;font-size:14px;font-weight:600;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid rgba(30,41,59,.2);background:#fff;color:#1e293b;cursor:pointer}
+          .aj-btn:disabled{opacity:.45;cursor:default}
+          .aj-pri{background:#1e40af;border-color:#1e40af;color:#fff}
+          .aj-praticar{width:100%;margin-top:12px}
+          .aj-linha{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+          .aj-sec{margin:16px 0 6px;font-size:14px;font-weight:600;color:#475569}
+          .aj-item{background:#fff;border:1px solid rgba(30,41,59,.14);border-radius:12px;margin-bottom:8px;overflow:hidden}
+          .aj-item-cab{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:48px;padding:8px 14px;font:inherit;font-size:15px;text-align:left;background:#fff;border:0;cursor:pointer;color:#1e293b}
+          .aj-item.aberto .aj-item-cab{background:#eff6ff;color:#1e40af;font-weight:600}
+          .aj-flags em{font-style:normal;font-size:12px;color:#5b6676;border:1px solid rgba(30,41,59,.2);border-radius:99px;padding:0 8px;margin-left:6px}
+          .aj-form{padding:4px 14px 14px;border-top:1px solid rgba(30,41,59,.08)}
+          .aj-chk{display:flex;align-items:center;gap:8px;margin:12px 0;font-size:14px;min-height:44px}
+          .aj-chk input{width:20px;height:20px}
+          #ajuda-publica{position:fixed;inset:0;z-index:9000;background:#f6f8fa;overflow-y:auto;-webkit-overflow-scrolling:touch}
+          #ajuda-publica .aj-topo{position:sticky;top:0;background:#fff;border-bottom:1px solid rgba(30,41,59,.14);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+          #ajuda-publica .aj-corpo{max-width:760px;margin:0 auto;padding:12px 16px 32px}
+        </style>
+        <div id="tela-ajuda" class="hidden animate-fade-in">
+          <div class="flex items-center justify-between gap-3 mb-4">
+            <h2 class="text-lg font-semibold text-slate-900 flex items-center gap-2"><span class="aj-q" aria-hidden="true">?</span> Ajuda</h2>
+          </div>
+          <div id="ajuda-abas" class="hidden flex flex-wrap items-center gap-2 mb-3">
+            <button type="button" class="rel-tab ativa" data-aj="ver" onclick="ajudaAba('ver')">Ver</button>
+            <button type="button" class="rel-tab" data-aj="editar" onclick="ajudaAba('editar')">Editar guias</button>
+          </div>
+          <div id="ajuda-conteudo" style="max-width:860px"></div>
+        </div>
+
         <div id="tela-alterar-senha" class="hidden animate-fade-in">
           <div class="card p-6 max-w-md mx-auto">
             <h2 class="flex items-center gap-2 text-lg font-semibold text-slate-900 mb-4">
@@ -4508,46 +4561,52 @@
   </script>
 
   <!-- Scripts -->
-  <script src="config.js?v=20261207a"></script>
-  <script src="Supabase/supabase-client.js?v=20261207a"></script>
-  <script src="api.js?v=20261207a"></script>
-  <script src="utils.js?v=20261207a"></script>
-  <script src="components.js?v=20261207a"></script>
-  <script src="pages/login.js?v=20261207a"></script>
-  <script src="pages/avisos-tempo-real.js?v=20261207a"></script>
-  <script src="pages/cadastro.js?v=20261207a"></script>
-  <script src="pages/nova-solicitacao.js?v=20261207a"></script>
-  <script src="pages/minhas-solicitacoes.js?v=20261207a"></script>
-  <script src="pages/dashboard-solicitante.js?v=20261207a"></script>
-  <script src="pages/viagens-do-dia.js?v=20261207a"></script>
-  <script src="pages/notificacoes.js?v=20261207a"></script>
-  <script src="pages/dashboard-condutor.js?v=20261207a"></script>
-  <script src="pages/painel-dia.js?v=20261207a"></script>
-  <script src="pages/proximas-agendas.js?v=20261207a"></script>
-  <script src="pages/agenda.js?v=20261207a"></script>
-  <script src="pages/agenda-combinada.js?v=20261207a"></script>
-  <script src="pages/agenda-condutor.js?v=20261207a"></script>
-  <script src="pages/registro-km.js?v=20261207a"></script>
-  <script src="pages/gestor.js?v=20261207a"></script>
-  <script src="pages/gerenciamento-solicitacoes.js?v=20261207a"></script>
-  <script src="pages/gerenciar-motoboy-documentos.js?v=20261207a"></script>
-  <script src="pages/gerenciar-condutores.js?v=20261207a"></script>
-  <script src="pages/gerenciar-km.js?v=20261207a"></script>
-  <script src="pages/gerenciar-usuarios.js?v=20261207a"></script>
-  <script src="pages/gerenciar-unidades.js?v=20261207a"></script>
-  <script src="pages/gerenciar-cooperativas.js?v=20261207a"></script>
-  <script src="pages/gerenciar-locais.js?v=20261207a"></script>
-  <script src="pages/gerenciar-veiculos.js?v=20261207a"></script>
-  <script src="pages/gerenciar-frota.js?v=20261207a"></script>
-  <script src="pages/gerenciar-secretarias.js?v=20261207a"></script>
-  <script src="pages/gerenciar-perfis-acesso.js?v=20261207a"></script>
-  <script src="pages/relatorios.js?v=20261207a"></script>
-  <script src="pages/avisos.js?v=20261207a"></script>
-  <script src="pages/atualizacao-apk.js?v=20261207a"></script>
-  <script src="pages/treinamento.js?v=20261207a"></script>
-  <script src="pages/alterar-senha.js?v=20261207a"></script>
-  <script src="ui-layout.js?v=20261207a"></script>
-  <script src="app.js?v=20261207a"></script>
+  <div id="ajuda-publica" class="hidden" role="dialog" aria-modal="true" aria-label="Como usar o MarkCarro">
+    <div class="aj-topo"><b style="color:#1e40af;font-size:17px">Como usar o MarkCarro</b>
+      <button type="button" class="aj-btn" onclick="fecharAjudaPublica()">Fechar</button></div>
+    <div class="aj-corpo"><div id="ajuda-publica-conteudo"></div></div>
+  </div>
+  <script src="config.js?v=20261207b"></script>
+  <script src="Supabase/supabase-client.js?v=20261207b"></script>
+  <script src="api.js?v=20261207b"></script>
+  <script src="utils.js?v=20261207b"></script>
+  <script src="components.js?v=20261207b"></script>
+  <script src="pages/login.js?v=20261207b"></script>
+  <script src="pages/avisos-tempo-real.js?v=20261207b"></script>
+  <script src="pages/cadastro.js?v=20261207b"></script>
+  <script src="pages/nova-solicitacao.js?v=20261207b"></script>
+  <script src="pages/minhas-solicitacoes.js?v=20261207b"></script>
+  <script src="pages/dashboard-solicitante.js?v=20261207b"></script>
+  <script src="pages/viagens-do-dia.js?v=20261207b"></script>
+  <script src="pages/notificacoes.js?v=20261207b"></script>
+  <script src="pages/dashboard-condutor.js?v=20261207b"></script>
+  <script src="pages/painel-dia.js?v=20261207b"></script>
+  <script src="pages/proximas-agendas.js?v=20261207b"></script>
+  <script src="pages/agenda.js?v=20261207b"></script>
+  <script src="pages/agenda-combinada.js?v=20261207b"></script>
+  <script src="pages/agenda-condutor.js?v=20261207b"></script>
+  <script src="pages/registro-km.js?v=20261207b"></script>
+  <script src="pages/gestor.js?v=20261207b"></script>
+  <script src="pages/gerenciamento-solicitacoes.js?v=20261207b"></script>
+  <script src="pages/gerenciar-motoboy-documentos.js?v=20261207b"></script>
+  <script src="pages/gerenciar-condutores.js?v=20261207b"></script>
+  <script src="pages/gerenciar-km.js?v=20261207b"></script>
+  <script src="pages/gerenciar-usuarios.js?v=20261207b"></script>
+  <script src="pages/gerenciar-unidades.js?v=20261207b"></script>
+  <script src="pages/gerenciar-cooperativas.js?v=20261207b"></script>
+  <script src="pages/gerenciar-locais.js?v=20261207b"></script>
+  <script src="pages/gerenciar-veiculos.js?v=20261207b"></script>
+  <script src="pages/gerenciar-frota.js?v=20261207b"></script>
+  <script src="pages/gerenciar-secretarias.js?v=20261207b"></script>
+  <script src="pages/gerenciar-perfis-acesso.js?v=20261207b"></script>
+  <script src="pages/relatorios.js?v=20261207b"></script>
+  <script src="pages/avisos.js?v=20261207b"></script>
+  <script src="pages/atualizacao-apk.js?v=20261207b"></script>
+  <script src="pages/treinamento.js?v=20261207b"></script>
+  <script src="pages/ajuda.js?v=20261207b"></script>
+  <script src="pages/alterar-senha.js?v=20261207b"></script>
+  <script src="ui-layout.js?v=20261207b"></script>
+  <script src="app.js?v=20261207b"></script>
 
   <!-- Proteção contra erro fatal de JavaScript:
        se um arquivo externo falhar, o usuário ainda consegue visualizar o login. -->
