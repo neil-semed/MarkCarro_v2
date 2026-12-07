@@ -91,6 +91,7 @@ async function decidirCadastroUI(id, decisao) {
   if (decisao === 'recusar' && !confirm(`Recusar o cadastro de ${c ? c.nome : 'este usuário'}? A conta fica bloqueada (você pode reabrir depois).`)) return;
   try {
     await decidirCadastro(id, decisao);
+    if (decisao === 'aprovar' || decisao === 'recusar') enviarEmailCadastro('decisao', { id });   // avisa a pessoa (não bloqueia nada)
     Components.Toast.success(decisao === 'aprovar' ? 'Cadastro aprovado!' : decisao === 'recusar' ? 'Cadastro recusado.' : 'Cadastro reaberto.');
     carregarGerenciarUsuarios();
   } catch (e) {

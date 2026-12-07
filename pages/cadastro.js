@@ -164,6 +164,7 @@ async function salvarCadastro() {
         Components.Toast.warning('Conta criada, mas telefone/Unidade/Setor não foram salvos. Avise o administrador para completar seu cadastro.');
       }
 
+      enviarEmailCadastro('novo', { email });   // avisa os Admins da secretaria (não bloqueia nada)
       document.getElementById('form-cadastro').reset();
       alternarCamposPerfil();
       voltarLogin();
