@@ -15,13 +15,14 @@ function _locEsc(t) {
 async function carregarGerenciarLocais() {
   const tbody = document.getElementById('tb-locais');
   Components.Loading.show(tbody);
+  fecharModalLocal();
   try {
     cacheLocaisGerenciar = await listarLocais() || [];
     aplicarFiltroLocais();
-    aplicarModoConsultaTela('gerenciar-locais', 'form-local');
+    aplicarModoConsultaTela('gerenciar-locais', ['form-local', 'btn-novo-local']);
   } catch (e) {
     console.error('Erro ao carregar locais:', e);
-    tbody.innerHTML = `<tr><td colspan="3" class="text-center text-red-500 py-8">Erro ao carregar locais. <button class="btn-outline text-xs py-1.5 px-2.5 ml-2" onclick="carregarGerenciarLocais()">Tentar de novo</button></td></tr>`;
+    tbody.innerHTML = `<p class="text-center text-red-500 py-8">Erro ao carregar locais. <button class="btn-outline text-xs py-1.5 px-2.5 ml-2" onclick="carregarGerenciarLocais()">Tentar de novo</button></p>`;
     Components.Toast.error('Erro ao carregar locais');
   }
 }
@@ -49,32 +50,48 @@ function limparFiltrosLocais() {
 }
 
 function renderizarTabelaLocais(lista) {
-  const tbody = document.getElementById('tb-locais');
+  const box = document.getElementById('tb-locais');
   if (!lista.length) {
-    tbody.innerHTML = '<tr><td colspan="3" class="text-center text-slate-500 py-8">Nenhum local encontrado</td></tr>';
+    box.innerHTML = '<p class="text-center text-slate-500 py-8">Nenhum local encontrado</p>';
     return;
   }
-  tbody.innerHTML = lista.map(l => {
+  box.innerHTML = lista.map(l => {
     const end = String(l.endereco || '').trim();
     return `
-    <tr>
-      <td class="table-td">${_locEsc(l.nome)}</td>
-      <td class="table-td">${end ? _locEsc(end) : '<span class="text-amber-700 text-xs">Sem endereço</span>'}</td>
-      <td class="table-td">
-        <div class="flex gap-2">
-          <button class="btn-azul-claro text-xs py-1.5 px-2.5" onclick="editarLocal(${l.id})">Editar</button>
-          <button class="btn-danger text-xs py-1.5 px-2.5" onclick="excluirLocalLista(${l.id})">Excluir</button>
-        </div>
-      </td>
-    </tr>`;
+    <div class="loc-linha">
+      <div style="min-width:0">
+        <div class="loc-nome">${_locEsc(l.nome)}</div>
+        ${end ? `<div class="loc-end">${_locEsc(end)}</div>` : '<div class="loc-sem">Sem endereço</div>'}
+      </div>
+      <div class="loc-acoes">
+        <button class="btn-azul-claro text-xs py-1.5 px-2.5" style="min-height:40px" onclick="editarLocal(${l.id})">Editar</button>
+        <button class="btn-danger text-xs py-1.5 px-2.5" style="min-height:40px" onclick="excluirLocalLista(${l.id})">Excluir</button>
+      </div>
+    </div>`;
   }).join('');
+}
+
+function abrirModalLocal() {
+  const m = document.getElementById('local-modal'); if (!m) return;
+  m.hidden = false;
+  setTimeout(() => document.getElementById('local-nome')?.focus(), 30);
+}
+
+function fecharModalLocal() {
+  const m = document.getElementById('local-modal'); if (m) m.hidden = true;
+}
+
+function novoLocal() {
+  if (!usuarioPodeEditarTela('gerenciar-locais')) { Components.Toast.error('Seu perfil de acesso só permite consulta nesta tela.'); return; }
+  limparFormLocal();
+  abrirModalLocal();
 }
 
 function limparFormLocal() {
   document.getElementById('form-local').reset();
   document.getElementById('local-id-edicao').value = '';
   document.getElementById('titulo-form-local').textContent = 'Novo Local';
-  document.getElementById('btn-cancelar-edicao-local').classList.add('hidden');
+  fecharModalLocal();
 }
 
 function editarLocal(id) {
@@ -85,8 +102,7 @@ function editarLocal(id) {
   document.getElementById('local-nome').value = l.nome || '';
   document.getElementById('local-endereco').value = l.endereco || '';
   document.getElementById('titulo-form-local').textContent = 'Editar Local';
-  document.getElementById('btn-cancelar-edicao-local').classList.remove('hidden');
-  document.getElementById('form-local').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  abrirModalLocal();
 }
 
 async function salvarLocalForm() {
@@ -129,3 +145,6 @@ window.limparFormLocal = limparFormLocal;
 window.editarLocal = editarLocal;
 window.salvarLocalForm = salvarLocalForm;
 window.excluirLocalLista = excluirLocalLista;
+window.novoLocal = novoLocal;
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharModalLocal(); });
+document.addEventListener('click', (e) => { if (e.target && e.target.id === 'local-modal') fecharModalLocal(); });

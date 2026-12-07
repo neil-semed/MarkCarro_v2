@@ -40,6 +40,11 @@ async function carregarGerenciarVeiculos() {
         secretaria_sigla: sigla,
         condutores: null
       }));
+      // Etapa 8: nome do condutor no cartão (Admin da secretaria enxerga os próprios condutores)
+      try {
+        const conds = await listarCondutores();
+        cacheVeiculos.forEach(v => { v.condutor_nomes = (conds || []).filter(c => c.veiculo_id === v.id).map(c => c.nome).filter(Boolean); });
+      } catch (e) { console.warn('Condutores dos veículos:', e); }
       cacheSecretariasDestino = [];
     }
     prepararTelaVeiculos();
@@ -122,7 +127,63 @@ function limparFiltrosVeiculos() {
   aplicarFiltroVeiculos();
 }
 
+let veiculosVista = 'cartoes';
+
+function mostrarVistaVeiculos(v) {
+  veiculosVista = (v === 'quadro' && !veiculosPodeGerir) ? 'cartoes' : v;
+  aplicarFiltroVeiculos();
+}
+
+function _veicCondutorHtml(v) {
+  const nomes = Array.isArray(v.condutor_nomes) ? v.condutor_nomes : null;
+  if (nomes && nomes.length) return `<div class="vc-cond"><small>${nomes.length > 1 ? 'Condutores' : 'Condutor'}</small>${nomes.map(_veicEsc).join(', ')}</div>`;
+  if (nomes && !nomes.length) return '<div class="vc-cond"><small>Condutor</small><span class="text-slate-500">Sem condutor</span></div>';
+  if (v.condutores != null) return `<div class="vc-cond"><small>Condutores</small>${v.condutores}</div>`;
+  return '';
+}
+
+function _veicCartaoHtml(v) {
+  const g = veiculosPodeGerir;
+  return `<article class="vc-card${v.ativo ? '' : ' inativo'}">
+    ${g ? `<input class="vc-sel" type="checkbox" aria-label="Selecionar ${_veicEsc(v.placa)}" ${veiculosSelecionados.has(v.id) ? 'checked' : ''} onchange="alternarSelecaoVeiculo(${v.id}, this.checked)">` : ''}
+    <div class="vc-topo"><div><div class="vc-placa">${_veicEsc(v.placa)}</div><div class="vc-mod">${_veicEsc(v.modelo || '')}</div></div>
+      <span class="badge ${v.ativo ? 'badge-confirmada' : 'badge-cancelada'}" style="${g ? 'margin-right:28px' : ''}">${v.ativo ? 'Ativo' : 'Inativo'}</span></div>
+    <div class="vc-meta"><span>${_veicEsc(v.tipo || '')}${v.capacidade == null ? '' : ' · ' + _veicEsc(v.capacidade) + ' lugares'}</span>${v.cooperativa_nome ? `<span>${_veicEsc(v.cooperativa_nome)}</span>` : ''}
+      ${v.secretaria_id ? `<span>${_veicEsc(v.secretaria_sigla || '')}</span>` : '<span class="badge badge-pendente" style="white-space:nowrap">Sem secretaria</span>'}</div>
+    ${_veicCondutorHtml(v)}
+    ${g ? `<div class="vc-acoes"><button class="btn-azul-claro text-xs py-1.5 px-2.5" onclick="editarVeiculo(${v.id})">Editar</button><button class="btn-outline text-xs py-1.5 px-2.5" onclick="abrirMoverVeiculos([${v.id}])">Mover</button></div>` : ''}
+  </article>`;
+}
+
+function _renderizarCartoesVeiculos(lista) {
+  const box = document.getElementById('veiculos-cartoes');
+  if (!box) return;
+  if (!lista.length) { box.innerHTML = `<p class="text-center text-slate-500 py-8">${cacheVeiculos.length ? 'Nenhum veículo encontrado' : 'Nenhum veículo cadastrado'}</p>`; return; }
+  if (veiculosVista === 'quadro') {
+    const mapa = new Map();
+    lista.forEach(v => {
+      const k = v.secretaria_id ? String(v.secretaria_id) : '__sem';
+      if (!mapa.has(k)) mapa.set(k, { nome: v.secretaria_id ? (v.secretaria_sigla || '?') : 'Sem secretaria', itens: [] });
+      mapa.get(k).itens.push(v);
+    });
+    const cols = [...mapa.values()].sort((a, b) => (a.nome === 'Sem secretaria') - (b.nome === 'Sem secretaria') || a.nome.localeCompare(b.nome, 'pt-BR'));
+    box.innerHTML = `<div class="vc-quadro">${cols.map(c => `<section class="vc-col"><h4>${_veicEsc(c.nome)}<span>${c.itens.length} veículo${c.itens.length > 1 ? 's' : ''}</span></h4>${c.itens.map(_veicCartaoHtml).join('')}</section>`).join('')}</div>`;
+  } else {
+    box.innerHTML = `<div class="vc-grade">${lista.map(_veicCartaoHtml).join('')}</div>`;
+  }
+}
+
+function _aplicarVistaVeiculos() {
+  if (veiculosVista === 'quadro' && !veiculosPodeGerir) veiculosVista = 'cartoes';
+  document.getElementById('veic-vista-quadro')?.classList.toggle('hidden', !veiculosPodeGerir);
+  ['cartoes', 'quadro', 'tabela'].forEach(k => document.getElementById('veic-vista-' + k)?.classList.toggle('on', veiculosVista === k));
+  document.getElementById('veiculos-tabela-wrap')?.classList.toggle('hidden', veiculosVista !== 'tabela');
+  document.getElementById('veiculos-cartoes')?.classList.toggle('hidden', veiculosVista === 'tabela');
+}
+
 function renderizarTabelaVeiculos(lista) {
+  _aplicarVistaVeiculos();
+  _renderizarCartoesVeiculos(lista);
   const tbody = document.getElementById('tb-veiculos');
   const g = veiculosPodeGerir;
   if (!lista.length) {
@@ -285,6 +346,7 @@ function abrirTrazerVeiculosCooperativa() {
   };
 }
 
+window.mostrarVistaVeiculos = mostrarVistaVeiculos;
 window.carregarGerenciarVeiculos = carregarGerenciarVeiculos;
 window.aplicarFiltroVeiculos = aplicarFiltroVeiculos;
 window.limparFiltrosVeiculos = limparFiltrosVeiculos;

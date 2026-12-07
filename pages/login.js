@@ -197,7 +197,7 @@ async function fazerLogout() {
   sessionStorage.removeItem('markcarro_usuario');
   apagarLoginGravado();
 
-  document.body.classList.remove('ui-compacta', 'ui-admin', 'ui-sol', 'ui-titulo-topo');
+  document.body.classList.remove('ui-compacta', 'ui-admin', 'ui-sol', 'ui-titulo-topo', 'ui-marca-a');
   document.getElementById('app-principal').classList.add('hidden');
   document.getElementById('tela-login').classList.remove('hidden');
   document.getElementById('form-login')?.reset();
@@ -256,6 +256,7 @@ function carregarSaudacao() {
     if (elSaudacao) elSaudacao.textContent = `${saudacao}!`;
     if (elNomePerfil) { elNomePerfil.classList.remove('hidden'); elNomePerfil.textContent = `${usuarioAtual.nome} (${usuarioAtual.tipo?.toLowerCase() || ''})`; }
   }
+  window.atualizarTopoMarcaA?.();
 }
 
 // ============================================================
@@ -481,9 +482,11 @@ async function carregarPainelPorPerfil() {
   document.getElementById('header-titulo-marca-padrao')?.classList.remove('hidden');
   // Layout compacto (topo com favicon + título da tela, tabelas zebradas etc.)
   // só para Admin e Solicitante - Condutor/Motoboy ficam como estão.
-  document.body.classList.remove('ui-compacta', 'ui-admin', 'ui-sol');
+  document.body.classList.remove('ui-compacta', 'ui-admin', 'ui-sol', 'ui-marca-a');
   if (tipo === 'admin') document.body.classList.add('ui-compacta', 'ui-admin');
   else if (tipo !== 'condutor') document.body.classList.add('ui-compacta', 'ui-sol');
+  // Etapa 8: topo "modelo A" para Solicitante e Condutor.
+  if (tipo !== 'admin') document.body.classList.add('ui-marca-a');
   window.atualizarTituloTopo?.();
   // Faixa do topo volta a poder quebrar linha por padrão - só o Condutor
   // força linha única (ver o "else if (tipo === 'condutor')" mais abaixo).

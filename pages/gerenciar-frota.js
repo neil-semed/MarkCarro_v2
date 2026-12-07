@@ -215,13 +215,21 @@ function renderizarRelatorioKmFrota() {
   const notas = [];
   if (ag.abertos) notas.push(`${ag.abertos} registro(s) sem KM final foram ignorados.`);
   if (ag.naoIdentificados) notas.push(`${ag.naoIdentificados} registro(s) sem condutor identificado ficaram em "Não identificada".`);
+  const maxKm = Math.max(1, ...sec.map(o => o.km));
+  const totDias = sec.reduce((a, o) => a + o.registros, 0);
   saida.innerHTML = `
+    <div class="kpi-faixa lg:col-span-2" style="margin-bottom:0">
+      <div><b class="sn-num">${_fmtKm(ag.total)}</b><span>km no período</span></div>
+      <div><b class="sn-num">${sec.length}</b><span>secretaria${sec.length > 1 ? 's' : ''}</span></div>
+      <div><b class="sn-num">${vei.length}</b><span>veículo${vei.length > 1 ? 's' : ''}</span></div>
+      <div><b class="sn-num">${totDias}</b><span>dias com registro</span></div>
+    </div>
     <div class="card p-4 sm:p-6">
       <h3 class="text-base font-semibold text-slate-900 mb-1">Por secretaria</h3>
       <p class="text-xs text-slate-500 mb-3">Total do período: <b>${_fmtKm(ag.total)} km</b></p>
       <div class="table-container" style="overflow-x:auto;"><table class="w-full text-sm" style="border-collapse:collapse;">
-        <thead><tr><th class="table-th">Secretaria</th><th class="table-th">KM</th><th class="table-th">Dias com registro</th><th class="table-th">Veículos</th></tr></thead>
-        <tbody>${sec.map(o => `<tr><td class="table-td">${_frEsc(o.nome)}</td><td class="table-td">${_fmtKm(o.km)}</td><td class="table-td">${o.registros}</td><td class="table-td">${o.veiculos}</td></tr>`).join('')}</tbody>
+        <thead><tr><th class="table-th">Secretaria</th><th class="table-th" style="min-width:7rem"></th><th class="table-th">KM</th><th class="table-th">Dias com registro</th><th class="table-th">Veículos</th></tr></thead>
+        <tbody>${sec.map(o => `<tr><td class="table-td">${_frEsc(o.nome)}</td><td class="table-td"><span class="km-barra" aria-hidden="true"><i style="width:${Math.max(2, Math.round(o.km / maxKm * 100))}%"></i></span></td><td class="table-td">${_fmtKm(o.km)}</td><td class="table-td">${o.registros}</td><td class="table-td">${o.veiculos}</td></tr>`).join('')}</tbody>
       </table></div>
       ${notas.length ? `<p class="text-xs text-amber-700 mt-3">${notas.map(_frEsc).join('<br>')}</p>` : ''}
     </div>

@@ -42,6 +42,7 @@ function aplicarIdentidadeSecretaria() {
   document.getElementById('btn-agenda-combinada')?.classList.toggle('hidden', !(adm && agendaCombinadaAtiva()));
   document.getElementById('btn-gerenciar-secretarias')?.classList.toggle('hidden', !(adm && usuarioAtual?.superadmin));
   prepararSeletorSecretariaTopo();
+  window.atualizarTopoMarcaA?.();
 }
 window.aplicarIdentidadeSecretaria = aplicarIdentidadeSecretaria;
 
