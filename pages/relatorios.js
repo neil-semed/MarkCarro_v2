@@ -17,7 +17,7 @@ let cacheCondutoresRel = [];
 let cacheKmRel = [];
 let cacheUnidadesRel = [];
 let cacheCooperativasRel = [];
-let _relatorioAtivo = 'viagens';
+let _relatorioAtivo = 'painel';
 let _relatorioAtual = { titulo: '', colunas: [], linhas: [] }; // usado pelos exports Excel/PDF
 let _chartRelatorio = null;
 let _relatoriosCarregados = false;
@@ -56,6 +56,9 @@ async function carregarRelatorios(forcarAtualizacao = false) {
     cacheUnidadesRel = unidades || [];
     cacheCooperativasRel = cooperativas || [];
     _relatoriosCarregados = true;
+    _temComparacaoRel = await temComparacaoSecretarias().catch(() => false);
+    { const tabC = document.getElementById('rel-tab-comparar'); if (tabC) tabC.style.display = _temComparacaoRel ? '' : 'none'; }
+    if (!_temComparacaoRel && _relatorioAtivo === 'comparar') _relatorioAtivo = 'painel';
 
     _preencherFiltrosRel();
     selecionarRelatorio(_relatorioAtivo);
@@ -135,6 +138,14 @@ const _CORES_SITUACAO_CNH_REL = { 'OK': '#46BE6B', 'Vence em breve': '#FF914D', 
 const _FILTROS_REL = ['mes', 'ano', 'periodo', 'unidade', 'setor', 'status', 'tipoViagem', 'condutor', 'veiculo', 'cooperativa', 'ajustado', 'categoria', 'situacaoCnh'];
 
 const RELATORIOS_REL = {
+  painel: {
+    label: 'Painel analítico', icone: '📊', especial: true,
+    titulo: 'Painel analítico', subtitulo: '', filtros: []
+  },
+  comparar: {
+    label: 'Comparar secretarias', icone: '⚖️', especial: true,
+    titulo: 'Comparar secretarias', subtitulo: '', filtros: []
+  },
   viagens: {
     label: 'Viagens', icone: '🚌',
     titulo: 'Viagens / Solicitações',
@@ -202,6 +213,16 @@ function _preencherFiltrosRel() {
     const lista = [...anos].sort().reverse();
     selAno.innerHTML = '<option value="">Todos</option>' + lista.map(a => `<option value="${a}">${a}</option>`).join('');
     if (lista.includes(anoAtual)) selAno.value = anoAtual;
+  }
+
+  const selUnidadePainel = document.getElementById('rp-unidade');
+  if (selUnidadePainel) {
+    const atual = selUnidadePainel.value;
+    const nomes = (cacheUnidadesRel && cacheUnidadesRel.length)
+      ? cacheUnidadesRel.map(u => u.nome) : cacheSolicitacoesRel.map(s => s.unidade);
+    const lista = [...new Set(nomes.filter(Boolean))].sort();
+    selUnidadePainel.innerHTML = '<option value="">Todas as unidades</option>' + lista.map(u => `<option value="${_escRel(u)}">${_escRel(u)}</option>`).join('');
+    if (lista.includes(atual)) selUnidadePainel.value = atual;
   }
 
   const selUnidade = document.getElementById('rel-filtro-unidade');
@@ -281,13 +302,24 @@ function selecionarRelatorio(chave) {
     if (wrap) wrap.classList.toggle('hidden', !RELATORIOS_REL[chave].filtros.includes(f));
   });
 
-  document.getElementById('rel-titulo').textContent = RELATORIOS_REL[chave].titulo;
-  document.getElementById('rel-subtitulo').textContent = RELATORIOS_REL[chave].subtitulo;
+  const especial = !!RELATORIOS_REL[chave].especial;
+  document.getElementById('rel-padrao')?.classList.toggle('hidden', especial);
+  document.getElementById('rel-painel-area')?.classList.toggle('hidden', !especial);
+  if (!especial) {
+    document.getElementById('rel-titulo').textContent = RELATORIOS_REL[chave].titulo;
+    document.getElementById('rel-subtitulo').textContent = RELATORIOS_REL[chave].subtitulo;
+  }
 
   aplicarFiltrosRelatorio();
 }
 
 function aplicarFiltrosRelatorio() {
+  if (_relatorioAtivo === 'painel' || _relatorioAtivo === 'comparar') {
+    document.getElementById('rp-unidade')?.classList.toggle('hidden', _relatorioAtivo === 'comparar');
+    if (_relatorioAtivo === 'painel') { document.getElementById('rp-metricas')?.classList.add('hidden'); _renderPainelRel(); }
+    else _renderCompararRel();
+    return;
+  }
   const filtros = _lerFiltrosRel();
   const resultado = RELATORIOS_REL[_relatorioAtivo].calcular(filtros);
   _renderizarRelatorio(resultado);
@@ -763,6 +795,7 @@ function _renderizarGraficoRel(g) {
 function exportarRelatorioXlsxUI() {
   if (typeof XLSX === 'undefined') return Components.Toast.error('Biblioteca de exportação não carregada');
   if (!_relatorioAtual.linhas.length) return Components.Toast.warning('Não há dados para exportar');
+  const _seguroAba = n => n.replace(/[:\\/?*\[\]]/g, '-').slice(0, 30);
 
   const linhasObj = _relatorioAtual.linhas.map(linha => {
     const obj = {};
@@ -776,6 +809,10 @@ function exportarRelatorioXlsxUI() {
   // tem "/", ex. "Viagens / Solicitações" - sem isso o SheetJS lança erro).
   const nomeAba = _relatorioAtual.titulo.replace(/[:\\/?*\[\]]/g, '-').slice(0, 30);
   XLSX.utils.book_append_sheet(livro, planilha, nomeAba);
+  (_relatorioAtual.extras || []).forEach(ex => {
+    const objs = ex.linhas.map(l => { const o = {}; ex.colunas.forEach((c, i) => { o[c] = l[i]; }); return o; });
+    XLSX.utils.book_append_sheet(livro, XLSX.utils.json_to_sheet(objs.length ? objs : [{}]), _seguroAba(ex.nome));
+  });
   XLSX.writeFile(livro, `MarkCarro_Relatorio_${_relatorioAtivo}.xlsx`);
 }
 
@@ -809,14 +846,29 @@ function exportarRelatorioPDF() {
     },
   });
 
-  doc.autoTable({
-    startY: doc.lastAutoTable.finalY + 5, margin: { left: 10, right: 10 },
-    head: [_relatorioAtual.colunas.map(c => c.toUpperCase())],
-    body: _relatorioAtual.linhas,
+  const _estiloTab = {
     theme: 'grid',
     styles: { fontSize: 7.5, cellPadding: 1.5, valign: 'middle', lineColor: [148, 163, 184], lineWidth: 0.15, overflow: 'linebreak' },
     headStyles: { fillColor: [250, 204, 21], textColor: [0, 0, 0], fontStyle: 'bold', halign: 'center', fontSize: 7.5 },
     alternateRowStyles: { fillColor: [248, 250, 252] },
+  };
+  if (_relatorioAtual.subtitulo) {
+    doc.setFontSize(9); doc.setTextColor(51, 65, 85);
+    doc.text(_relatorioAtual.subtitulo, 10, doc.lastAutoTable.finalY + 6);
+    doc.lastAutoTable.finalY += 3;
+  }
+  doc.autoTable({
+    startY: doc.lastAutoTable.finalY + 5, margin: { left: 10, right: 10 },
+    head: [_relatorioAtual.colunas.map(c => c.toUpperCase())],
+    body: _relatorioAtual.linhas,
+    ..._estiloTab,
+  });
+  (_relatorioAtual.extras || []).forEach(ex => {
+    doc.setFontSize(9); doc.setFont('helvetica', 'bold'); doc.setTextColor(15, 23, 42);
+    let y = doc.lastAutoTable.finalY + 9;
+    if (y > doc.internal.pageSize.getHeight() - 30) { doc.addPage(); y = 14; }
+    doc.text(ex.nome, 10, y);
+    doc.autoTable({ startY: y + 2, margin: { left: 10, right: 10 }, head: [ex.colunas.map(c => c.toUpperCase())], body: ex.linhas, ..._estiloTab });
   });
 
   const paginas = doc.internal.getNumberOfPages();
@@ -830,7 +882,263 @@ function exportarRelatorioPDF() {
   doc.save(`markcarro-relatorio-${_relatorioAtivo}-${Date.now()}.pdf`);
 }
 
+// ============================================================
+// ETAPA 6 - Painel analítico e Comparar secretarias
+// ============================================================
+// Painel = secretaria em que a pessoa trabalha (os dados já vêm filtrados
+// pelo banco). Comparar = só totais somados por secretaria liberada pelo
+// superadmin (função comparar_secretarias): nunca viagens, pessoas,
+// unidades ou destinos de outra secretaria; KM não entra na comparação.
+let _temComparacaoRel = false;
+let _metricaCompRel = 'viagens';
+const _AC_REL = '#1e40af', _AC2_REL = '#93b4ee';
+
+function _escRel(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function _numRel(n, casas) { return Number(n || 0).toLocaleString('pt-BR', casas ? { minimumFractionDigits: casas, maximumFractionDigits: casas } : {}); }
+function _addDiasRel(iso, n) { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); }
+function _diaISORel(v) { return v ? dataLocalISO(new Date(v)) : ''; }
+function _brRel(iso) { const [y, m, d] = iso.split('-'); return `${d}/${m}/${y}`; }
+
+// Período escolhido -> {ini, fim, iniAnt, fimAnt, rotulo}
+function _periodoPainelRel() {
+  const v = document.getElementById('rp-periodo')?.value || '30';
+  const hoje = dataLocalISO(new Date());
+  let ini, fim = hoje;
+  if (v === 'mes') { ini = hoje.slice(0, 8) + '01'; }
+  else if (v === 'mespassado') {
+    const f = _addDiasRel(hoje.slice(0, 8) + '01', -1);
+    ini = f.slice(0, 8) + '01'; fim = f;
+  } else { ini = _addDiasRel(hoje, -(Number(v) - 1)); }
+  const dias = Math.round((Date.parse(fim) - Date.parse(ini)) / 86400000) + 1;
+  const fimAnt = _addDiasRel(ini, -1), iniAnt = _addDiasRel(fimAnt, -(dias - 1));
+  return { ini, fim, iniAnt, fimAnt, dias, rotulo: `${_brRel(ini)} a ${_brRel(fim)}` };
+}
+
+function _variacaoRel(atual, ant, tipo) {
+  // tipo: 'pct' (contagem), 'pp' (pontos de taxa), 'dias'
+  if (atual == null || ant == null) return { txt: 'sem período anterior', cls: '' };
+  const dif = atual - ant;
+  if (tipo === 'pp') return { txt: Math.abs(dif) < 0.5 ? 'igual ao período anterior' : `${dif > 0 ? '+' : '-'}${_numRel(Math.abs(Math.round(dif)))} pontos`, cls: '' };
+  if (tipo === 'dias') return { txt: Math.abs(dif) < 0.05 ? 'igual ao período anterior' : `${dif > 0 ? '+' : '-'}${_numRel(Math.abs(dif), 1)} dia(s)`, cls: '' };
+  if (ant === 0) return { txt: atual === 0 ? 'igual ao período anterior' : 'sem base anterior', cls: '' };
+  const pct = Math.round(dif / ant * 100);
+  return { txt: pct === 0 ? 'igual ao período anterior' : `${pct > 0 ? '+' : '-'}${Math.abs(pct)}% vs período anterior`, cls: '' };
+}
+
+function _indicadoresPainelRel(dados, kmReg, condAtivosEmails) {
+  const total = dados.length;
+  const por = st => dados.filter(s => s.status === st).length;
+  const diffs = dados.map(s => {
+    const a = _diaISORel(s.data_solicitacao), b = String(s.data_viagem || '').slice(0, 10);
+    return (a && b) ? Math.round((Date.parse(b) - Date.parse(a)) / 86400000) : null;
+  }).filter(d => d != null && d >= 0);
+  const km = kmReg.filter(r => r.km_final != null && r.km_final !== '' && r.km_inicial != null)
+    .reduce((s, r) => s + (Number(r.km_final) - Number(r.km_inicial)), 0);
+  const emails = new Set();
+  dados.forEach(s => { [s.condutor_ida, s.condutor_volta].forEach(e => { if (e && condAtivosEmails.has(String(e).toLowerCase())) emails.add(String(e).toLowerCase()); }); });
+  return {
+    viagens: total,
+    pessoas: dados.reduce((s, x) => s + (Number(x.qtd_pessoas) || 0), 0),
+    confirmacao: total ? por('Confirmada') / total * 100 : null,
+    cancelamento: total ? por('Cancelada') / total * 100 : null,
+    desprezadas: por('Desprezado'),
+    antecedencia: diffs.length ? diffs.reduce((a, b) => a + b, 0) / diffs.length : null,
+    km, condutores: emails.size
+  };
+}
+
+// ----- gráficos em SVG -----
+function _svgEl(tag, attrs, txt) {
+  const a = Object.entries(attrs).map(([k, v]) => `${k}="${_escRel(v)}"`).join(' ');
+  return `<${tag} ${a}>${txt != null ? _escRel(txt) : ''}</${tag}>`.replace(/<(line|rect|circle|polyline) ([^>]*)><\/\1>/, '<$1 $2/>');
+}
+function _svgBarrasH(linhas, corPadrao) {
+  if (!linhas.length) return '<p class="rp-nota">Sem dados no período.</p>';
+  const W = 520, rowH = 30, l = 175, mx = Math.max(...linhas.map(r => r[1]), 1);
+  let o = '';
+  linhas.forEach((r, i) => {
+    const y = i * rowH + 4, w = Math.max((W - l - 60) * r[1] / mx, 2);
+    const nome = r[0].length > 24 ? r[0].slice(0, 23) + '…' : r[0];
+    o += `<g><title>${_escRel(r[0])}: ${_numRel(r[1])}</title>`
+      + _svgEl('text', { x: l - 8, y: y + 16, 'text-anchor': 'end', 'font-size': 13 }, nome)
+      + _svgEl('rect', { x: l, y: y + 2, width: w, height: 18, rx: 4, fill: r[2] || corPadrao || _AC_REL })
+      + _svgEl('text', { x: l + w + 6, y: y + 16, 'font-size': 13, 'font-weight': 600 }, _numRel(r[1])) + '</g>';
+  });
+  return `<svg viewBox="0 0 ${W} ${linhas.length * rowH + 10}" role="img">${o}</svg>`;
+}
+function _svgLinhaDias(dias) { // dias: [[iso, n]]
+  const W = 520, H = 210, l = 34, b = 26, t = 12, r = 8;
+  const max = Math.max(...dias.map(d => d[1]), 1), topo = max <= 5 ? max : Math.ceil(max / 5) * 5;
+  const px = i => l + (W - l - r) * (dias.length > 1 ? i / (dias.length - 1) : 0.5);
+  const py = y => H - b - (H - b - t) * y / topo;
+  let o = '';
+  [0, topo / 2, topo].forEach(y => { o += _svgEl('line', { x1: l, x2: W - r, y1: py(y), y2: py(y), stroke: '#e2e8f0' }) + _svgEl('text', { x: l - 6, y: py(y) + 4, 'text-anchor': 'end', 'font-size': 12 }, _numRel(Math.round(y * 10) / 10)); });
+  o += _svgEl('polyline', { points: dias.map((d, i) => `${px(i)},${py(d[1])}`).join(' '), fill: 'none', stroke: _AC_REL, 'stroke-width': 2 });
+  dias.forEach((d, i) => { o += `<g><title>${_brRel(d[0])}: ${d[1]} viagem(ns)</title><circle cx="${px(i)}" cy="${py(d[1])}" r="9" fill="transparent"/><circle cx="${px(i)}" cy="${py(d[1])}" r="${dias.length > 45 ? 1.8 : 3}" fill="${_AC_REL}"/></g>`; });
+  const marcas = Math.min(4, dias.length);
+  for (let k = 0; k < marcas; k++) {
+    const i = marcas === 1 ? 0 : Math.round(k * (dias.length - 1) / (marcas - 1));
+    o += _svgEl('text', { x: px(i), y: H - 8, 'text-anchor': k === 0 ? 'start' : (k === marcas - 1 ? 'end' : 'middle'), 'font-size': 12 }, _brRel(dias[i][0]).slice(0, 5));
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" role="img">${o}</svg>`;
+}
+const _DIAS_SEM_REL = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+const _FAIXAS_HORA_REL = [['até 7h', 0, 8], ['8-9h', 8, 10], ['10-11h', 10, 12], ['12-13h', 12, 14], ['14-15h', 14, 16], ['16h+', 16, 25]];
+function _matrizCalorRel(dados) {
+  const m = Array.from({ length: 7 }, () => _FAIXAS_HORA_REL.map(() => 0));
+  dados.forEach(s => {
+    const dt = String(s.data_viagem || '').slice(0, 10), h = parseInt(String(s.hora_saida || '').slice(0, 2), 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dt) || isNaN(h)) return;
+    const dow = new Date(Date.UTC(+dt.slice(0, 4), +dt.slice(5, 7) - 1, +dt.slice(8, 10))).getUTCDay();
+    const j = _FAIXAS_HORA_REL.findIndex(f => h >= f[1] && h < f[2]);
+    if (j >= 0) m[dow][j]++;
+  });
+  return m;
+}
+function _svgCalor(m) {
+  const dias = [1, 2, 3, 4, 5, 6, 0].filter(d => d >= 1 && d <= 5 || m[d].some(v => v > 0));
+  const mx = Math.max(...dias.flatMap(d => m[d]), 1), l = 44, t = 8, cw = 72, ch = 30;
+  if (!dias.some(d => m[d].some(v => v > 0))) return '<p class="rp-nota">Sem dados no período.</p>';
+  let o = '';
+  dias.forEach((d, i) => { o += _svgEl('text', { x: l - 8, y: t + i * ch + 20, 'text-anchor': 'end', 'font-size': 13 }, _DIAS_SEM_REL[d]); });
+  _FAIXAS_HORA_REL.forEach((f, j) => { o += _svgEl('text', { x: l + j * cw + cw / 2, y: t + dias.length * ch + 16, 'text-anchor': 'middle', 'font-size': 12 }, f[0]); });
+  dias.forEach((d, i) => m[d].forEach((v, j) => {
+    const a = 0.1 + 0.9 * v / mx;
+    o += `<g><title>${_DIAS_SEM_REL[d]}, ${_FAIXAS_HORA_REL[j][0]}: ${v} viagem(ns)</title>`
+      + _svgEl('rect', { x: l + j * cw + 2, y: t + i * ch + 2, width: cw - 4, height: ch - 4, rx: 4, fill: _AC_REL, 'fill-opacity': v ? a : 0.04 })
+      + _svgEl('text', { x: l + j * cw + cw / 2, y: t + i * ch + 20, 'text-anchor': 'middle', 'font-size': 12, style: 'fill:' + (v && a > 0.5 ? '#fff' : '#1e293b') }, v) + '</g>';
+  }));
+  return `<svg viewBox="0 0 ${l + _FAIXAS_HORA_REL.length * cw + 4} ${t + dias.length * ch + 24}" role="img">${o}</svg>`;
+}
+
+// ----- Painel analítico -----
+function _calcularPainelRel() {
+  const p = _periodoPainelRel();
+  const unid = document.getElementById('rp-unidade')?.value || '';
+  const base = cacheSolicitacoesRel.filter(s => !unid || s.unidade === unid);
+  const noPer = (s, a, b) => { const d = String(s.data_viagem || '').slice(0, 10); return d >= a && d <= b; };
+  const dados = base.filter(s => noPer(s, p.ini, p.fim));
+  const ant = base.filter(s => noPer(s, p.iniAnt, p.fimAnt));
+  const kmDe = (a, b) => cacheKmRel.filter(r => { const d = String(r.data || '').slice(0, 10); return d >= a && d <= b; });
+  const condAtivos = new Set(cacheCondutoresRel.map(c => String(c.email || '').toLowerCase()).filter(Boolean));
+  const A = _indicadoresPainelRel(dados, kmDe(p.ini, p.fim), condAtivos);
+  const B = _indicadoresPainelRel(ant, kmDe(p.iniAnt, p.fimAnt), condAtivos);
+
+  const hoje = dataLocalISO(new Date()), limite = _addDiasRel(hoje, -2);
+  const parados = base.filter(s => (s.status || 'Pendente') === 'Pendente' && String(s.data_viagem || '').slice(0, 10) >= hoje && _diaISORel(s.data_solicitacao) && _diaISORel(s.data_solicitacao) < limite).length;
+
+  const v = (a, b, tipo) => _variacaoRel(a, b, tipo);
+  const kpis = [
+    { n: _numRel(A.viagens), l: 'Viagens', v: v(A.viagens, B.viagens, 'pct'), ex: [A.viagens, B.viagens] },
+    { n: _numRel(A.pessoas), l: 'Pessoas transportadas', v: v(A.pessoas, B.pessoas, 'pct'), ex: [A.pessoas, B.pessoas] },
+    { n: A.confirmacao == null ? '—' : `${Math.round(A.confirmacao)}%`, l: 'Taxa de confirmação', v: v(A.confirmacao, B.confirmacao, 'pp'), ex: [A.confirmacao == null ? '—' : Math.round(A.confirmacao) + '%', B.confirmacao == null ? '—' : Math.round(B.confirmacao) + '%'] },
+    { n: A.cancelamento == null ? '—' : `${Math.round(A.cancelamento)}%`, l: 'Taxa de cancelamento', v: v(A.cancelamento, B.cancelamento, 'pp'), ex: [A.cancelamento == null ? '—' : Math.round(A.cancelamento) + '%', B.cancelamento == null ? '—' : Math.round(B.cancelamento) + '%'] },
+    { n: _numRel(A.desprezadas), l: 'Viagens desprezadas', v: v(A.desprezadas, B.desprezadas, 'pct'), ex: [A.desprezadas, B.desprezadas] },
+    { n: A.antecedencia == null ? '—' : `${_numRel(A.antecedencia, 1)} dias`, l: 'Antecedência média', v: v(A.antecedencia, B.antecedencia, 'dias'), ex: [A.antecedencia == null ? '—' : _numRel(A.antecedencia, 1) + ' dias', B.antecedencia == null ? '—' : _numRel(B.antecedencia, 1) + ' dias'] },
+    { n: `${_numRel(Math.round(A.km))} km`, l: 'KM rodado', v: v(A.km, B.km, 'pct'), ex: [Math.round(A.km) + ' km', Math.round(B.km) + ' km'] },
+    { n: _numRel(parados), l: 'Pendentes há mais de 2 dias', v: { txt: 'situação de hoje', cls: '' }, ex: [parados, '—'] },
+    { n: `${_numRel(A.condutores)} de ${_numRel(condAtivos.size)}`, l: 'Condutores ativos', v: v(A.condutores, B.condutores, 'pct'), ex: [`${A.condutores} de ${condAtivos.size}`, `${B.condutores} de ${condAtivos.size}`] },
+  ];
+  // sinal de cor só onde "mais" é claramente bom/ruim
+  const bom = { 'Viagens': 1, 'Pessoas transportadas': 1, 'Taxa de confirmação': 1, 'Taxa de cancelamento': -1, 'Viagens desprezadas': -1, 'KM rodado': 0 };
+  kpis.forEach(k => {
+    const sinal = bom[k.l]; const t = k.v.txt;
+    if (sinal && (t.startsWith('+') || t.startsWith('-'))) k.v.cls = ((t.startsWith('+') ? 1 : -1) * sinal) > 0 ? 'rp-up' : 'rp-dn';
+  });
+
+  const porDia = {}; dados.forEach(s => { const d = String(s.data_viagem || '').slice(0, 10); porDia[d] = (porDia[d] || 0) + 1; });
+  const dias = []; for (let d = p.ini; d <= p.fim; d = _addDiasRel(d, 1)) dias.push([d, porDia[d] || 0]);
+  const porStatus = {}; dados.forEach(s => { const st = s.status || 'Pendente'; porStatus[st] = (porStatus[st] || 0) + 1; });
+  const status = _ORDEM_STATUS_REL.filter(st => porStatus[st]).map(st => [st, porStatus[st], _CORES_STATUS_REL[st]]);
+  const porUnid = {}; dados.forEach(s => { const u = s.unidade || '—'; porUnid[u] = (porUnid[u] || 0) + 1; });
+  const unidades = Object.entries(porUnid).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 6);
+  const calor = _matrizCalorRel(dados);
+  return { p, unid, kpis, dias, status, unidades, calor };
+}
+
+function _renderPainelRel() {
+  const r = _calcularPainelRel();
+  const nota = document.getElementById('rp-nota');
+  if (nota) nota.textContent = `Secretaria em que você está trabalhando, de ${r.p.rotulo}${r.unid ? ' — ' + r.unid : ''}. Variação comparada aos ${r.p.dias} dias anteriores (${_brRel(r.p.iniAnt)} a ${_brRel(r.p.fimAnt)}).`;
+  document.getElementById('rp-conteudo').innerHTML =
+    `<div class="rp-kpis">${r.kpis.map(k => `<div class="rp-kpi"><div class="n">${_escRel(k.n)}</div><div class="l">${_escRel(k.l)}</div><div class="v ${k.v.cls}">${_escRel(k.v.txt)}</div></div>`).join('')}</div>`
+    + `<div class="rp-graf">
+        <div class="rp-card"><h3>Viagens por dia</h3>${_svgLinhaDias(r.dias)}</div>
+        <div class="rp-card"><h3>Viagens por status</h3>${_svgBarrasH(r.status)}</div>
+        <div class="rp-card"><h3>Unidades que mais pedem</h3>${_svgBarrasH(r.unidades, _AC_REL)}</div>
+        <div class="rp-card"><h3>Dia da semana e horário de saída</h3>${_svgCalor(r.calor)}</div>
+      </div>`;
+  const faixas = _FAIXAS_HORA_REL.map(f => f[0]);
+  _relatorioAtual = {
+    titulo: 'Painel analítico',
+    colunas: ['Indicador', 'Período atual', 'Período anterior', 'Variação'],
+    linhas: r.kpis.map(k => [k.l, k.ex[0], k.ex[1], k.v.txt]),
+    subtitulo: `Período: ${r.p.rotulo}${r.unid ? ' | Unidade: ' + r.unid : ''}`,
+    extras: [
+      { nome: 'Viagens por dia', colunas: ['Data', 'Viagens'], linhas: r.dias.map(d => [_brRel(d[0]), d[1]]) },
+      { nome: 'Por status', colunas: ['Status', 'Viagens'], linhas: r.status.map(s => [s[0], s[1]]) },
+      { nome: 'Unidades', colunas: ['Unidade', 'Viagens'], linhas: r.unidades.map(u => [u[0], u[1]]) },
+      { nome: 'Dia x horário', colunas: ['Dia', ...faixas], linhas: [1, 2, 3, 4, 5, 6, 0].map(d => [_DIAS_SEM_REL[d], ...r.calor[d]]) },
+    ]
+  };
+}
+
+// ----- Comparar secretarias -----
+const _METRICAS_COMP_REL = {
+  viagens: { rot: 'Viagens', val: s => s.viagens, fmt: v => _numRel(v) },
+  pessoas: { rot: 'Pessoas', val: s => s.pessoas, fmt: v => _numRel(v) },
+  cancelamento: { rot: 'Cancelamento', val: s => s.viagens ? s.canceladas / s.viagens * 100 : 0, fmt: v => `${Math.round(v)}%` },
+  desprezadas: { rot: 'Desprezadas', val: s => s.desprezadas, fmt: v => _numRel(v) },
+  antecedencia: { rot: 'Antecedência', val: s => s.antecedencia_media == null ? 0 : Number(s.antecedencia_media), fmt: v => `${_numRel(v, 1)} dias` },
+};
+
+async function _renderCompararRel() {
+  const cont = document.getElementById('rp-conteudo'), nota = document.getElementById('rp-nota'), mets = document.getElementById('rp-metricas');
+  if (!_temComparacaoRel) {
+    mets.classList.add('hidden');
+    nota.textContent = '';
+    cont.innerHTML = '<div class="rp-vazio">Nenhuma secretaria foi liberada para comparação. Peça ao superadmin para liberar secretarias na tela Secretarias.</div>';
+    _relatorioAtual = { titulo: 'Comparar secretarias', colunas: [], linhas: [] };
+    return;
+  }
+  const p = _periodoPainelRel();
+  nota.textContent = `Somente totais por secretaria, de ${p.rotulo}. Nunca aparecem viagens, pessoas, unidades ou destinos de outra secretaria; o KM não entra nesta comparação.`;
+  mets.classList.remove('hidden');
+  mets.innerHTML = Object.entries(_METRICAS_COMP_REL).map(([k, m]) => `<button type="button" class="rp-btn ${k === _metricaCompRel ? 'on' : ''}" onclick="selecionarMetricaComparacao('${k}')">${m.rot}</button>`).join('');
+  cont.innerHTML = '<p class="rp-nota">Carregando…</p>';
+  let lista;
+  try { lista = await compararSecretarias(p.ini, p.fim); }
+  catch (e) { console.error(e); cont.innerHTML = '<div class="rp-vazio">Não foi possível carregar a comparação agora. Tente atualizar.</div>'; return; }
+  if (_relatorioAtivo !== 'comparar') return;
+  const m = _METRICAS_COMP_REL[_metricaCompRel];
+  const linhasG = lista.map(s => [(s.sigla || s.nome) + (s.propria ? ' (você)' : ''), m.val(s), s.propria ? _AC_REL : _AC2_REL]);
+  const barras = (() => {
+    const W = 520, rowH = 30, l = 175, mx = Math.max(...linhasG.map(r => r[1]), 1);
+    return `<svg viewBox="0 0 ${W} ${linhasG.length * rowH + 10}" role="img" style="max-width:640px">` + linhasG.map((r, i) => {
+      const y = i * rowH + 4, w = Math.max((W - l - 80) * r[1] / mx, 2);
+      return `<g><title>${_escRel(r[0])}: ${_escRel(m.fmt(r[1]))}</title>` + _svgEl('text', { x: l - 8, y: y + 16, 'text-anchor': 'end', 'font-size': 13 }, r[0].length > 24 ? r[0].slice(0, 23) + '…' : r[0])
+        + _svgEl('rect', { x: l, y: y + 2, width: w, height: 18, rx: 4, fill: r[2] }) + _svgEl('text', { x: l + w + 6, y: y + 16, 'font-size': 13, 'font-weight': 600 }, m.fmt(r[1])) + '</g>';
+    }).join('') + '</svg>';
+  })();
+  const linhas = lista.map(s => [(s.sigla || s.nome) + (s.propria ? ' (você)' : ''), s.viagens, s.pessoas,
+    s.viagens ? `${Math.round(s.canceladas / s.viagens * 100)}%` : '—', s.desprezadas, s.antecedencia_media == null ? '—' : `${_numRel(Number(s.antecedencia_media), 1)} dias`]);
+  const colunas = ['Secretaria', 'Viagens', 'Pessoas', 'Cancelamento', 'Desprezadas', 'Antecedência média'];
+  cont.innerHTML = `<div class="rp-card" style="margin-top:12px"><h3>${m.rot} no período, por secretaria</h3>${barras}</div>`
+    + `<div class="rp-tw"><table><thead><tr>${colunas.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>`
+    + linhas.map((l, i) => `<tr>${l.map((v, j) => `<td${j === 0 && lista[i].propria ? ' style="font-weight:600"' : ''}>${_escRel(typeof v === 'number' ? _numRel(v) : v)}</td>`).join('')}</tr>`).join('') + '</tbody></table></div>';
+  _relatorioAtual = { titulo: 'Comparar secretarias', colunas, linhas, subtitulo: `Período: ${p.rotulo}` };
+}
+
+function selecionarMetricaComparacao(k) {
+  if (!_METRICAS_COMP_REL[k]) return;
+  _metricaCompRel = k;
+  _renderCompararRel();
+}
+
 // Expor globalmente
+window.selecionarMetricaComparacao = selecionarMetricaComparacao;
 window.carregarRelatorios = carregarRelatorios;
 window.selecionarRelatorio = selecionarRelatorio;
 window.aplicarFiltrosRelatorio = aplicarFiltrosRelatorio;
