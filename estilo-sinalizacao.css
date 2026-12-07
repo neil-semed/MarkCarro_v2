@@ -161,3 +161,6 @@ body.app-carregando #tela-carregando{display:grid;place-items:center;position:fi
   #tela-carregando .tc-fumo:nth-of-type(1){opacity:.5;transform:translate(14px,-18px) scale(1.4)}
   #tela-carregando .tc-barra i{animation:none;width:100%}
 }
+
+/* Painel da frota (Etapa 11): no celular some a barra para a tabela caber */
+@media (max-width:639.98px){.pf-barra{display:none}}

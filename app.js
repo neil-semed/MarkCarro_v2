@@ -223,6 +223,8 @@ window.fecharMenuLateral = fecharMenuLateral;
 window.toggleMenuLateral = toggleMenuLateral;
 
 function abrirPainelGestor() {
+  // DVTI (gestora de frota) não usa o dashboard de solicitações: a tela inicial dele é o Painel da frota.
+  if (window.ehGestoraDeFrota?.()) return abrirPainelFrota();
   esconderTodasTelas();
   document.getElementById('tela-gestor').classList.remove('hidden');
   marcarAbaAtiva('gestor');
@@ -338,6 +340,13 @@ function abrirGerenciarVeiculos() {
   document.getElementById('tela-gerenciar-veiculos').classList.remove('hidden');
   marcarAbaAtiva('gerenciar-veiculos');
   carregarGerenciarVeiculos();
+}
+
+function abrirPainelFrota() {
+  esconderTodasTelas();
+  document.getElementById('tela-painel-frota').classList.remove('hidden');
+  marcarAbaAtiva('painel-frota');
+  carregarPainelFrota();
 }
 
 function abrirGerenciarFrota() {
@@ -561,6 +570,7 @@ window.voltarParaPainelGestor = voltarParaPainelGestor;
 window.abrirGerenciarLocais = abrirGerenciarLocais;
 window.abrirGerenciarVeiculos = abrirGerenciarVeiculos;
 window.abrirGerenciarFrota = abrirGerenciarFrota;
+window.abrirPainelFrota = abrirPainelFrota;
 window.alternarMenuCadastros = alternarMenuCadastros;
 window.fecharMenuCadastros = fecharMenuCadastros;
 window.atualizarGrupoCadastros = atualizarGrupoCadastros;
