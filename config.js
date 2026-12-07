@@ -39,7 +39,10 @@ const CONFIG = {
   ENVIAR_EMAIL_STATUS_URL: 'https://gvtgtdhfciqegnjqcqlf.supabase.co/functions/v1/enviar-email-status-solicitacao',
   // E-mails de solicitação com escola/creche (registrada, confirmada, cancelada) - ver
   // Supabase/functions/enviar-email-solicitacao/index.ts e enviarEmailSolicitacao() em api.js.
-  ENVIAR_EMAIL_SOLICITACAO_URL: 'https://gvtgtdhfciqegnjqcqlf.supabase.co/functions/v1/enviar-email-solicitacao'
+  ENVIAR_EMAIL_SOLICITACAO_URL: 'https://gvtgtdhfciqegnjqcqlf.supabase.co/functions/v1/enviar-email-solicitacao',
+  // Avisos de cadastro (novo cadastro -> Admins; aprovado/recusado -> pessoa) - ver
+  // Supabase/functions/enviar-email-cadastro/index.ts e enviarEmailCadastro() em api.js.
+  ENVIAR_EMAIL_CADASTRO_URL: 'https://gvtgtdhfciqegnjqcqlf.supabase.co/functions/v1/enviar-email-cadastro'
 };
 
 window.CONFIG = CONFIG;

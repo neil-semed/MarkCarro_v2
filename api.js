@@ -946,6 +946,33 @@ async function enviarEmailSolicitacao(id, evento) {
   }
 }
 
+// Avisos por e-mail do fluxo de contas (etapa 5). Nunca lança erro: falha de e-mail
+// não pode atrapalhar o cadastro nem a aprovação.
+//  evento 'novo'    -> { email }  (sem login: a pessoa acabou de se cadastrar)
+//  evento 'decisao' -> { id }     (Admin logado, logo depois de aprovar/recusar)
+async function enviarEmailCadastro(evento, dados) {
+  try {
+    _checarClient();
+    let token = CONFIG.SUPABASE_ANON_KEY;
+    if (evento === 'decisao') {
+      const { data: { session } } = await _sb.auth.getSession();
+      if (!session) return false;
+      token = session.access_token;
+    }
+    const resp = await fetch(CONFIG.ENVIAR_EMAIL_CADASTRO_URL, {
+      method: 'POST',
+      headers: { 'apikey': CONFIG.SUPABASE_ANON_KEY, 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.assign({ evento }, dados || {}))
+    });
+    const corpo = await resp.json().catch(() => ({}));
+    if (!resp.ok) { console.warn('E-mail de cadastro não enviado:', corpo?.error || resp.status); return false; }
+    return !corpo.ignorado;
+  } catch (e) {
+    console.warn('E-mail de cadastro não enviado:', e);
+    return false;
+  }
+}
+
 // Configurações simples (chave/valor) - tabela config_sistema.
 async function buscarConfigSistema(chave) {
   _checarClient();
