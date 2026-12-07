@@ -23,6 +23,9 @@ on:
       - 'components.js'
       - 'config.js'
       - 'utils.js'
+      - 'ui-layout.js'
+      - 'estilo-sinalizacao.css'
+      - 'fonts/**'
       - 'service-worker.js'
       - 'manifest.json'
       - 'favicon.png'
@@ -75,6 +78,7 @@ jobs:
           rm -rf mobile/www
           mkdir -p mobile/www
           cp -r index.html app.js api.js components.js config.js utils.js \
+                ui-layout.js estilo-sinalizacao.css fonts \
                 service-worker.js manifest.json favicon.png logo.png \
                 icons pages Supabase \
                 mobile/www/
