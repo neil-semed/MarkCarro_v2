@@ -1469,3 +1469,18 @@ async function listarEspelhosCooperativas() {
   if (error) throw error;
   return data || [];
 }
+
+// ---- Etapa 6: comparar secretarias (somente totais; ver sql/06) ----
+async function temComparacaoSecretarias() {
+  _checarClient();
+  const { data, error } = await _sb.rpc('tenho_comparacao_secretarias');
+  if (error) throw error;
+  return !!data;
+}
+
+async function compararSecretarias(ini, fim) {
+  _checarClient();
+  const { data, error } = await _sb.rpc('comparar_secretarias', { p_ini: ini, p_fim: fim });
+  if (error) throw error;
+  return data || [];
+}

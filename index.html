@@ -134,9 +134,9 @@
     }
   </script>
   
-  <link rel="icon" type="image/png" sizes="16x16" href="favicon.png?v=20261206d">
-  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png?v=20261206d">
-  <link rel="icon" href="favicon.png?v=20261206d">
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon.png?v=20261207a">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png?v=20261207a">
+  <link rel="icon" href="favicon.png?v=20261207a">
 
   <style type="text/tailwindcss">
     /* Visual atualizado (pedido do usuário: reskin baseado no modelo
@@ -4172,6 +4172,8 @@
           </div>
 
           <div id="rel-tabs" class="flex flex-wrap items-center gap-2 mb-4">
+            <button type="button" class="rel-tab" data-relatorio="painel" onclick="selecionarRelatorio('painel')"><span aria-hidden="true">📊</span> Painel analítico</button>
+            <button type="button" id="rel-tab-comparar" class="rel-tab" style="display:none" data-relatorio="comparar" onclick="selecionarRelatorio('comparar')"><span aria-hidden="true">⚖️</span> Comparar secretarias</button>
             <button type="button" class="rel-tab" data-relatorio="viagens" onclick="selecionarRelatorio('viagens')"><span aria-hidden="true">🚌</span> Viagens</button>
             <button type="button" class="rel-tab" data-relatorio="funil" onclick="selecionarRelatorio('funil')"><span aria-hidden="true">🔻</span> Funil de Status</button>
             <button type="button" class="rel-tab" data-relatorio="km" onclick="selecionarRelatorio('km')"><span aria-hidden="true">🛣️</span> KM Rodado</button>
@@ -4181,6 +4183,49 @@
             <button type="button" class="rel-tab" data-relatorio="motoboy" onclick="selecionarRelatorio('motoboy')"><span aria-hidden="true">🏍️</span> Motoboy</button>
           </div>
 
+          <style>
+            #rel-painel-area .rp-nota{margin:0 0 12px;color:#5b6676;font-size:14px;max-width:78ch}
+            #rel-painel-area .rp-linha{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+            #rel-painel-area .rp-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+            @media(min-width:640px){#rel-painel-area .rp-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+            #rel-painel-area .rp-kpi{background:#fff;border:1px solid rgba(30,41,59,.14);border-radius:12px;padding:12px 14px;box-shadow:0 1px 3px rgba(15,23,42,.05)}
+            #rel-painel-area .rp-kpi .n{font-size:24px;font-weight:600;line-height:1.15;color:#1e40af}
+            #rel-painel-area .rp-kpi .l{font-size:13px;color:#5b6676}
+            #rel-painel-area .rp-kpi .v{font-size:12px;margin-top:2px;color:#5b6676}
+            #rel-painel-area .rp-up{color:#047857}#rel-painel-area .rp-dn{color:#b91c1c}
+            #rel-painel-area .rp-graf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}
+            #rel-painel-area .rp-card{background:#fff;border:1px solid rgba(30,41,59,.14);border-radius:12px;padding:14px 16px;box-shadow:0 1px 3px rgba(15,23,42,.05);min-width:0}
+            #rel-painel-area .rp-card h3{margin:0 0 6px;font-size:14px;font-weight:600;color:#0f172a}
+            #rel-painel-area svg{width:100%;height:auto;display:block}
+            #rel-painel-area svg text{font-family:inherit;fill:#475569}
+            #rel-painel-area .rp-sel{font:inherit;font-size:14px;min-height:40px;padding:0 10px;border:1px solid rgba(30,41,59,.2);border-radius:10px;background:#fff;max-width:100%}
+            #rel-painel-area .rp-btn{font:inherit;font-size:13px;font-weight:600;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid rgba(30,41,59,.2);background:#fff;cursor:pointer;color:#1e293b}
+            #rel-painel-area .rp-btn.on{background:#eff6ff;border-color:#bfdbfe;color:#1e40af}
+            #rel-painel-area .rp-tw{overflow-x:auto;border:1px solid rgba(30,41,59,.14);border-radius:10px;background:#fff;margin-top:12px}
+            #rel-painel-area table{width:100%;border-collapse:collapse;font-size:14px}
+            #rel-painel-area th{text-align:left;font-size:12px;font-weight:600;color:#5b6676;background:#fbfcfd;padding:8px 10px;border-bottom:1px solid rgba(30,41,59,.14);white-space:nowrap}
+            #rel-painel-area td{padding:8px 10px;border-bottom:1px solid rgba(30,41,59,.07)}
+            #rel-painel-area .rp-vazio{border-radius:10px;padding:12px;font-size:14px;background:#fffbeb;border:1px solid #fde68a;color:#78350f}
+          </style>
+          <div id="rel-painel-area" class="hidden">
+            <p id="rp-nota" class="rp-nota"></p>
+            <div class="rp-linha">
+              <select id="rp-periodo" class="rp-sel" aria-label="Período" onchange="aplicarFiltrosRelatorio()">
+                <option value="7">Últimos 7 dias</option>
+                <option value="30" selected>Últimos 30 dias</option>
+                <option value="90">Últimos 90 dias</option>
+                <option value="mes">Este mês</option>
+                <option value="mespassado">Mês passado</option>
+              </select>
+              <select id="rp-unidade" class="rp-sel" aria-label="Unidade" onchange="aplicarFiltrosRelatorio()"><option value="">Todas as unidades</option></select>
+              <span id="rp-metricas" class="rp-linha hidden"></span>
+              <button type="button" class="rp-btn" onclick="exportarRelatorioPDF()">Exportar PDF</button>
+              <button type="button" class="rp-btn" onclick="exportarRelatorioXlsxUI()">Exportar Excel</button>
+              <button type="button" class="rp-btn" onclick="carregarRelatorios(true)">Atualizar</button>
+            </div>
+            <div id="rp-conteudo"></div>
+          </div>
+          <div id="rel-padrao">
           <div class="card p-4 sm:p-5 mb-4">
             <div id="rel-cab" class="flex items-center justify-between gap-3 mb-3">
               <div>
@@ -4325,6 +4370,7 @@
               </div>
             </div>
           </div>
+          </div>
         </div>
 
         <!-- ============================================================
@@ -4462,46 +4508,46 @@
   </script>
 
   <!-- Scripts -->
-  <script src="config.js?v=20261206d"></script>
-  <script src="Supabase/supabase-client.js?v=20261206d"></script>
-  <script src="api.js?v=20261206d"></script>
-  <script src="utils.js?v=20261206d"></script>
-  <script src="components.js?v=20261206d"></script>
-  <script src="pages/login.js?v=20261206d"></script>
-  <script src="pages/avisos-tempo-real.js?v=20261206d"></script>
-  <script src="pages/cadastro.js?v=20261206d"></script>
-  <script src="pages/nova-solicitacao.js?v=20261206d"></script>
-  <script src="pages/minhas-solicitacoes.js?v=20261206d"></script>
-  <script src="pages/dashboard-solicitante.js?v=20261206d"></script>
-  <script src="pages/viagens-do-dia.js?v=20261206d"></script>
-  <script src="pages/notificacoes.js?v=20261206d"></script>
-  <script src="pages/dashboard-condutor.js?v=20261206d"></script>
-  <script src="pages/painel-dia.js?v=20261206d"></script>
-  <script src="pages/proximas-agendas.js?v=20261206d"></script>
-  <script src="pages/agenda.js?v=20261206d"></script>
-  <script src="pages/agenda-combinada.js?v=20261206d"></script>
-  <script src="pages/agenda-condutor.js?v=20261206d"></script>
-  <script src="pages/registro-km.js?v=20261206d"></script>
-  <script src="pages/gestor.js?v=20261206d"></script>
-  <script src="pages/gerenciamento-solicitacoes.js?v=20261206d"></script>
-  <script src="pages/gerenciar-motoboy-documentos.js?v=20261206d"></script>
-  <script src="pages/gerenciar-condutores.js?v=20261206d"></script>
-  <script src="pages/gerenciar-km.js?v=20261206d"></script>
-  <script src="pages/gerenciar-usuarios.js?v=20261206d"></script>
-  <script src="pages/gerenciar-unidades.js?v=20261206d"></script>
-  <script src="pages/gerenciar-cooperativas.js?v=20261206d"></script>
-  <script src="pages/gerenciar-locais.js?v=20261206d"></script>
-  <script src="pages/gerenciar-veiculos.js?v=20261206d"></script>
-  <script src="pages/gerenciar-frota.js?v=20261206d"></script>
-  <script src="pages/gerenciar-secretarias.js?v=20261206d"></script>
-  <script src="pages/gerenciar-perfis-acesso.js?v=20261206d"></script>
-  <script src="pages/relatorios.js?v=20261206d"></script>
-  <script src="pages/avisos.js?v=20261206d"></script>
-  <script src="pages/atualizacao-apk.js?v=20261206d"></script>
-  <script src="pages/treinamento.js?v=20261206d"></script>
-  <script src="pages/alterar-senha.js?v=20261206d"></script>
-  <script src="ui-layout.js?v=20261206d"></script>
-  <script src="app.js?v=20261206d"></script>
+  <script src="config.js?v=20261207a"></script>
+  <script src="Supabase/supabase-client.js?v=20261207a"></script>
+  <script src="api.js?v=20261207a"></script>
+  <script src="utils.js?v=20261207a"></script>
+  <script src="components.js?v=20261207a"></script>
+  <script src="pages/login.js?v=20261207a"></script>
+  <script src="pages/avisos-tempo-real.js?v=20261207a"></script>
+  <script src="pages/cadastro.js?v=20261207a"></script>
+  <script src="pages/nova-solicitacao.js?v=20261207a"></script>
+  <script src="pages/minhas-solicitacoes.js?v=20261207a"></script>
+  <script src="pages/dashboard-solicitante.js?v=20261207a"></script>
+  <script src="pages/viagens-do-dia.js?v=20261207a"></script>
+  <script src="pages/notificacoes.js?v=20261207a"></script>
+  <script src="pages/dashboard-condutor.js?v=20261207a"></script>
+  <script src="pages/painel-dia.js?v=20261207a"></script>
+  <script src="pages/proximas-agendas.js?v=20261207a"></script>
+  <script src="pages/agenda.js?v=20261207a"></script>
+  <script src="pages/agenda-combinada.js?v=20261207a"></script>
+  <script src="pages/agenda-condutor.js?v=20261207a"></script>
+  <script src="pages/registro-km.js?v=20261207a"></script>
+  <script src="pages/gestor.js?v=20261207a"></script>
+  <script src="pages/gerenciamento-solicitacoes.js?v=20261207a"></script>
+  <script src="pages/gerenciar-motoboy-documentos.js?v=20261207a"></script>
+  <script src="pages/gerenciar-condutores.js?v=20261207a"></script>
+  <script src="pages/gerenciar-km.js?v=20261207a"></script>
+  <script src="pages/gerenciar-usuarios.js?v=20261207a"></script>
+  <script src="pages/gerenciar-unidades.js?v=20261207a"></script>
+  <script src="pages/gerenciar-cooperativas.js?v=20261207a"></script>
+  <script src="pages/gerenciar-locais.js?v=20261207a"></script>
+  <script src="pages/gerenciar-veiculos.js?v=20261207a"></script>
+  <script src="pages/gerenciar-frota.js?v=20261207a"></script>
+  <script src="pages/gerenciar-secretarias.js?v=20261207a"></script>
+  <script src="pages/gerenciar-perfis-acesso.js?v=20261207a"></script>
+  <script src="pages/relatorios.js?v=20261207a"></script>
+  <script src="pages/avisos.js?v=20261207a"></script>
+  <script src="pages/atualizacao-apk.js?v=20261207a"></script>
+  <script src="pages/treinamento.js?v=20261207a"></script>
+  <script src="pages/alterar-senha.js?v=20261207a"></script>
+  <script src="ui-layout.js?v=20261207a"></script>
+  <script src="app.js?v=20261207a"></script>
 
   <!-- Proteção contra erro fatal de JavaScript:
        se um arquivo externo falhar, o usuário ainda consegue visualizar o login. -->
