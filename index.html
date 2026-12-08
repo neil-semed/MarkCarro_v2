@@ -134,9 +134,9 @@
     }
   </script>
   
-  <link rel="icon" type="image/png" sizes="16x16" href="favicon.png?v=20261207j">
-  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png?v=20261207j">
-  <link rel="icon" href="favicon.png?v=20261207j">
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon.png?v=20261207k">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png?v=20261207k">
+  <link rel="icon" href="favicon.png?v=20261207k">
 
   <style type="text/tailwindcss">
     /* Visual atualizado (pedido do usuário: reskin baseado no modelo
@@ -915,6 +915,21 @@
     body.ui-compacta #tela-gerenciar-km .table-container table td:last-child { width: 1%; white-space: nowrap; }
     body.ui-compacta #tela-gerenciar-km .table-container table td:last-child > div { gap: 0.25rem; }
 
+
+    /* Gerenciamento de Solicitações: barra de filtros no estilo da Agenda de Corridas, congelada abaixo do topo do app */
+    #gs-barra, #mb-barra { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; margin-bottom: 0.5rem; padding: 0.375rem 0; position: sticky; top: var(--hdr-h, 0px); z-index: 30; background: #fff; border-bottom: 1px solid #e2e8f0; box-shadow: 0 4px 8px -6px rgba(15,23,42,.3); }
+    @media (min-width: 1200px) { #gs-barra, #mb-barra { flex-wrap: nowrap; } #gs-barra .gs-botoes, #mb-barra .gs-botoes { flex-wrap: nowrap; } }
+    #gs-barra .gs-f, #mb-barra .gs-f { flex: none; }
+    #gs-barra .input-field, #mb-barra .input-field { height: 2.25rem; min-height: 0; padding-top: 0; padding-bottom: 0; }
+    #gs-barra .gs-f.gs-flex, #mb-barra .gs-f.gs-flex { flex: 1 1 7rem; min-width: 5.5rem; }
+    #gs-barra .gs-flex .input-field, #mb-barra .gs-flex .input-field { width: 100%; min-width: 0; }
+    #gs-barra .gs-botoes, #mb-barra .gs-botoes { display: flex; flex: none; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; margin-left: auto; }
+    #gs-barra .gs-f > .flex, #mb-barra .gs-f > .flex { flex-wrap: nowrap; }
+    #gs-barra input[type="date"], #mb-barra input[type="date"] { width: 7.25rem; padding-left: 0.375rem; padding-right: 0.25rem; }
+    #gs-barra select#filtro-gestor-status, #mb-barra select#filtro-motoboy-status { width: 6.5rem; }
+    #gs-barra .btn-filtro-g, #mb-barra .btn-filtro-g { padding: 0 0.5rem !important; white-space: nowrap; }
+    @media (max-width: 1599.98px) { #gs-barra .gs-lbl, #mb-barra .gs-lbl { display: none; } #gs-barra .btn-filtro-g svg, #mb-barra .btn-filtro-g svg { margin-right: 0; } }
+    @media (max-width: 767.98px) { #gs-barra, #mb-barra { position: static; box-shadow: none; flex-wrap: wrap; } #gs-barra .gs-botoes, #mb-barra .gs-botoes { flex: 1 1 100%; flex-wrap: wrap; margin-left: 0; justify-content: flex-start; } #gs-barra .gs-f.gs-flex, #mb-barra .gs-f.gs-flex { flex: 1 1 8rem; } #gs-barra .gs-lbl, #mb-barra .gs-lbl { display: inline; } }
     /* Agenda de Corridas: filtros e botões na mesma linha */
     #agenda-barra { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; margin-bottom: 0.75rem; }
     #agenda-barra .agenda-f { flex: none; }
@@ -950,7 +965,7 @@
     .perfil-tipo-opt:has(input:disabled) { opacity:.6; cursor:default; }
   </style>
   <script>try{var C=window.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform())document.documentElement.classList.add('app-nativo');}catch(e){}</script>
-  <link rel="stylesheet" href="estilo-sinalizacao.css?v=20261207j">
+  <link rel="stylesheet" href="estilo-sinalizacao.css?v=20261207k">
 </head>
 <body class="min-h-screen">
   <!-- PEDIDO DO USUÁRIO: tela de login 20% menor no navegador, e 15% MAIOR
@@ -2331,22 +2346,24 @@
                  título e filtro muito grande" - mb-4 -> mb-2 aqui e no aviso
                  de CNH logo abaixo (que soma espaço mesmo quando vazio). -->
             <!-- Barra única: título, filtros e ações na mesma faixa (ganho de espaço). -->
-            <div class="barra-gestor flex flex-wrap items-end gap-x-2 gap-y-1 mb-1">
-              <h2 class="text-lg font-semibold text-slate-900 flex items-center gap-2 mr-2"><span aria-hidden="true">🗂️</span> Gerenciamento de Solicitações</h2>
-              <div>
-                <label for="filtro-gestor-data-solic" class="block text-[10px] font-medium text-slate-500">Data da Solicitação</label>
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
+              <h2 class="text-lg font-semibold text-slate-900 flex items-center gap-2"><span aria-hidden="true">🗂️</span> Gerenciamento de Solicitações</h2>
+            </div>
+            <div id="gs-barra" class="print:hidden">
+              <div class="gs-f">
+                <label for="filtro-gestor-data-solic" class="block text-xs font-medium text-slate-500 mb-1">Data da Solicitação</label>
                 <input type="date" id="filtro-gestor-data-solic" class="input-field text-sm" onchange="aplicarFiltrosGestor()">
               </div>
-              <div>
-                <label for="filtro-gestor-data-viagem" class="block text-[10px] font-medium text-slate-500">Data da Viagem</label>
+              <div class="gs-f">
+                <label for="filtro-gestor-data-viagem" class="block text-xs font-medium text-slate-500 mb-1">Data da Viagem</label>
                 <div class="flex gap-1">
                   <input type="date" id="filtro-gestor-data-viagem" class="input-field text-sm" onchange="aplicarFiltrosGestor()">
-                  <button type="button" onclick="filtrarGestorHoje()" class="btn-outline text-sm px-2 shrink-0">Hoje</button>
-                  <button type="button" onclick="filtrarGestorAmanha()" class="btn-outline text-sm px-2 shrink-0">Amanhã</button>
+                  <button type="button" onclick="filtrarGestorHoje()" class="btn-outline btn-filtro-g text-sm px-2 shrink-0">Hoje</button>
+                  <button type="button" onclick="filtrarGestorAmanha()" class="btn-outline btn-filtro-g text-sm px-2 shrink-0">Amanhã</button>
                 </div>
               </div>
-              <div>
-                <label for="filtro-gestor-status" class="block text-[10px] font-medium text-slate-500">Status</label>
+              <div class="gs-f">
+                <label for="filtro-gestor-status" class="block text-xs font-medium text-slate-500 mb-1">Status</label>
                 <select id="filtro-gestor-status" class="input-field text-sm" onchange="aplicarFiltrosGestor()">
                   <option value="TODOS">Todos</option>
                   <option value="Pendente">Pendente</option>
@@ -2357,32 +2374,32 @@
                   <option value="Desprezado">Desprezado</option>
                 </select>
               </div>
-              <div>
-                <label for="filtro-gestor-origem" class="block text-[10px] font-medium text-slate-500">Origem</label>
-                <input type="text" id="filtro-gestor-origem" class="input-field text-sm" style="width:9rem" placeholder="Parte do nome" autocomplete="off" oninput="aplicarFiltrosGestorDigitando()">
+              <div class="gs-f gs-flex">
+                <label for="filtro-gestor-origem" class="block text-xs font-medium text-slate-500 mb-1">Origem</label>
+                <input type="text" id="filtro-gestor-origem" class="input-field text-sm" placeholder="Nome" autocomplete="off" oninput="aplicarFiltrosGestorDigitando()">
               </div>
-              <div>
-                <label for="filtro-gestor-destino" class="block text-[10px] font-medium text-slate-500">Destino</label>
-                <input type="text" id="filtro-gestor-destino" class="input-field text-sm" style="width:9rem" placeholder="Parte do nome" autocomplete="off" oninput="aplicarFiltrosGestorDigitando()">
+              <div class="gs-f gs-flex">
+                <label for="filtro-gestor-destino" class="block text-xs font-medium text-slate-500 mb-1">Destino</label>
+                <input type="text" id="filtro-gestor-destino" class="input-field text-sm" placeholder="Nome" autocomplete="off" oninput="aplicarFiltrosGestorDigitando()">
               </div>
-              <div>
-                <label for="filtro-gestor-solicitante" class="block text-[10px] font-medium text-slate-500">Solicitante</label>
-                <input type="text" id="filtro-gestor-solicitante" class="input-field text-sm" style="width:9rem" placeholder="Nome ou e-mail" autocomplete="off" oninput="aplicarFiltrosGestorDigitando()">
+              <div class="gs-f gs-flex">
+                <label for="filtro-gestor-solicitante" class="block text-xs font-medium text-slate-500 mb-1">Solicitante</label>
+                <input type="text" id="filtro-gestor-solicitante" class="input-field text-sm" placeholder="Nome / e-mail" autocomplete="off" oninput="aplicarFiltrosGestorDigitando()">
               </div>
-              <div>
-                <label for="filtro-gestor-setor" class="block text-[10px] font-medium text-slate-500">Setor</label>
-                <select id="filtro-gestor-setor" class="input-field text-sm" style="width:10.5rem" onchange="aplicarFiltrosGestor()"><option value="">Todos os setores</option></select>
+              <div class="gs-f gs-flex">
+                <label for="filtro-gestor-setor" class="block text-xs font-medium text-slate-500 mb-1">Setor</label>
+                <select id="filtro-gestor-setor" class="input-field text-sm"  onchange="aplicarFiltrosGestor()"><option value="">Todos os setores</option></select>
               </div>
-              <button onclick="limparFiltrosGestor()" class="btn-outline text-sm">Limpar</button>
-              <div class="flex flex-wrap items-center gap-1 ml-auto">
-                <button onclick="confirmarGeralGestor()" class="btn-success text-sm">Confirmar geral</button>
-                <button id="btn-atualizar-gerenciamento" onclick="carregarGerenciamentoSolicitacoes(true)" class="btn-outline text-sm">
+              <div class="gs-f"><button onclick="limparFiltrosGestor()" class="btn-outline btn-limpar btn-filtro-g text-sm">Limpar<span class="gs-lbl"> filtros</span></button></div>
+              <div class="gs-f gs-botoes">
+                <button onclick="confirmarGeralGestor()" class="btn-success btn-filtro-g text-sm">Confirmar geral</button>
+                <button id="btn-atualizar-gerenciamento" onclick="carregarGerenciamentoSolicitacoes(true)" class="btn-outline btn-filtro-g text-sm" title="Atualizar" aria-label="Atualizar">
                   <svg class="w-4 h-4 mr-1 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-                  Atualizar
+                  <span class="gs-lbl">Atualizar</span>
                 </button>
-                <button id="btn-exportar-xlsx" onclick="exportarSolicitacoesXlsxUI()" class="btn-outline text-sm">
+                <button id="btn-exportar-xlsx" onclick="exportarSolicitacoesXlsxUI()" class="btn-outline btn-filtro-g text-sm" title="Exportar Excel" aria-label="Exportar Excel">
                   <svg class="w-4 h-4 mr-1 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1M7 10l5 5 5-5M12 15V3"/></svg>
-                  Excel
+                  <span class="gs-lbl">Excel</span>
                 </button>
               </div>
             </div>
@@ -2436,22 +2453,24 @@
         <div id="tela-gerenciar-motoboy-documentos" class="hidden animate-fade-in">
           <div class="card p-6 card-tela-cheia">
             <!-- Barra única: título, filtros e ações na mesma faixa (igual a Gerenciar Solicitações). -->
-            <div class="barra-gestor flex flex-wrap items-end gap-x-2 gap-y-1 mb-1">
-              <h2 class="text-lg font-semibold text-slate-900 flex items-center gap-2 mr-2"><span aria-hidden="true">🏍️</span> Motoboy - Documentos</h2>
-              <div>
-                <label for="filtro-motoboy-data-solic" class="block text-[10px] font-medium text-slate-500">Data da Solicitação</label>
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
+              <h2 class="text-lg font-semibold text-slate-900 flex items-center gap-2"><span aria-hidden="true">🏍️</span> Motoboy - Documentos</h2>
+            </div>
+            <div id="mb-barra" class="print:hidden">
+              <div class="gs-f">
+                <label for="filtro-motoboy-data-solic" class="block text-xs font-medium text-slate-500 mb-1">Data da Solicitação</label>
                 <input type="date" id="filtro-motoboy-data-solic" class="input-field text-sm" onchange="aplicarFiltrosMotoboy()">
               </div>
-              <div>
-                <label for="filtro-motoboy-data-viagem" class="block text-[10px] font-medium text-slate-500">Data da Entrega</label>
+              <div class="gs-f">
+                <label for="filtro-motoboy-data-viagem" class="block text-xs font-medium text-slate-500 mb-1">Data da Entrega</label>
                 <div class="flex gap-1">
                   <input type="date" id="filtro-motoboy-data-viagem" class="input-field text-sm" onchange="aplicarFiltrosMotoboy()">
-                  <button type="button" onclick="filtrarMotoboyHoje()" class="btn-outline text-sm px-2 shrink-0">Hoje</button>
-                  <button type="button" onclick="filtrarMotoboyAmanha()" class="btn-outline text-sm px-2 shrink-0">Amanhã</button>
+                  <button type="button" onclick="filtrarMotoboyHoje()" class="btn-outline btn-filtro-g text-sm px-2 shrink-0">Hoje</button>
+                  <button type="button" onclick="filtrarMotoboyAmanha()" class="btn-outline btn-filtro-g text-sm px-2 shrink-0">Amanhã</button>
                 </div>
               </div>
-              <div>
-                <label for="filtro-motoboy-status" class="block text-[10px] font-medium text-slate-500">Status</label>
+              <div class="gs-f">
+                <label for="filtro-motoboy-status" class="block text-xs font-medium text-slate-500 mb-1">Status</label>
                 <select id="filtro-motoboy-status" class="input-field text-sm" onchange="aplicarFiltrosMotoboy()">
                   <option value="TODOS">Todos</option>
                   <option value="Pendente">Pendente</option>
@@ -2462,20 +2481,20 @@
                   <option value="Desprezado">Desprezado</option>
                 </select>
               </div>
-              <button onclick="limparFiltrosMotoboy()" class="btn-outline text-sm">Limpar</button>
-              <div class="flex flex-wrap items-center gap-1 ml-auto">
-                <button onclick="confirmarGeralMotoboy()" class="btn-success text-sm">Confirmar geral</button>
-                <button id="btn-atualizar-motoboy" onclick="carregarGerenciarMotoboyDocumentos(true)" class="btn-outline text-sm">
+              <div class="gs-f"><button onclick="limparFiltrosMotoboy()" class="btn-outline btn-limpar btn-filtro-g text-sm">Limpar<span class="gs-lbl"> filtros</span></button></div>
+              <div class="gs-f gs-botoes">
+                <button onclick="confirmarGeralMotoboy()" class="btn-success btn-filtro-g text-sm">Confirmar geral</button>
+                <button id="btn-atualizar-motoboy" onclick="carregarGerenciarMotoboyDocumentos(true)" class="btn-outline btn-filtro-g text-sm" title="Atualizar" aria-label="Atualizar">
                   <svg class="w-4 h-4 mr-1 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-                  Atualizar
+                  <span class="gs-lbl">Atualizar</span>
                 </button>
-                <button id="btn-exportar-xlsx-motoboy" onclick="exportarMotoboyXlsxUI()" class="btn-outline text-sm">
+                <button id="btn-exportar-xlsx-motoboy" onclick="exportarMotoboyXlsxUI()" class="btn-outline btn-filtro-g text-sm" title="Exportar Excel" aria-label="Exportar Excel">
                   <svg class="w-4 h-4 mr-1 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1M7 10l5 5 5-5M12 15V3"/></svg>
-                  Excel
+                  <span class="gs-lbl">Excel</span>
                 </button>
-                <button id="btn-exportar-pdf-motoboy" onclick="exportarMotoboyPDF()" class="btn-outline text-sm">
+                <button id="btn-exportar-pdf-motoboy" onclick="exportarMotoboyPDF()" class="btn-outline btn-filtro-g text-sm" title="Relatório PDF" aria-label="Relatório PDF">
                   <svg class="w-4 h-4 mr-1 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1M7 10l5 5 5-5M12 15V3"/></svg>
-                  Relatório PDF
+                  <span class="gs-lbl">Relatório PDF</span>
                 </button>
               </div>
             </div>
@@ -2532,7 +2551,7 @@
                 </select></div>
               <div class="agenda-f"><label for="agenda-filtro-setor" class="block text-xs font-medium text-slate-500 mb-1">Setor</label>
                 <select id="agenda-filtro-setor" class="input-field text-sm" style="width:10.5rem" onchange="aplicarFiltrosAgenda()"><option value="">Todos os setores</option></select></div>
-              <div class="agenda-f"><button onclick="limparFiltrosAgenda()" class="btn-outline btn-limpar btn-filtro-g text-sm">Limpar filtros</button></div>
+              <div class="agenda-f"><button onclick="limparFiltrosAgenda()" class="btn-outline btn-limpar btn-filtro-g text-sm">Limpar<span class="gs-lbl"> filtros</span></button></div>
               <div class="agenda-f agenda-botoes">
                 <!-- CORREÇÃO (pedido do usuário: "criar um relatório de
                      verdade, pois está exibindo a página ao clicar no
@@ -4136,7 +4155,7 @@
                 <div style="width:11rem"><label class="block text-xs text-slate-500 mb-0.5">Unidade</label>
                   <select id="avisos-filtro-unidade" class="input-field" onchange="renderizarDestinatariosAviso()"><option value="">Todas</option></select></div>
                 <div class="flex-1" style="min-width:7rem"><label class="block text-xs text-slate-500 mb-0.5">Buscar</label>
-                  <input type="text" id="avisos-busca" class="input-field" placeholder="Nome ou e-mail" oninput="renderizarDestinatariosAviso()"></div>
+                  <input type="text" id="avisos-busca" class="input-field" placeholder="Nome / e-mail" oninput="renderizarDestinatariosAviso()"></div>
               </div>
               <div class="flex flex-wrap items-center gap-2 mb-2">
                 <span id="avisos-contagem" class="text-xs text-slate-600">0 selecionado(s)</span>
@@ -4593,50 +4612,50 @@
       <button type="button" class="aj-btn" onclick="fecharAjudaPublica()">Fechar</button></div>
     <div class="aj-corpo"><div id="ajuda-publica-conteudo"></div></div>
   </div>
-  <script src="config.js?v=20261207j"></script>
-  <script src="Supabase/supabase-client.js?v=20261207j"></script>
-  <script src="api.js?v=20261207j"></script>
-  <script src="utils.js?v=20261207j"></script>
-  <script src="components.js?v=20261207j"></script>
-  <script src="pages/carregamento.js?v=20261207j"></script>
-  <script src="pages/login.js?v=20261207j"></script>
-  <script src="pages/avisos-tempo-real.js?v=20261207j"></script>
-  <script src="pages/cadastro.js?v=20261207j"></script>
-  <script src="pages/nova-solicitacao.js?v=20261207j"></script>
-  <script src="pages/minhas-solicitacoes.js?v=20261207j"></script>
-  <script src="pages/dashboard-solicitante.js?v=20261207j"></script>
-  <script src="pages/viagens-do-dia.js?v=20261207j"></script>
-  <script src="pages/notificacoes.js?v=20261207j"></script>
-  <script src="pages/dashboard-condutor.js?v=20261207j"></script>
-  <script src="pages/painel-dia.js?v=20261207j"></script>
-  <script src="pages/proximas-agendas.js?v=20261207j"></script>
-  <script src="pages/agenda.js?v=20261207j"></script>
-  <script src="pages/agenda-combinada.js?v=20261207j"></script>
-  <script src="pages/agenda-condutor.js?v=20261207j"></script>
-  <script src="pages/registro-km.js?v=20261207j"></script>
-  <script src="pages/gestor.js?v=20261207j"></script>
-  <script src="pages/gerenciamento-solicitacoes.js?v=20261207j"></script>
-  <script src="pages/gerenciar-motoboy-documentos.js?v=20261207j"></script>
-  <script src="pages/gerenciar-condutores.js?v=20261207j"></script>
-  <script src="pages/gerenciar-km.js?v=20261207j"></script>
-  <script src="pages/gerenciar-usuarios.js?v=20261207j"></script>
-  <script src="pages/gerenciar-unidades.js?v=20261207j"></script>
-  <script src="pages/gerenciar-cooperativas.js?v=20261207j"></script>
-  <script src="pages/gerenciar-locais.js?v=20261207j"></script>
-  <script src="pages/gerenciar-veiculos.js?v=20261207j"></script>
-  <script src="pages/gerenciar-frota.js?v=20261207j"></script>
-  <script src="pages/painel-frota.js?v=20261207j"></script>
-  <script src="pages/gerenciar-secretarias.js?v=20261207j"></script>
-  <script src="pages/gerenciar-perfis-acesso.js?v=20261207j"></script>
-  <script src="pages/relatorios.js?v=20261207j"></script>
-  <script src="pages/avisos.js?v=20261207j"></script>
-  <script src="pages/atualizacao-apk.js?v=20261207j"></script>
-  <script src="pages/treinamento.js?v=20261207j"></script>
-  <script src="pages/ajuda.js?v=20261207j"></script>
-  <script src="pages/alterar-senha.js?v=20261207j"></script>
-  <script src="pages/menu-topo.js?v=20261207j"></script>
-  <script src="ui-layout.js?v=20261207j"></script>
-  <script src="app.js?v=20261207j"></script>
+  <script src="config.js?v=20261207k"></script>
+  <script src="Supabase/supabase-client.js?v=20261207k"></script>
+  <script src="api.js?v=20261207k"></script>
+  <script src="utils.js?v=20261207k"></script>
+  <script src="components.js?v=20261207k"></script>
+  <script src="pages/carregamento.js?v=20261207k"></script>
+  <script src="pages/login.js?v=20261207k"></script>
+  <script src="pages/avisos-tempo-real.js?v=20261207k"></script>
+  <script src="pages/cadastro.js?v=20261207k"></script>
+  <script src="pages/nova-solicitacao.js?v=20261207k"></script>
+  <script src="pages/minhas-solicitacoes.js?v=20261207k"></script>
+  <script src="pages/dashboard-solicitante.js?v=20261207k"></script>
+  <script src="pages/viagens-do-dia.js?v=20261207k"></script>
+  <script src="pages/notificacoes.js?v=20261207k"></script>
+  <script src="pages/dashboard-condutor.js?v=20261207k"></script>
+  <script src="pages/painel-dia.js?v=20261207k"></script>
+  <script src="pages/proximas-agendas.js?v=20261207k"></script>
+  <script src="pages/agenda.js?v=20261207k"></script>
+  <script src="pages/agenda-combinada.js?v=20261207k"></script>
+  <script src="pages/agenda-condutor.js?v=20261207k"></script>
+  <script src="pages/registro-km.js?v=20261207k"></script>
+  <script src="pages/gestor.js?v=20261207k"></script>
+  <script src="pages/gerenciamento-solicitacoes.js?v=20261207k"></script>
+  <script src="pages/gerenciar-motoboy-documentos.js?v=20261207k"></script>
+  <script src="pages/gerenciar-condutores.js?v=20261207k"></script>
+  <script src="pages/gerenciar-km.js?v=20261207k"></script>
+  <script src="pages/gerenciar-usuarios.js?v=20261207k"></script>
+  <script src="pages/gerenciar-unidades.js?v=20261207k"></script>
+  <script src="pages/gerenciar-cooperativas.js?v=20261207k"></script>
+  <script src="pages/gerenciar-locais.js?v=20261207k"></script>
+  <script src="pages/gerenciar-veiculos.js?v=20261207k"></script>
+  <script src="pages/gerenciar-frota.js?v=20261207k"></script>
+  <script src="pages/painel-frota.js?v=20261207k"></script>
+  <script src="pages/gerenciar-secretarias.js?v=20261207k"></script>
+  <script src="pages/gerenciar-perfis-acesso.js?v=20261207k"></script>
+  <script src="pages/relatorios.js?v=20261207k"></script>
+  <script src="pages/avisos.js?v=20261207k"></script>
+  <script src="pages/atualizacao-apk.js?v=20261207k"></script>
+  <script src="pages/treinamento.js?v=20261207k"></script>
+  <script src="pages/ajuda.js?v=20261207k"></script>
+  <script src="pages/alterar-senha.js?v=20261207k"></script>
+  <script src="pages/menu-topo.js?v=20261207k"></script>
+  <script src="ui-layout.js?v=20261207k"></script>
+  <script src="app.js?v=20261207k"></script>
 
   <!-- Proteção contra erro fatal de JavaScript:
        se um arquivo externo falhar, o usuário ainda consegue visualizar o login. -->

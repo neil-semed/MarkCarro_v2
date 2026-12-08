@@ -43,6 +43,17 @@
     }
   }
 
+
+  // ---------- Altura do topo fixo (barras de filtro congeladas grudam logo abaixo) ----------
+  function medirTopo() {
+    const h = document.querySelector('#app-principal > header');
+    if (h) document.documentElement.style.setProperty('--hdr-h', h.offsetHeight + 'px');
+  }
+  window.medirTopoApp = medirTopo;
+  window.addEventListener('resize', medirTopo);
+  window.addEventListener('load', medirTopo);
+  setInterval(medirTopo, 1500);
+
   let agendado = false;
   function agendarTitulo() {
     if (agendado) return;
