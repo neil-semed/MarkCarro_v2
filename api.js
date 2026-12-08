@@ -1473,6 +1473,21 @@ async function moverCondutor(id, secretariaId) { return _rpcEtapa3('mover_condut
 async function listarGestaoCondutores() { return (await _rpcEtapa3('listar_gestao_condutores')) || []; }
 async function definirGestaoCondutores(userId, valor) { return _rpcEtapa3('definir_gestao_condutores', { p_user: userId, p_valor: !!valor }); }
 
+// Etapa 18 - Frota oficial (abastecimento, manutenção, documentos, multas). Tudo passa por funções do banco que checam a permissão.
+async function minhaFrotaOficial() { try { return !!(await _rpcEtapa3('minha_frota_oficial')); } catch (e) { return false; } }
+async function listarFrotaOficial() { return (await _rpcEtapa3('listar_frota_oficial')) || []; }
+async function fichaFrotaOficial(id) { return _rpcEtapa3('ficha_frota_oficial', { p_veiculo: id }); }
+async function definirFrotaOficial(id, valor) { return _rpcEtapa3('definir_frota_oficial', { p_veiculo: id, p_valor: !!valor }); }
+async function salvarRegistroFrota(tipo, veiculoId, dados) { return _rpcEtapa3('salvar_registro_frota', { p_tipo: tipo, p_veiculo: veiculoId, p_dados: dados }); }
+async function excluirRegistroFrota(tipo, veiculoId, id) { return _rpcEtapa3('excluir_registro_frota', { p_tipo: tipo, p_veiculo: veiculoId, p_id: id || 0 }); }
+async function listarGestaoFrotaOficial() { return (await _rpcEtapa3('listar_gestao_frota_oficial')) || []; }
+async function definirGestaoFrotaOficial(userId, valor) { return _rpcEtapa3('definir_gestao_frota_oficial', { p_user: userId, p_valor: !!valor }); }
+async function meuVeiculoOficial() { try { return (await _rpcEtapa3('meu_veiculo_oficial')) || null; } catch (e) { return null; } }
+async function buscarUsuarioCarroOficial(email) { return _rpcEtapa3('buscar_usuario_carro_oficial', { p_email: email }); }
+async function definirCarroOficialUsuario(userId, veiculoId) { return _rpcEtapa3('definir_carro_oficial_usuario', { p_user: userId, p_veiculo: veiculoId || null }); }
+async function listarUsuariosCarroOficial() { return (await _rpcEtapa3('listar_usuarios_carro_oficial')) || []; }
+async function registrarAbastecimentoCondutor(km, litros, valor, posto) { return _rpcEtapa3('registrar_abastecimento_condutor', { p_km: km, p_litros: litros, p_valor: valor, p_posto: posto || null }); }
+
 async function listarEspelhosCooperativas() {
   _checarClient();
   const { data, error } = await _sb.from('cooperativa_secretarias').select('*');
