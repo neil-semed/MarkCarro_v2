@@ -1467,6 +1467,12 @@ async function listarCondutoresFrota() { return (await _rpcEtapa3('listar_condut
 async function salvarCondutorFrota(id, dados) { return _rpcEtapa3('salvar_condutor_frota', { p_id: id, p_dados: dados }); }
 async function definirFrotaEditaOutras(secretariaId, valor) { return _rpcEtapa3('definir_frota_edita_outras', { p_sec: secretariaId, p_valor: !!valor }); }
 
+// Etapa 16: permissao especial "gestao de condutores entre secretarias" (sql/10)
+async function minhaGestaoCondutores() { try { return !!(await _rpcEtapa3('minha_gestao_condutores')); } catch (e) { return false; } }
+async function moverCondutor(id, secretariaId) { return _rpcEtapa3('mover_condutor', { p_id: id, p_sec: secretariaId }); }
+async function listarGestaoCondutores() { return (await _rpcEtapa3('listar_gestao_condutores')) || []; }
+async function definirGestaoCondutores(userId, valor) { return _rpcEtapa3('definir_gestao_condutores', { p_user: userId, p_valor: !!valor }); }
+
 async function listarEspelhosCooperativas() {
   _checarClient();
   const { data, error } = await _sb.from('cooperativa_secretarias').select('*');
