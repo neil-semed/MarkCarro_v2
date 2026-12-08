@@ -186,9 +186,9 @@ function atualizarTopoMarcaA() {
   const nome = _tmPrimeiroNome();
   ola.textContent = nome ? `Olá, ${nome}` : 'Olá';
   const s = (typeof usuarioAtual !== 'undefined' && usuarioAtual) ? usuarioAtual.secretaria : null;
-  const txt = (s && (s.nome || s.sigla)) || document.getElementById('header-subtitle')?.textContent || '';
+  const txt = (s && (s.sigla || s.nome)) || document.getElementById('header-subtitle')?.textContent || '';
+  sec.title = (s && s.nome) || txt;
   sec.textContent = txt;
-  sec.title = txt;
 }
 
 document.addEventListener('DOMContentLoaded', iniciarMenuAdmin);

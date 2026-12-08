@@ -30,6 +30,7 @@ window.MODO_TREINAMENTO = false;
   let _banco = null;
   let _kmStore = [];
   let _guia = null;          // { passos, indice }
+  let _sessaoReal = null;    // sessão real (sessionStorage) de quem abriu o treinamento já logado
 
   // ---------- datas (Brasília) ----------
   function _hoje() {
@@ -523,6 +524,8 @@ window.MODO_TREINAMENTO = false;
     const tipo = perfil === 'condutor' ? 'condutor' : 'solicitante';
     if (!window.supabase) { Components.Toast.error('Treinamento indisponível: a biblioteca do sistema não carregou.'); return; }
 
+    // Guarda a sessão real: sair do treinamento volta para ela, sem fazer logoff.
+    try { _sessaoReal = sessionStorage.getItem('markcarro_usuario'); } catch (e) { _sessaoReal = null; }
     _banco = _semente();
     _kmStore = tipo === 'condutor'
       ? [{ id: 'km-treino-0', email_condutor: EMAIL_CON, data: _somarDias(_hoje(), -1), km_inicial: 12000, km_final: 12045 }]
@@ -561,7 +564,9 @@ window.MODO_TREINAMENTO = false;
     if (_original && _original.fetch) window.fetch = _original.fetch;
     window.MODO_TREINAMENTO = false;
     _guia = null; _banco = null; _kmStore = [];
-    try { sessionStorage.removeItem('markcarro_usuario'); } catch (e) {}
+    // Quem já estava logado continua logado; quem veio da tela de login volta para ela.
+    try { if (_sessaoReal) sessionStorage.setItem('markcarro_usuario', _sessaoReal); else sessionStorage.removeItem('markcarro_usuario'); } catch (e) {}
+    _sessaoReal = null;
     // Recarrega: limpa qualquer dado fictício que tenha ficado em memória nas telas.
     window.location.reload();
   };

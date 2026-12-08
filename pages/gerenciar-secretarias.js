@@ -225,6 +225,13 @@ function abrirFormSecretaria(s) {
   _val('sec-email').value = s?.email || '';
   _val('sec-agenda').checked = !!s?.agenda_combinada;
   _val('sec-gestora').checked = !!s?.gestora_frota;
+  _val('sec-edita-outras').checked = false;
+  alternarEditaOutrasSecretaria();
+  if (s && s.gestora_frota && typeof _sb !== 'undefined' && _sb) {
+    _sb.from('secretarias').select('frota_edita_outras').eq('id', s.id).maybeSingle()
+      .then(({ data }) => { if (secretariaEmEdicao === s && data) { _val('sec-edita-outras').checked = !!data.frota_edita_outras; s._editaOutras = !!data.frota_edita_outras; } })
+      .catch(() => {});
+  }
   const tipos = s ? (s.tipos_veiculo || []) : TIPOS_VEICULO_SECRETARIA;
   document.querySelectorAll('.sec-tipo').forEach(cb => { cb.checked = tipos.includes(cb.value); });
   _val('sec-ativa').checked = s ? !!s.ativo : true;
@@ -251,6 +258,12 @@ function abrirFormSecretaria(s) {
   alternarPartidaSecretaria();
   window.scrollTo(0, 0);
 }
+
+function alternarEditaOutrasSecretaria() {
+  const ligada = _val('sec-gestora').checked && !!usuarioAtual?.superadmin;
+  document.getElementById('sec-bloco-edita-outras').classList.toggle('hidden', !ligada);
+}
+window.alternarEditaOutrasSecretaria = alternarEditaOutrasSecretaria;
 
 function alternarPartidaSecretaria() {
   const copiar = document.querySelector('input[name="sec-partida"]:checked')?.value === 'copiar';
@@ -308,6 +321,12 @@ async function salvarFormSecretaria() {
   btn.disabled = true;
   try {
     const id = await salvarSecretariaRpc(s ? s.id : null, dados, liberadas, copiarDe);
+    // Etapa 13: permissão da gestora de frota para editar condutores de outras secretarias (só superadmin)
+    const querEdita = dados.gestora_frota && _val('sec-edita-outras').checked;
+    if (usuarioAtual?.superadmin && dados.gestora_frota && (querEdita || (s && s._editaOutras))) {
+      try { await definirFrotaEditaOutras(s ? s.id : id, querEdita); }
+      catch (e) { console.error('Permissão de editar condutores:', e); Components.Toast.warning('Secretaria salva, mas a permissão de editar condutores de outras secretarias não foi gravada: ' + (e.message || e), 9000); }
+    }
     let avisoAdmin = '';
     if (querAdmin) {
       try {
