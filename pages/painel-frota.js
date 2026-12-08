@@ -227,7 +227,7 @@ function pfAbrirVeiculo(id) {
       <div><label class="block text-sm font-medium text-slate-700 mb-1" for="pfv-sec">Secretaria</label><select id="pfv-sec" class="input-field">${_pfOpcoesSec(secPadrao, true)}</select></div>
     </div>
     ${v ? `<label class="flex items-center gap-2 text-sm text-slate-700 mt-3"><input type="checkbox" id="pfv-ativo"${v.ativo ? ' checked' : ''}> Veículo ativo</label>` : ''}
-    ${v && pfEstado.fo ? `<label class="flex items-center gap-2 text-sm text-slate-700 mt-2"><input type="checkbox" id="pfv-oficial"${(pfEstado.oficial || []).some(o => o.id === v.id) ? ' checked' : ''}> <b>Frota oficial</b> <span class="text-slate-500">(ficha, abastecimento, manutenção, documentos e multas)</span></label>` : ''}
+    ${pfEstado.fo ? `<label class="flex items-center gap-2 text-sm text-slate-700 mt-2"><input type="checkbox" id="pfv-oficial"${(v && (pfEstado.oficial || []).some(o => v && o.id === v.id)) ? ' checked' : ''}> <b>Frota oficial</b> <span class="text-slate-500">(ficha, abastecimento, manutenção, documentos e multas)</span></label>` : ''}
     <p class="text-xs text-slate-500 mt-3">${v ? 'Trocar a secretaria só funciona se ela usa o tipo do veículo e se não há viagem futura marcada com o condutor dele. Os condutores ligados ao veículo ficam sem veículo.' : 'O veículo entra na frota central e vai para a secretaria escolhida.'}</p>`, {
     title: v ? `Editar veículo ${_pfEsc(v.placa)}` : 'Novo veículo', maxWidth: '36rem',
     footer: '<button type="button" id="pfv-cancelar" class="btn-outline text-sm py-2 px-4">Cancelar</button><button type="button" id="pfv-salvar" class="btn-primary text-sm py-2 px-4">Salvar</button>'
@@ -244,12 +244,14 @@ function pfAbrirVeiculo(id) {
     if (!dados.placa) return Components.Toast.error('Informe a placa');
     if (!v) dados.secretaria_id = novaSec;
     const btn = q('#pfv-salvar'); btn.disabled = true;
+    let idSalvo = v ? v.id : null;
     try {
-      await salvarVeiculo(v ? v.id : null, dados);
+      const r = await salvarVeiculo(v ? v.id : null, dados);
+      if (!v) idSalvo = (r && typeof r === 'object') ? (r.id || r[0]) : r;
     } catch (e) { btn.disabled = false; return Components.Toast.error(e.message || 'Erro ao salvar o veículo', 6000); }
     const chkOf = q('#pfv-oficial');
-    if (v && chkOf && chkOf.checked !== (pfEstado.oficial || []).some(o => o.id === v.id)) {
-      try { await definirFrotaOficial(v.id, chkOf.checked); }
+    if (chkOf && idSalvo && chkOf.checked !== !!(v && (pfEstado.oficial || []).some(o => o.id === v.id))) {
+      try { await definirFrotaOficial(idSalvo, chkOf.checked); }
       catch (e) { overlay.remove(); Components.Toast.error('Dados salvos, mas a marcação de frota oficial não mudou: ' + (e.message || 'erro'), 9000); return carregarPainelFrota(); }
     }
     if (v && String(novaSec || '') !== String(v.secretaria_id || '')) {
