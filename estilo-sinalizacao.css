@@ -164,3 +164,37 @@ body.app-carregando #tela-carregando{display:grid;place-items:center;position:fi
 
 /* Painel da frota (Etapa 11): no celular some a barra para a tabela caber */
 @media (max-width:639.98px){.pf-barra{display:none}}
+
+/* Etapa 13: Painel da frota (layout mestre-detalhe) */
+.pf-mestre{display:grid;grid-template-columns:260px minmax(0,1fr);gap:12px;align-items:start}
+.pf-lista{padding:8px}
+.pf-lista h3{font-size:13px;font-weight:600;color:var(--sn-ink2);margin:6px 8px 6px}
+.pf-sec{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;text-align:left;padding:10px;border:0;border-bottom:1px solid var(--sn-linha);background:transparent;border-radius:8px;cursor:pointer;color:var(--sn-tinta);min-height:44px}
+.pf-sec:last-child{border-bottom:0}
+.pf-sec b{display:block;font-weight:600;font-size:14px}
+.pf-sec small{display:block;font-size:12px;color:var(--sn-ink2)}
+.pf-sec:hover{background:var(--sn-azul-bg)}
+.pf-sec.on{background:var(--sn-azul-bg);color:var(--sn-azul);box-shadow:inset 3px 0 0 var(--sn-azul)}
+.pf-pt{width:8px;height:8px;border-radius:50%;background:#D97706;flex:none}
+.pf-sel-mobile{display:none}
+.pf-detalhe{padding:16px}
+.pf-cab{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px;margin-bottom:12px}
+.pf-cab h3{font-size:17px;font-weight:600;color:var(--sn-tinta);line-height:1.25}
+.pf-cab p{font-size:13px;color:var(--sn-ink2)}
+.pf-abas{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--sn-linha);margin-bottom:12px}
+.pf-aba{padding:10px 14px;min-height:44px;font-size:14px;font-weight:600;color:var(--sn-ink2);background:transparent;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;cursor:pointer}
+.pf-aba.on{color:var(--sn-azul);border-bottom-color:var(--sn-azul)}
+.pf-n{display:inline-block;min-width:22px;padding:1px 7px;margin-left:4px;border-radius:99px;background:var(--sn-azul-bg);font-size:12px;text-align:center}
+.pf-filtros{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:12px}
+.pf-filtros .input-field{max-width:320px}
+.pf-chk{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--sn-ink2);min-height:44px}
+.pf-vazio{padding:24px 8px;text-align:center;font-size:14px;color:var(--sn-ink2)}
+.pf-aviso{font-size:13px;color:#92400E;background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;padding:8px 12px;margin-bottom:12px}
+.pf-so-consulta{font-size:12px;color:var(--sn-ink2);padding:6px 0}
+@media (max-width:767.98px){
+  .pf-mestre{grid-template-columns:minmax(0,1fr)}
+  .pf-lista{display:none}
+  .pf-sel-mobile{display:block}
+  .pf-detalhe{padding:12px}
+  .pf-cab-bts,.pf-cab-bts .btn-primary{width:100%}
+}

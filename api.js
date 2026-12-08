@@ -1462,6 +1462,10 @@ async function designarCondutor(condutorId, destinoId, inicio, fim, veiculoId) {
 }
 async function cancelarDesignacao(id) { return _rpcEtapa3('cancelar_designacao', { p_id: id }); }
 async function frotaBaseKm() { return _rpcEtapa3('frota_base_km'); }
+// Etapa 13: condutores no Painel da frota e permissao do superadmin
+async function listarCondutoresFrota() { return (await _rpcEtapa3('listar_condutores_frota')) || []; }
+async function salvarCondutorFrota(id, dados) { return _rpcEtapa3('salvar_condutor_frota', { p_id: id, p_dados: dados }); }
+async function definirFrotaEditaOutras(secretariaId, valor) { return _rpcEtapa3('definir_frota_edita_outras', { p_sec: secretariaId, p_valor: !!valor }); }
 
 async function listarEspelhosCooperativas() {
   _checarClient();
