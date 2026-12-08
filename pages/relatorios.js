@@ -19,7 +19,6 @@ let cacheUnidadesRel = [];
 let cacheCooperativasRel = [];
 let _relatorioAtivo = 'painel';
 let _relatorioAtual = { titulo: '', colunas: [], linhas: [] }; // usado pelos exports Excel/PDF
-let _chartRelatorio = null;
 let _relatoriosCarregados = false;
 
 const _CORES_STATUS_REL = {
@@ -37,6 +36,7 @@ const _PALETA_REL = ['#044AAA', '#46BE6B', '#D85736', '#FF914D', '#1D5C63', '#FF
 // Carregamento
 // ------------------------------------------------------------
 async function carregarRelatorios(forcarAtualizacao = false) {
+  if (forcarAtualizacao) _cacheCompRel = { chave: '', lista: null };
   if (!forcarAtualizacao && _relatoriosCarregados) return;
   try {
     const [solicitacoes, condutores, km, unidades, cooperativas] = await Promise.all([
@@ -292,37 +292,38 @@ function _lerFiltrosRel() {
 function selecionarRelatorio(chave) {
   if (!RELATORIOS_REL[chave]) return;
   _relatorioAtivo = chave;
+  const def = RELATORIOS_REL[chave], especial = !!def.especial;
 
-  document.querySelectorAll('#rel-tabs .rel-tab').forEach(btn => {
-    btn.classList.toggle('ativa', btn.dataset.relatorio === chave);
+  document.querySelectorAll('#rel-tabs .rv-aba').forEach(btn => {
+    const on = btn.dataset.relatorio === chave;
+    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-selected', on ? 'true' : 'false');
   });
 
   _FILTROS_REL.forEach(f => {
     const wrap = document.getElementById(`rel-filtro-wrap-${f}`);
-    if (wrap) wrap.classList.toggle('hidden', !RELATORIOS_REL[chave].filtros.includes(f));
+    if (wrap) wrap.classList.toggle('hidden', especial || !def.filtros.includes(f));
   });
+  document.getElementById('rp-wrap-periodo')?.classList.toggle('hidden', !especial);
+  document.getElementById('rp-wrap-unidade')?.classList.toggle('hidden', chave !== 'painel');
+  document.getElementById('rp-wrap-metrica')?.classList.toggle('hidden', chave !== 'comparar');
+  document.getElementById('rel-btn-limpar')?.classList.toggle('hidden', especial);
 
-  const especial = !!RELATORIOS_REL[chave].especial;
-  document.getElementById('rel-padrao')?.classList.toggle('hidden', especial);
-  document.getElementById('rel-painel-area')?.classList.toggle('hidden', !especial);
-  if (!especial) {
-    document.getElementById('rel-titulo').textContent = RELATORIOS_REL[chave].titulo;
-    document.getElementById('rel-subtitulo').textContent = RELATORIOS_REL[chave].subtitulo;
-  }
-
+  document.getElementById('rel-titulo').textContent = def.titulo;
+  document.getElementById('rel-subtitulo').textContent = def.subtitulo || '';
   aplicarFiltrosRelatorio();
 }
 
 function aplicarFiltrosRelatorio() {
-  if (_relatorioAtivo === 'painel' || _relatorioAtivo === 'comparar') {
-    document.getElementById('rp-unidade')?.classList.toggle('hidden', _relatorioAtivo === 'comparar');
-    if (_relatorioAtivo === 'painel') { document.getElementById('rp-metricas')?.classList.add('hidden'); _renderPainelRel(); }
-    else _renderCompararRel();
-    return;
+  try {
+    if (_relatorioAtivo === 'painel') return _renderPainelRel();
+    if (_relatorioAtivo === 'comparar') return _renderCompararRel();
+    const filtros = _lerFiltrosRel();
+    _renderizarRelatorio(RELATORIOS_REL[_relatorioAtivo].calcular(filtros));
+  } catch (e) {
+    console.error('Erro ao montar o relatório:', e);
+    _rvDesenhar({ kpis: [], graficos: [], colunas: [], linhas: [], vazio: 'Não foi possível montar este relatório agora. Toque em Atualizar para tentar de novo.' });
   }
-  const filtros = _lerFiltrosRel();
-  const resultado = RELATORIOS_REL[_relatorioAtivo].calcular(filtros);
-  _renderizarRelatorio(resultado);
 }
 
 function limparFiltrosRelatorio() {
@@ -692,100 +693,66 @@ function _calcularRelCooperativas(f) {
 // ------------------------------------------------------------
 // Renderização (KPIs + tabela + gráfico)
 // ------------------------------------------------------------
-function _renderizarRelatorio(res) {
-  _relatorioAtual = { titulo: RELATORIOS_REL[_relatorioAtivo].titulo, colunas: res.colunas, linhas: res.linhas };
-
+// ------------------------------------------------------------
+// Desenho comum a TODOS os relatórios: faixa de números, gráficos, tabela.
+// d = { kpis:[{n,l,v?:{txt,cls}}], graficos:[html], colunas, linhas, statusCol?, vazio?, tituloTabela? }
+// ------------------------------------------------------------
+function _rvDesenhar(d) {
   const kpisEl = document.getElementById('rel-kpis');
   if (kpisEl) {
-    kpisEl.innerHTML = res.kpis.map(([valor, rotulo], i) => `
-      <div class="kpi-exec-card">
-        <div class="flex items-center gap-3">
-          <div class="kpi-exec-icon" style="background:${_PALETA_REL[i % _PALETA_REL.length]}1A; color:${_PALETA_REL[i % _PALETA_REL.length]};">
-            <span style="font-size:18px;">${RELATORIOS_REL[_relatorioAtivo].icone}</span>
-          </div>
-          <div class="min-w-0">
-            <p class="text-xl font-bold leading-tight truncate" style="color:${_PALETA_REL[i % _PALETA_REL.length]};">${valor}</p>
-            <p class="text-xs text-slate-500">${rotulo}</p>
-          </div>
-        </div>
-      </div>`).join('');
+    kpisEl.style.display = d.kpis.length ? '' : 'none';
+    kpisEl.innerHTML = d.kpis.map(k => `<div><b>${_escRel(k.n)}</b><span>${_escRel(k.l)}</span>${k.v ? `<em class="${k.v.cls || ''}">${_escRel(k.v.txt)}</em>` : ''}</div>`).join('');
   }
-
+  const gEl = document.getElementById('rel-graficos');
+  if (gEl) {
+    gEl.style.display = d.graficos.length ? '' : 'none';
+    gEl.innerHTML = d.graficos.join('');
+  }
+  const tit = document.getElementById('rel-tabela-titulo');
+  if (tit) tit.textContent = d.tituloTabela || 'Detalhamento';
   const thead = document.getElementById('rel-tabela-thead');
   const tbody = document.getElementById('rel-tabela-tbody');
-  if (thead) thead.innerHTML = `<tr>${res.colunas.map(c => `<th class="table-th">${c}</th>`).join('')}</tr>`;
+  if (thead) thead.innerHTML = d.colunas.length ? `<tr>${d.colunas.map(c => `<th>${_escRel(c)}</th>`).join('')}</tr>` : '';
   if (tbody) {
-    if (!res.linhas.length) {
-      tbody.innerHTML = `<tr><td colspan="${res.colunas.length}" class="text-center text-slate-500 py-8">Nenhum dado no período/filtro selecionado.</td></tr>`;
+    if (!d.linhas.length) {
+      tbody.innerHTML = `<tr><td colspan="${Math.max(d.colunas.length, 1)}" class="text-center text-slate-500 py-8">${_escRel(d.vazio || 'Nenhum dado no período/filtro selecionado.')}</td></tr>`;
     } else {
-      tbody.innerHTML = res.linhas.map(linha => `
-        <tr>${linha.map((valor, i) => {
-          if (i === res.linhaClasseStatusCol) {
-            return `<td class="table-td"><span class="badge ${classeStatus(valor)}">${valor}</span></td>`;
-          }
-          return `<td class="table-td">${valor}</td>`;
-        }).join('')}</tr>`).join('');
+      tbody.innerHTML = d.linhas.map(linha => `<tr>${linha.map((valor, i) => (i === d.statusCol)
+        ? `<td><span class="badge ${classeStatus(valor)}">${_escRel(valor)}</span></td>`
+        : `<td${d.destaque ? d.destaque(linha, i) : ''}>${_escRel(valor)}</td>`).join('')}</tr>`).join('');
     }
   }
-
-  const contadorEl = document.getElementById('rel-contador-linhas');
-  if (contadorEl) contadorEl.textContent = `${res.linhas.length} registro(s)`;
-
-  _renderizarGraficoRel(res.grafico);
+  const cont = document.getElementById('rel-contador-linhas');
+  if (cont) cont.textContent = `${d.linhas.length} registro(s)`;
 }
 
-// Rótulo (valor) mostrado em cima de cada barra/fatia dos gráficos da
-// Central de Relatórios - "km" pros relatórios que somam KM rodado
-// (KM Rodado e Cooperativas), número simples (com separador de milhar)
-// nos demais.
+// Gráfico de barras em HTML: o nome (inteiro) fica acima da barra, o valor à direita.
+// linhas: [[nome, valor, cor?, textoDoValor?]]
+function _htmlBarras(titulo, linhas, opts = {}) {
+  const max = Math.max(...linhas.map(r => Number(r[1]) || 0), 1);
+  const lim = opts.limite || 12, mostra = linhas.slice(0, lim);
+  const corpo = mostra.length ? mostra.map(r => `<div class="rv-barra"><div class="n"><span>${_escRel(r[0])}</span><b>${_escRel(r[3] != null ? r[3] : _numRel(r[1]))}</b></div><div class="t"><i style="width:${Math.max((Number(r[1]) || 0) / max * 100, (Number(r[1]) || 0) > 0 ? 1.5 : 0)}%;background:${_escRel(r[2] || _AC_REL)}"></i></div></div>`).join('')
+    : '<p class="rv-nota">Sem dados no período.</p>';
+  const mais = linhas.length > lim ? `<p class="rv-nota">Mostrando os ${lim} maiores de ${linhas.length}. A tabela abaixo traz todos.</p>` : '';
+  return `<div class="rv-card"><h4>${_escRel(titulo)}</h4>${corpo}${mais}</div>`;
+}
+
+function _renderizarRelatorio(res) {
+  _relatorioAtual = { titulo: RELATORIOS_REL[_relatorioAtivo].titulo, colunas: res.colunas, linhas: res.linhas };
+  const g = res.grafico;
+  const fmt = (v) => _formatarRotuloGraficoRel(v, g && g.formatoValor);
+  _rvDesenhar({
+    kpis: res.kpis.map(([n, l]) => ({ n, l })),
+    graficos: g && g.labels.length ? [_htmlBarras(g.titulo, g.labels.map((nome, i) => [nome, g.valores[i], (g.cores || [])[i], fmt(g.valores[i])]))] : [],
+    colunas: res.colunas, linhas: res.linhas, statusCol: res.linhaClasseStatusCol
+  });
+}
+
+// Rótulo do valor nos gráficos: "km" para os relatórios que somam KM rodado,
+// número simples (com separador de milhar) nos demais.
 function _formatarRotuloGraficoRel(valor, formato) {
   const numero = Math.round(Number(valor) || 0).toLocaleString('pt-BR');
   return formato === 'km' ? `${numero} km` : numero;
-}
-
-function _renderizarGraficoRel(g) {
-  const canvas = document.getElementById('rel-chart-canvas');
-  const legendaEl = document.getElementById('rel-chart-titulo');
-  if (legendaEl) legendaEl.textContent = g.titulo;
-  if (!canvas) return;
-
-  if (_chartRelatorio) { _chartRelatorio.destroy(); _chartRelatorio = null; }
-  if (!g.labels.length) return;
-
-  const horizontal = g.tipo === 'bar' && g.labels.length > 6;
-  // Plugin de rótulos é aplicado só nesta instância de gráfico (não é
-  // registrado globalmente via Chart.register), então não afeta nenhum
-  // outro gráfico do app (ex. Painel do Gestor).
-  const pluginsDoGrafico = (typeof ChartDataLabels !== 'undefined') ? [ChartDataLabels] : [];
-
-  _chartRelatorio = new Chart(canvas.getContext('2d'), {
-    type: g.tipo,
-    plugins: pluginsDoGrafico,
-    data: {
-      labels: g.labels,
-      datasets: [{ label: g.titulo, data: g.valores, backgroundColor: g.cores, borderRadius: g.tipo === 'bar' ? 4 : 0 }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      indexAxis: horizontal ? 'y' : 'x',
-      layout: { padding: horizontal ? { right: 36 } : { top: 22 } },
-      plugins: {
-        legend: { display: g.tipo === 'doughnut', position: 'bottom' },
-        datalabels: {
-          display: pluginsDoGrafico.length > 0,
-          color: g.tipo === 'doughnut' ? '#ffffff' : '#334155',
-          font: { weight: '600', size: 11 },
-          clip: false,
-          formatter: (valor) => _formatarRotuloGraficoRel(valor, g.formatoValor),
-          anchor: g.tipo === 'doughnut' ? 'center' : 'end',
-          align: g.tipo === 'doughnut' ? 'center' : 'end',
-          offset: g.tipo === 'doughnut' ? 0 : 4,
-        }
-      },
-      scales: g.tipo === 'doughnut' ? {} : { [horizontal ? 'x' : 'y']: { beginAtZero: true, ticks: { precision: 0 } } }
-    }
-  });
 }
 
 // ------------------------------------------------------------
@@ -955,7 +922,7 @@ function _svgEl(tag, attrs, txt) {
   return `<${tag} ${a}>${txt != null ? _escRel(txt) : ''}</${tag}>`.replace(/<(line|rect|circle|polyline) ([^>]*)><\/\1>/, '<$1 $2/>');
 }
 function _svgBarrasH(linhas, corPadrao) {
-  if (!linhas.length) return '<p class="rp-nota">Sem dados no período.</p>';
+  if (!linhas.length) return '<p class="rv-nota">Sem dados no período.</p>';
   const W = 520, rowH = 30, l = 175, mx = Math.max(...linhas.map(r => r[1]), 1);
   let o = '';
   linhas.forEach((r, i) => {
@@ -1000,7 +967,7 @@ function _matrizCalorRel(dados) {
 function _svgCalor(m) {
   const dias = [1, 2, 3, 4, 5, 6, 0].filter(d => d >= 1 && d <= 5 || m[d].some(v => v > 0));
   const mx = Math.max(...dias.flatMap(d => m[d]), 1), l = 44, t = 8, cw = 72, ch = 30;
-  if (!dias.some(d => m[d].some(v => v > 0))) return '<p class="rp-nota">Sem dados no período.</p>';
+  if (!dias.some(d => m[d].some(v => v > 0))) return '<p class="rv-nota">Sem dados no período.</p>';
   let o = '';
   dias.forEach((d, i) => { o += _svgEl('text', { x: l - 8, y: t + i * ch + 20, 'text-anchor': 'end', 'font-size': 13 }, _DIAS_SEM_REL[d]); });
   _FAIXAS_HORA_REL.forEach((f, j) => { o += _svgEl('text', { x: l + j * cw + cw / 2, y: t + dias.length * ch + 16, 'text-anchor': 'middle', 'font-size': 12 }, f[0]); });
@@ -1053,23 +1020,28 @@ function _calcularPainelRel() {
   const porStatus = {}; dados.forEach(s => { const st = s.status || 'Pendente'; porStatus[st] = (porStatus[st] || 0) + 1; });
   const status = _ORDEM_STATUS_REL.filter(st => porStatus[st]).map(st => [st, porStatus[st], _CORES_STATUS_REL[st]]);
   const porUnid = {}; dados.forEach(s => { const u = s.unidade || '—'; porUnid[u] = (porUnid[u] || 0) + 1; });
-  const unidades = Object.entries(porUnid).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 6);
+  const unidades = Object.entries(porUnid).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 8);
   const calor = _matrizCalorRel(dados);
   return { p, unid, kpis, dias, status, unidades, calor };
 }
 
 function _renderPainelRel() {
   const r = _calcularPainelRel();
-  const nota = document.getElementById('rp-nota');
-  if (nota) nota.textContent = `Secretaria em que você está trabalhando, de ${r.p.rotulo}${r.unid ? ' — ' + r.unid : ''}. Variação comparada aos ${r.p.dias} dias anteriores (${_brRel(r.p.iniAnt)} a ${_brRel(r.p.fimAnt)}).`;
-  document.getElementById('rp-conteudo').innerHTML =
-    `<div class="rp-kpis">${r.kpis.map(k => `<div class="rp-kpi"><div class="n">${_escRel(k.n)}</div><div class="l">${_escRel(k.l)}</div><div class="v ${k.v.cls}">${_escRel(k.v.txt)}</div></div>`).join('')}</div>`
-    + `<div class="rp-graf">
-        <div class="rp-card"><h3>Viagens por dia</h3>${_svgLinhaDias(r.dias)}</div>
-        <div class="rp-card"><h3>Viagens por status</h3>${_svgBarrasH(r.status)}</div>
-        <div class="rp-card"><h3>Unidades que mais pedem</h3>${_svgBarrasH(r.unidades, _AC_REL)}</div>
-        <div class="rp-card"><h3>Dia da semana e horário de saída</h3>${_svgCalor(r.calor)}</div>
-      </div>`;
+  const sub = document.getElementById('rel-subtitulo');
+  if (sub) sub.textContent = `Secretaria em que você está trabalhando, de ${r.p.rotulo}${r.unid ? ' — ' + r.unid : ''}. Variação comparada aos ${r.p.dias} dias anteriores (${_brRel(r.p.iniAnt)} a ${_brRel(r.p.fimAnt)}).`;
+  const faixasTab = _FAIXAS_HORA_REL.map(f => f[0]);
+  _rvDesenhar({
+    kpis: r.kpis.map(k => ({ n: k.n, l: k.l, v: k.v })),
+    graficos: [
+      `<div class="rv-card"><h4>Viagens por dia</h4>${_svgLinhaDias(r.dias)}</div>`,
+      _htmlBarras('Viagens por status', r.status),
+      _htmlBarras('Unidades que mais pedem', r.unidades.map(u => [u[0], u[1]]), { limite: 8 }),
+      `<div class="rv-card"><h4>Dia da semana e horário de saída</h4>${_svgCalor(r.calor)}</div>`
+    ],
+    colunas: ['Indicador', 'Período atual', 'Período anterior', 'Variação'],
+    linhas: r.kpis.map(k => [k.l, k.ex[0], k.ex[1], k.v.txt]),
+    tituloTabela: 'Indicadores do período'
+  });
   const faixas = _FAIXAS_HORA_REL.map(f => f[0]);
   _relatorioAtual = {
     titulo: 'Painel analítico',
@@ -1094,40 +1066,62 @@ const _METRICAS_COMP_REL = {
   antecedencia: { rot: 'Antecedência', val: s => s.antecedencia_media == null ? 0 : Number(s.antecedencia_media), fmt: v => `${_numRel(v, 1)} dias` },
 };
 
+let _cacheCompRel = { chave: '', lista: null };
+let _tokenCompRel = 0;
+
 async function _renderCompararRel() {
-  const cont = document.getElementById('rp-conteudo'), nota = document.getElementById('rp-nota'), mets = document.getElementById('rp-metricas');
+  const sub = document.getElementById('rel-subtitulo');
+  const sel = document.getElementById('rp-metrica');
+  if (sel) sel.value = _metricaCompRel;
   if (!_temComparacaoRel) {
-    mets.classList.add('hidden');
-    nota.textContent = '';
-    cont.innerHTML = '<div class="rp-vazio">Nenhuma secretaria foi liberada para comparação. Peça ao superadmin para liberar secretarias na tela Secretarias.</div>';
+    if (sub) sub.textContent = '';
+    _rvDesenhar({ kpis: [], graficos: [], colunas: [], linhas: [], vazio: 'Nenhuma secretaria foi liberada para comparação. Peça ao superadmin para liberar secretarias na tela Secretarias.' });
     _relatorioAtual = { titulo: 'Comparar secretarias', colunas: [], linhas: [] };
     return;
   }
   const p = _periodoPainelRel();
-  nota.textContent = `Somente totais por secretaria, de ${p.rotulo}. Nunca aparecem viagens, pessoas, unidades ou destinos de outra secretaria; o KM não entra nesta comparação.`;
-  mets.classList.remove('hidden');
-  mets.innerHTML = Object.entries(_METRICAS_COMP_REL).map(([k, m]) => `<button type="button" class="rp-btn ${k === _metricaCompRel ? 'on' : ''}" onclick="selecionarMetricaComparacao('${k}')">${m.rot}</button>`).join('');
-  cont.innerHTML = '<p class="rp-nota">Carregando…</p>';
-  let lista;
-  try { lista = await compararSecretarias(p.ini, p.fim); }
-  catch (e) { console.error(e); cont.innerHTML = '<div class="rp-vazio">Não foi possível carregar a comparação agora. Tente atualizar.</div>'; return; }
-  if (_relatorioAtivo !== 'comparar') return;
+  if (sub) sub.textContent = `Somente totais por secretaria, de ${p.rotulo}. Nunca aparecem viagens, pessoas, unidades ou destinos de outra secretaria; o KM não entra nesta comparação.`;
+  const chave = `${p.ini}|${p.fim}`;
+  let lista = _cacheCompRel.chave === chave ? _cacheCompRel.lista : null;
+  if (!lista) {
+    const meu = ++_tokenCompRel;
+    const gEl = document.getElementById('rel-graficos');
+    document.getElementById('rel-kpis').style.display = 'none';
+    if (gEl) { gEl.style.display = ''; gEl.innerHTML = '<div class="rv-card"><p class="rv-nota">Carregando…</p></div>'; }
+    try {
+      lista = await Promise.race([
+        compararSecretarias(p.ini, p.fim),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('tempo esgotado')), 25000))
+      ]);
+    } catch (e) {
+      console.error('Comparar secretarias:', e);
+      if (meu === _tokenCompRel && _relatorioAtivo === 'comparar') _rvDesenhar({ kpis: [], graficos: [], colunas: [], linhas: [], vazio: 'Não foi possível carregar a comparação agora. Toque em Atualizar para tentar de novo.' });
+      return;
+    }
+    if (meu !== _tokenCompRel || _relatorioAtivo !== 'comparar') return;
+    _cacheCompRel = { chave, lista };
+  }
   const m = _METRICAS_COMP_REL[_metricaCompRel];
-  const linhasG = lista.map(s => [(s.sigla || s.nome) + (s.propria ? ' (você)' : ''), m.val(s), s.propria ? _AC_REL : _AC2_REL]);
-  const barras = (() => {
-    const W = 520, rowH = 30, l = 175, mx = Math.max(...linhasG.map(r => r[1]), 1);
-    return `<svg viewBox="0 0 ${W} ${linhasG.length * rowH + 10}" role="img" style="max-width:640px">` + linhasG.map((r, i) => {
-      const y = i * rowH + 4, w = Math.max((W - l - 80) * r[1] / mx, 2);
-      return `<g><title>${_escRel(r[0])}: ${_escRel(m.fmt(r[1]))}</title>` + _svgEl('text', { x: l - 8, y: y + 16, 'text-anchor': 'end', 'font-size': 13 }, r[0].length > 24 ? r[0].slice(0, 23) + '…' : r[0])
-        + _svgEl('rect', { x: l, y: y + 2, width: w, height: 18, rx: 4, fill: r[2] }) + _svgEl('text', { x: l + w + 6, y: y + 16, 'font-size': 13, 'font-weight': 600 }, m.fmt(r[1])) + '</g>';
-    }).join('') + '</svg>';
-  })();
-  const linhas = lista.map(s => [(s.sigla || s.nome) + (s.propria ? ' (você)' : ''), s.viagens, s.pessoas,
-    s.viagens ? `${Math.round(s.canceladas / s.viagens * 100)}%` : '—', s.desprezadas, s.antecedencia_media == null ? '—' : `${_numRel(Number(s.antecedencia_media), 1)} dias`]);
+  const soma = f => lista.reduce((t, s) => t + (Number(f(s)) || 0), 0);
+  const totV = soma(s => s.viagens), totC = soma(s => s.canceladas);
+  const pondAnt = totV ? lista.reduce((t, s) => t + (s.antecedencia_media == null ? 0 : Number(s.antecedencia_media) * (Number(s.viagens) || 0)), 0) / totV : null;
+  const kpis = [
+    { n: _numRel(lista.length), l: 'Secretarias comparadas' },
+    { n: _numRel(totV), l: 'Viagens no total' },
+    { n: _numRel(soma(s => s.pessoas)), l: 'Pessoas no total' },
+    { n: totV ? `${Math.round(totC / totV * 100)}%` : '—', l: 'Cancelamento geral' },
+    { n: pondAnt == null ? '—' : `${_numRel(pondAnt, 1)} dias`, l: 'Antecedência média' }
+  ];
+  const linhasG = lista.map(s => [(s.sigla || s.nome) + (s.propria ? ' (você)' : ''), m.val(s), s.propria ? _AC_REL : _AC2_REL, m.fmt(m.val(s))]);
+  const linhas = lista.map(s => [(s.sigla || s.nome) + (s.propria ? ' (você)' : ''), _numRel(s.viagens), _numRel(s.pessoas),
+    s.viagens ? `${Math.round(s.canceladas / s.viagens * 100)}%` : '—', _numRel(s.desprezadas), s.antecedencia_media == null ? '—' : `${_numRel(Number(s.antecedencia_media), 1)} dias`]);
   const colunas = ['Secretaria', 'Viagens', 'Pessoas', 'Cancelamento', 'Desprezadas', 'Antecedência média'];
-  cont.innerHTML = `<div class="rp-card" style="margin-top:12px"><h3>${m.rot} no período, por secretaria</h3>${barras}</div>`
-    + `<div class="rp-tw"><table><thead><tr>${colunas.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>`
-    + linhas.map((l, i) => `<tr>${l.map((v, j) => `<td${j === 0 && lista[i].propria ? ' style="font-weight:600"' : ''}>${_escRel(typeof v === 'number' ? _numRel(v) : v)}</td>`).join('')}</tr>`).join('') + '</tbody></table></div>';
+  _rvDesenhar({
+    kpis,
+    graficos: [_htmlBarras(`${m.rot} no período, por secretaria`, linhasG, { limite: 30 })],
+    colunas, linhas, tituloTabela: 'Detalhe por secretaria',
+    destaque: (l, i) => (i === 0 && String(l[0]).endsWith('(você)')) ? ' style="font-weight:600"' : ''
+  });
   _relatorioAtual = { titulo: 'Comparar secretarias', colunas, linhas, subtitulo: `Período: ${p.rotulo}` };
 }
 
