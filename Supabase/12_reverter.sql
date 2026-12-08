@@ -1,0 +1,22 @@
+-- ETAPA 18 - reverter. ATENCAO: apaga os registros de abastecimento, manutencao, documentos e multas.
+DROP TRIGGER IF EXISTS mc18_proteger_frota_oficial ON public.veiculos;
+DROP FUNCTION IF EXISTS public.proteger_frota_oficial();
+DROP FUNCTION IF EXISTS public.listar_usuarios_carro_oficial();
+DROP FUNCTION IF EXISTS public.definir_carro_oficial_usuario(uuid, integer);
+DROP FUNCTION IF EXISTS public.buscar_usuario_carro_oficial(text);
+DROP FUNCTION IF EXISTS public.registrar_abastecimento_condutor(integer, numeric, numeric, text);
+DROP FUNCTION IF EXISTS public.meu_veiculo_oficial();
+DROP FUNCTION IF EXISTS public._veiculo_oficial_do_condutor();
+DROP FUNCTION IF EXISTS public.excluir_registro_frota(text, integer, bigint);
+DROP FUNCTION IF EXISTS public.salvar_registro_frota(text, integer, jsonb);
+DROP FUNCTION IF EXISTS public.ficha_frota_oficial(integer);
+DROP FUNCTION IF EXISTS public.listar_frota_oficial();
+DROP FUNCTION IF EXISTS public._resumo_veiculo_oficial(integer);
+DROP FUNCTION IF EXISTS public.definir_frota_oficial(integer, boolean);
+DROP FUNCTION IF EXISTS public.definir_gestao_frota_oficial(uuid, boolean);
+DROP FUNCTION IF EXISTS public.listar_gestao_frota_oficial();
+DROP FUNCTION IF EXISTS public.minha_frota_oficial();
+DROP FUNCTION IF EXISTS public._veiculo_oficial_ok(integer, boolean);
+DROP FUNCTION IF EXISTS public.pode_frota_oficial();
+DROP TABLE IF EXISTS public.carro_oficial_usuarios, public.veiculo_multas, public.veiculo_documentos, public.veiculo_plano_revisao, public.veiculo_manutencoes, public.veiculo_abastecimentos, public.gestores_frota_oficial;
+ALTER TABLE public.veiculos DROP COLUMN IF EXISTS frota_oficial;
