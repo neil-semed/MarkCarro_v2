@@ -134,9 +134,9 @@
     }
   </script>
   
-  <link rel="icon" type="image/png" sizes="16x16" href="favicon.png?v=20261207i">
-  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png?v=20261207i">
-  <link rel="icon" href="favicon.png?v=20261207i">
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon.png?v=20261207j">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png?v=20261207j">
+  <link rel="icon" href="favicon.png?v=20261207j">
 
   <style type="text/tailwindcss">
     /* Visual atualizado (pedido do usuário: reskin baseado no modelo
@@ -931,44 +931,7 @@
     @media (max-width: 1023px) { #tela-agenda-condutor select.input-field { -webkit-appearance: none; appearance: none; height: 2.75rem; padding-right: 1.75rem; text-overflow: ellipsis; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%231e40af' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 0.625rem center; } }
     html.app-nativo #tela-agenda-condutor select.input-field { -webkit-appearance: none; appearance: none; height: 2.75rem; padding-right: 1.75rem; text-overflow: ellipsis; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%231e40af' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 0.625rem center; }
 
-    /* Central de Relatórios compacta (igual Gerenciar Solicitações) */
-    body.ui-compacta #tela-relatorios #rel-botoes button { width: auto; flex: none; }
-    /* contorno de 2px em abas e cards */
-    body.ui-compacta #rel-tabs .rel-tab { border: 2px solid #94a3b8; color: #334155; font-weight: 600; }
-    body.ui-compacta #rel-tabs .rel-tab.ativa { background: #1e40af; border-color: #1e40af; color: #fff; }
-    body.ui-compacta #tela-relatorios > .card,
-    body.ui-compacta #rel-kpis .kpi-exec-card,
-    body.ui-compacta #tela-relatorios .grid.lg\:grid-cols-5 > .card,
-    body.ui-compacta #tela-relatorios .chart-exec-card { border: 2px solid #94a3b8; box-shadow: none; }
-    body.ui-compacta #rel-tabs { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-bottom: 0.375rem; }
-    body.ui-compacta #rel-tabs .rel-tab { flex: 1 1 auto; justify-content: center; font-size: 12px; min-height: 2rem; padding: 0.1875rem 0.5rem; border-radius: 0.5rem; white-space: nowrap; }
-    body.ui-compacta #tela-relatorios > .card { display: block; padding: 0.375rem 0.5rem; margin-bottom: 0.375rem; border-radius: 0.5rem; }
-    body.ui-compacta #rel-cab { display: flex; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; margin: 0 0 0.25rem; }
-    body.ui-compacta #rel-cab > div { display: flex; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; }
-    body.ui-compacta #rel-cab #rel-titulo { font-size: 0.8rem; margin: 0; }
-    body.ui-compacta #rel-cab #rel-subtitulo { font-size: 11px; margin: 0; }
-    body.ui-compacta #rel-barra { display: grid; grid-template-columns: minmax(0,1.5fr) minmax(0,1fr); align-items: stretch; gap: 0.5rem; }
-    body.ui-compacta #rel-barra-esq { display: flex; flex-direction: column; justify-content: flex-start; gap: 0.375rem; min-width: 0; }
-    @media (max-width: 1023px) { body.ui-compacta #rel-barra { grid-template-columns: 1fr; } }
-    body.ui-compacta #rel-filtros { display: flex; flex-flow: row wrap; align-items: flex-end; gap: 0.25rem 0.5rem; }
-    body.ui-compacta #rel-filtros > div { flex: none; width: auto; }
-    body.ui-compacta #rel-filtros > div.hidden { display: none; }
-    body.ui-compacta #rel-barra label { display: block; margin: 0; font-size: 10px; }
-    body.ui-compacta #rel-barra select.input-field { height: 1.75rem; min-height: 0; padding: 0 0.375rem; font-size: 12px; width: auto; min-width: 6.5rem; max-width: 12rem; border: 1px solid #94a3b8; border-radius: 0.375rem; background-color: #fff; }
-    body.ui-compacta #rel-barra select#rel-filtro-mes { min-width: 5.5rem; max-width: 6.5rem; }
-    body.ui-compacta #rel-barra select#rel-filtro-ano { min-width: 4.5rem; max-width: 5.5rem; }
     #dash-filtro-periodo:disabled, #rel-filtro-periodo:disabled, #km-filtro-periodo:disabled { opacity: .5; cursor: not-allowed; }
-    body.ui-compacta #rel-botoes { display: flex; flex-flow: row nowrap; align-items: center; gap: 0.25rem; margin: 0; }
-    body.ui-compacta #rel-botoes .flex-1 { display: none; }
-    body.ui-compacta #rel-kpis { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 0.375rem; margin: 0; align-content: stretch; }
-    body.ui-compacta #rel-kpis .kpi-exec-card { padding: 0.375rem 0.625rem; border-radius: 0.5rem; }
-    body.ui-compacta #rel-kpis .kpi-exec-icon { width: 1.75rem; height: 1.75rem; border-radius: 0.5rem; }
-    body.ui-compacta #rel-kpis .kpi-exec-icon span { font-size: 14px !important; }
-    body.ui-compacta #rel-kpis .text-xl { font-size: 1rem; }
-    body.ui-compacta #tela-relatorios .grid.lg\:grid-cols-5 { gap: 0.375rem; }
-    body.ui-compacta #tela-relatorios .grid.lg\:grid-cols-5 > .card { padding: 0.5rem 0.625rem; border-radius: 0.5rem; }
-    body.ui-compacta #tela-relatorios .chart-exec-card { padding: 0.5rem 0.625rem; border-radius: 0.5rem; }
-    body.ui-compacta #tela-relatorios .table-container { max-height: calc(100vh - 260px) !important; min-height: 280px; }
   
     /* Avisos administrativos */
     .aviso-badge { display:inline-block; font-size:10px; font-weight:800; padding:2px 8px; border-radius:99px; letter-spacing:.02em; }
@@ -987,7 +950,7 @@
     .perfil-tipo-opt:has(input:disabled) { opacity:.6; cursor:default; }
   </style>
   <script>try{var C=window.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform())document.documentElement.classList.add('app-nativo');}catch(e){}</script>
-  <link rel="stylesheet" href="estilo-sinalizacao.css?v=20261207i">
+  <link rel="stylesheet" href="estilo-sinalizacao.css?v=20261207j">
 </head>
 <body class="min-h-screen">
   <!-- PEDIDO DO USUÁRIO: tela de login 20% menor no navegador, e 15% MAIOR
@@ -4225,92 +4188,104 @@
         </div>
 
         <div id="tela-relatorios" class="hidden animate-fade-in">
-          <div class="flex items-center justify-between gap-3 mb-4">
+          <style>
+            #tela-relatorios .rv-abas{display:flex;gap:2px;border-bottom:1px solid #d7dee7;margin-bottom:12px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+            #tela-relatorios .rv-aba{flex:none;font:inherit;font-size:14px;font-weight:600;min-height:44px;padding:0 14px;color:#475569;background:transparent;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;cursor:pointer;white-space:nowrap}
+            #tela-relatorios .rv-aba:hover{color:#0b4f9c}
+            #tela-relatorios .rv-aba.on{color:#0b4f9c;border-bottom-color:#0b4f9c}
+            #tela-relatorios .rv-tit h3{margin:0;font-size:17px;font-weight:600;color:#0f172a;line-height:1.25}
+            #tela-relatorios .rv-tit p{margin:2px 0 0;font-size:13px;color:#64748b;max-width:90ch}
+            #tela-relatorios .rv-filtros{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 10px;margin:10px 0 12px}
+            #tela-relatorios .rv-campo{display:flex;flex-direction:column;gap:2px;min-width:0}
+            #tela-relatorios .rv-campo.hidden{display:none}
+            #tela-relatorios .rv-campo label{font-size:12px;color:#64748b}
+            #tela-relatorios .rv-sel{font:inherit;font-size:13px;height:40px;padding:0 8px;border:1.5px solid #94a3b8;border-radius:8px;background:#fff;color:#1e293b;max-width:15rem;min-width:6rem}
+            #tela-relatorios .rv-sel:disabled{opacity:.5;cursor:not-allowed}
+            #tela-relatorios .rv-acoes{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+            #tela-relatorios .rv-btn{font:inherit;font-size:13px;font-weight:700;height:40px;padding:0 12px;border:1.5px solid #64748b;border-radius:8px;background:#fff;color:#334155;cursor:pointer}
+            #tela-relatorios .rv-btn.hidden{display:none}
+            #tela-relatorios .rv-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));background:#fff;border:1px solid #d7dee7;border-radius:12px;overflow:hidden;margin-bottom:12px}
+            #tela-relatorios .rv-kpi>div{background:#fff;padding:8px 14px;min-width:0;box-shadow:inset -1px -1px 0 #e2e8f0}
+            #tela-relatorios .rv-kpi b{display:block;font-size:20px;font-weight:600;line-height:1.25;color:#1e3a8a;overflow-wrap:anywhere}
+            #tela-relatorios .rv-kpi span{display:block;font-size:13px;color:#64748b}
+            #tela-relatorios .rv-kpi em{display:block;font-style:normal;font-size:12px;color:#64748b}
+            #tela-relatorios .rv-kpi em.rp-up{color:#047857}#tela-relatorios .rv-kpi em.rp-dn{color:#b91c1c}
+            #tela-relatorios .rv-graf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px;margin-bottom:12px}
+            #tela-relatorios .rv-card{background:#fff;border:1px solid #d7dee7;border-radius:12px;padding:12px 14px;min-width:0}
+            #tela-relatorios .rv-card h4{margin:0 0 8px;font-size:14px;font-weight:600;color:#0f172a}
+            #tela-relatorios .rv-card svg{width:100%;height:auto;display:block}
+            #tela-relatorios .rv-card svg text{font-family:inherit;fill:#475569}
+            #tela-relatorios .rv-barra{margin:8px 0}
+            #tela-relatorios .rv-barra .n{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:#334155;line-height:1.3}
+            #tela-relatorios .rv-barra .n span{min-width:0;overflow-wrap:anywhere}
+            #tela-relatorios .rv-barra .n b{flex:none;font-weight:600;color:#0f172a}
+            #tela-relatorios .rv-barra .t{height:9px;border-radius:5px;background:#e8f0fa;margin-top:3px}
+            #tela-relatorios .rv-barra .t i{display:block;height:100%;border-radius:5px;background:#1e40af}
+            #tela-relatorios .rv-nota{font-size:13px;color:#64748b;margin:6px 0 0}
+            #tela-relatorios .rv-vazio{border-radius:10px;padding:12px;font-size:14px;background:#fffbeb;border:1px solid #fde68a;color:#78350f}
+            #tela-relatorios .rv-tabela{overflow:auto;max-height:480px}
+            #tela-relatorios .rv-tabela table{width:100%;border-collapse:collapse;font-size:14px}
+            #tela-relatorios .rv-tabela th{position:sticky;top:0;text-align:left;font-size:12px;font-weight:600;color:#5b6676;background:#fbfcfd;padding:8px 10px;border-bottom:1px solid #d7dee7;white-space:nowrap}
+            #tela-relatorios .rv-tabela td{padding:8px 10px;border-bottom:1px solid #eef2f6}
+            #tela-relatorios .rv-cab-tab{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+            #tela-relatorios .rv-cab-tab h4{margin:0}
+            @media(max-width:639.98px){#tela-relatorios .rv-acoes{margin-left:0;width:100%}#tela-relatorios .rv-sel{max-width:100%}#tela-relatorios .rv-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+          </style>
+          <div class="flex items-center justify-between gap-3 mb-3">
             <h2 class="text-lg font-semibold text-slate-900 flex items-center gap-2"><span aria-hidden="true">📈</span> Central de Relatórios</h2>
           </div>
 
-          <div id="rel-tabs" class="flex flex-wrap items-center gap-2 mb-4">
-            <button type="button" class="rel-tab" data-relatorio="painel" onclick="selecionarRelatorio('painel')"><span aria-hidden="true">📊</span> Painel analítico</button>
-            <button type="button" id="rel-tab-comparar" class="rel-tab" style="display:none" data-relatorio="comparar" onclick="selecionarRelatorio('comparar')"><span aria-hidden="true">⚖️</span> Comparar secretarias</button>
-            <button type="button" class="rel-tab" data-relatorio="viagens" onclick="selecionarRelatorio('viagens')"><span aria-hidden="true">🚌</span> Viagens</button>
-            <button type="button" class="rel-tab" data-relatorio="funil" onclick="selecionarRelatorio('funil')"><span aria-hidden="true">🔻</span> Funil de Status</button>
-            <button type="button" class="rel-tab" data-relatorio="km" onclick="selecionarRelatorio('km')"><span aria-hidden="true">🛣️</span> KM Rodado</button>
-            <button type="button" class="rel-tab" data-relatorio="condutores" onclick="selecionarRelatorio('condutores')"><span aria-hidden="true">🪪</span> Condutores / CNH</button>
-            <button type="button" class="rel-tab" data-relatorio="unidades" onclick="selecionarRelatorio('unidades')"><span aria-hidden="true">🏫</span> Unidades / Setores</button>
-            <button type="button" class="rel-tab" data-relatorio="cooperativas" onclick="selecionarRelatorio('cooperativas')"><span aria-hidden="true">🤝</span> Cooperativas</button>
-            <button type="button" class="rel-tab" data-relatorio="motoboy" onclick="selecionarRelatorio('motoboy')"><span aria-hidden="true">🏍️</span> Motoboy</button>
+          <div id="rel-tabs" class="rv-abas" role="tablist">
+            <button type="button" role="tab" class="rv-aba" data-relatorio="painel" onclick="selecionarRelatorio('painel')">Painel analítico</button>
+            <button type="button" role="tab" id="rel-tab-comparar" class="rv-aba" style="display:none" data-relatorio="comparar" onclick="selecionarRelatorio('comparar')">Comparar secretarias</button>
+            <button type="button" role="tab" class="rv-aba" data-relatorio="viagens" onclick="selecionarRelatorio('viagens')">Viagens</button>
+            <button type="button" role="tab" class="rv-aba" data-relatorio="funil" onclick="selecionarRelatorio('funil')">Funil de status</button>
+            <button type="button" role="tab" class="rv-aba" data-relatorio="km" onclick="selecionarRelatorio('km')">KM rodado</button>
+            <button type="button" role="tab" class="rv-aba" data-relatorio="condutores" onclick="selecionarRelatorio('condutores')">Condutores / CNH</button>
+            <button type="button" role="tab" class="rv-aba" data-relatorio="unidades" onclick="selecionarRelatorio('unidades')">Unidades / setores</button>
+            <button type="button" role="tab" class="rv-aba" data-relatorio="cooperativas" onclick="selecionarRelatorio('cooperativas')">Cooperativas</button>
+            <button type="button" role="tab" class="rv-aba" data-relatorio="motoboy" onclick="selecionarRelatorio('motoboy')">Motoboy</button>
           </div>
 
-          <style>
-            #rel-painel-area .rp-nota{margin:0 0 12px;color:#5b6676;font-size:14px;max-width:78ch}
-            #rel-painel-area .rp-linha{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-            #rel-painel-area .rp-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
-            @media(min-width:640px){#rel-painel-area .rp-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
-            #rel-painel-area .rp-kpi{background:#fff;border:1px solid rgba(30,41,59,.14);border-radius:12px;padding:12px 14px;box-shadow:0 1px 3px rgba(15,23,42,.05)}
-            #rel-painel-area .rp-kpi .n{font-size:24px;font-weight:600;line-height:1.15;color:#1e40af}
-            #rel-painel-area .rp-kpi .l{font-size:13px;color:#5b6676}
-            #rel-painel-area .rp-kpi .v{font-size:12px;margin-top:2px;color:#5b6676}
-            #rel-painel-area .rp-up{color:#047857}#rel-painel-area .rp-dn{color:#b91c1c}
-            #rel-painel-area .rp-graf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}
-            #rel-painel-area .rp-card{background:#fff;border:1px solid rgba(30,41,59,.14);border-radius:12px;padding:14px 16px;box-shadow:0 1px 3px rgba(15,23,42,.05);min-width:0}
-            #rel-painel-area .rp-card h3{margin:0 0 6px;font-size:14px;font-weight:600;color:#0f172a}
-            #rel-painel-area svg{width:100%;height:auto;display:block}
-            #rel-painel-area svg text{font-family:inherit;fill:#475569}
-            #rel-painel-area .rp-sel{font:inherit;font-size:14px;min-height:40px;padding:0 10px;border:1px solid rgba(30,41,59,.2);border-radius:10px;background:#fff;max-width:100%}
-            #rel-painel-area .rp-btn{font:inherit;font-size:13px;font-weight:600;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid rgba(30,41,59,.2);background:#fff;cursor:pointer;color:#1e293b}
-            #rel-painel-area .rp-btn.on{background:#eff6ff;border-color:#bfdbfe;color:#1e40af}
-            #rel-painel-area .rp-tw{overflow-x:auto;border:1px solid rgba(30,41,59,.14);border-radius:10px;background:#fff;margin-top:12px}
-            #rel-painel-area table{width:100%;border-collapse:collapse;font-size:14px}
-            #rel-painel-area th{text-align:left;font-size:12px;font-weight:600;color:#5b6676;background:#fbfcfd;padding:8px 10px;border-bottom:1px solid rgba(30,41,59,.14);white-space:nowrap}
-            #rel-painel-area td{padding:8px 10px;border-bottom:1px solid rgba(30,41,59,.07)}
-            #rel-painel-area .rp-vazio{border-radius:10px;padding:12px;font-size:14px;background:#fffbeb;border:1px solid #fde68a;color:#78350f}
-          </style>
-          <div id="rel-painel-area" class="hidden">
-            <p id="rp-nota" class="rp-nota"></p>
-            <div class="rp-linha">
-              <select id="rp-periodo" class="rp-sel" aria-label="Período" onchange="aplicarFiltrosRelatorio()">
+          <div class="rv-tit"><h3 id="rel-titulo"></h3><p id="rel-subtitulo"></p></div>
+
+          <div id="rel-filtros" class="rv-filtros">
+            <div id="rp-wrap-periodo" class="rv-campo hidden">
+              <label for="rp-periodo">Período</label>
+              <select id="rp-periodo" class="rv-sel" onchange="aplicarFiltrosRelatorio()">
                 <option value="7">Últimos 7 dias</option>
                 <option value="30" selected>Últimos 30 dias</option>
                 <option value="90">Últimos 90 dias</option>
                 <option value="mes">Este mês</option>
                 <option value="mespassado">Mês passado</option>
               </select>
-              <select id="rp-unidade" class="rp-sel" aria-label="Unidade" onchange="aplicarFiltrosRelatorio()"><option value="">Todas as unidades</option></select>
-              <span id="rp-metricas" class="rp-linha hidden"></span>
-              <button type="button" class="rp-btn" onclick="exportarRelatorioPDF()">Exportar PDF</button>
-              <button type="button" class="rp-btn" onclick="exportarRelatorioXlsxUI()">Exportar Excel</button>
-              <button type="button" class="rp-btn" onclick="carregarRelatorios(true)">Atualizar</button>
             </div>
-            <div id="rp-conteudo"></div>
-          </div>
-          <div id="rel-padrao">
-          <div class="card p-4 sm:p-5 mb-4">
-            <div id="rel-cab" class="flex items-center justify-between gap-3 mb-3">
-              <div>
-                <h3 id="rel-titulo" class="text-base font-semibold text-slate-900">Viagens / Solicitações</h3>
-                <p id="rel-subtitulo" class="text-xs text-slate-500 mt-0.5">Cruza data da viagem, status, unidade, setor, tipo de viagem e condutor.</p>
-              </div>
+            <div id="rp-wrap-unidade" class="rv-campo hidden">
+              <label for="rp-unidade">Unidade</label>
+              <select id="rp-unidade" class="rv-sel" onchange="aplicarFiltrosRelatorio()"><option value="">Todas as unidades</option></select>
             </div>
-
-            <div id="rel-barra">
-            <div id="rel-barra-esq">
-            <div id="rel-filtros" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-              <div id="rel-filtro-wrap-mes">
-                <label class="block text-xs font-medium text-slate-600 mb-1">Mês</label>
-                <select id="rel-filtro-mes" class="input-field" onchange="aplicarFiltrosRelatorio()">
+            <div id="rp-wrap-metrica" class="rv-campo hidden">
+              <label for="rp-metrica">Métrica</label>
+              <select id="rp-metrica" class="rv-sel" onchange="selecionarMetricaComparacao(this.value)">
+                <option value="viagens">Viagens</option><option value="pessoas">Pessoas</option><option value="cancelamento">Cancelamento</option><option value="desprezadas">Desprezadas</option><option value="antecedencia">Antecedência</option>
+              </select>
+            </div>
+<div id="rel-filtro-wrap-mes" class="rv-campo">
+                <label>Mês</label>
+                <select id="rel-filtro-mes" class="rv-sel" onchange="aplicarFiltrosRelatorio()">
                   <option value="">Todos</option>
                   <option value="01">Janeiro</option><option value="02">Fevereiro</option><option value="03">Março</option><option value="04">Abril</option><option value="05">Maio</option><option value="06">Junho</option><option value="07">Julho</option><option value="08">Agosto</option><option value="09">Setembro</option><option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option>
                 </select>
               </div>
-              <div id="rel-filtro-wrap-ano">
-                <label class="block text-xs font-medium text-slate-600 mb-1">Ano</label>
-                <select id="rel-filtro-ano" class="input-field" onchange="aplicarFiltrosRelatorio()">
+              <div id="rel-filtro-wrap-ano" class="rv-campo">
+                <label>Ano</label>
+                <select id="rel-filtro-ano" class="rv-sel" onchange="aplicarFiltrosRelatorio()">
                   <option value="">Todos</option>
                 </select>
               </div>
-              <div id="rel-filtro-wrap-periodo">
-                <label class="block text-xs font-medium text-slate-600 mb-1">Período</label>
-                <select id="rel-filtro-periodo" class="input-field" onchange="aplicarFiltrosRelatorio()">
+              <div id="rel-filtro-wrap-periodo" class="rv-campo">
+                <label>Período</label>
+                <select id="rel-filtro-periodo" class="rv-sel" onchange="aplicarFiltrosRelatorio()">
                   <option value="0">Todo o período</option>
                   <option value="7">Últimos 7 dias</option>
                   <option value="30" selected>Últimos 30 dias</option>
@@ -4318,21 +4293,21 @@
                   <option value="365">Último ano</option>
                 </select>
               </div>
-              <div id="rel-filtro-wrap-unidade">
-                <label class="block text-xs font-medium text-slate-600 mb-1">Unidade</label>
-                <select id="rel-filtro-unidade" class="input-field" onchange="aplicarFiltrosRelatorio()">
+              <div id="rel-filtro-wrap-unidade" class="rv-campo">
+                <label>Unidade</label>
+                <select id="rel-filtro-unidade" class="rv-sel" onchange="aplicarFiltrosRelatorio()">
                   <option value="">Todas</option>
                 </select>
               </div>
-              <div id="rel-filtro-wrap-setor">
-                <label class="block text-xs font-medium text-slate-600 mb-1">Setor</label>
-                <select id="rel-filtro-setor" class="input-field" onchange="aplicarFiltrosRelatorio()">
+              <div id="rel-filtro-wrap-setor" class="rv-campo">
+                <label>Setor</label>
+                <select id="rel-filtro-setor" class="rv-sel" onchange="aplicarFiltrosRelatorio()">
                   <option value="">Todos</option>
                 </select>
               </div>
-              <div id="rel-filtro-wrap-status">
-                <label class="block text-xs font-medium text-slate-600 mb-1">Status</label>
-                <select id="rel-filtro-status" class="input-field" onchange="aplicarFiltrosRelatorio()">
+              <div id="rel-filtro-wrap-status" class="rv-campo">
+                <label>Status</label>
+                <select id="rel-filtro-status" class="rv-sel" onchange="aplicarFiltrosRelatorio()">
                   <option value="">Todos</option>
                   <option value="Pendente">Pendente</option>
                   <option value="Em Análise">Em Análise</option>
@@ -4342,49 +4317,49 @@
                   <option value="Desprezado">Desprezado</option>
                 </select>
               </div>
-              <div id="rel-filtro-wrap-tipoViagem">
-                <label class="block text-xs font-medium text-slate-600 mb-1">Tipo de viagem</label>
-                <select id="rel-filtro-tipo-viagem" class="input-field" onchange="aplicarFiltrosRelatorio()">
+              <div id="rel-filtro-wrap-tipoViagem" class="rv-campo">
+                <label>Tipo de viagem</label>
+                <select id="rel-filtro-tipo-viagem" class="rv-sel" onchange="aplicarFiltrosRelatorio()">
                   <option value="">Todos</option>
                 </select>
               </div>
-              <div id="rel-filtro-wrap-condutor">
-                <label class="block text-xs font-medium text-slate-600 mb-1">Condutor</label>
-                <select id="rel-filtro-condutor" class="input-field" onchange="aplicarFiltrosRelatorio()">
+              <div id="rel-filtro-wrap-condutor" class="rv-campo">
+                <label>Condutor</label>
+                <select id="rel-filtro-condutor" class="rv-sel" onchange="aplicarFiltrosRelatorio()">
                   <option value="">Todos</option>
                 </select>
               </div>
-              <div id="rel-filtro-wrap-veiculo">
-                <label class="block text-xs font-medium text-slate-600 mb-1">Veículo</label>
-                <select id="rel-filtro-veiculo" class="input-field" onchange="aplicarFiltrosRelatorio()">
+              <div id="rel-filtro-wrap-veiculo" class="rv-campo">
+                <label>Veículo</label>
+                <select id="rel-filtro-veiculo" class="rv-sel" onchange="aplicarFiltrosRelatorio()">
                   <option value="">Todos</option>
                 </select>
               </div>
-              <div id="rel-filtro-wrap-cooperativa">
-                <label class="block text-xs font-medium text-slate-600 mb-1">Cooperativa</label>
-                <select id="rel-filtro-cooperativa" class="input-field" onchange="aplicarFiltrosRelatorio()">
+              <div id="rel-filtro-wrap-cooperativa" class="rv-campo">
+                <label>Cooperativa</label>
+                <select id="rel-filtro-cooperativa" class="rv-sel" onchange="aplicarFiltrosRelatorio()">
                   <option value="">Todas</option>
                 </select>
               </div>
-              <div id="rel-filtro-wrap-ajustado">
-                <label class="block text-xs font-medium text-slate-600 mb-1">KM ajustado</label>
-                <select id="rel-filtro-ajustado" class="input-field" onchange="aplicarFiltrosRelatorio()">
+              <div id="rel-filtro-wrap-ajustado" class="rv-campo">
+                <label>KM ajustado</label>
+                <select id="rel-filtro-ajustado" class="rv-sel" onchange="aplicarFiltrosRelatorio()">
                   <option value="">Todos</option>
                   <option value="sim">Somente ajustados</option>
                   <option value="nao">Somente não ajustados</option>
                 </select>
               </div>
-              <div id="rel-filtro-wrap-categoria">
-                <label class="block text-xs font-medium text-slate-600 mb-1">Categoria</label>
-                <select id="rel-filtro-categoria" class="input-field" onchange="aplicarFiltrosRelatorio()">
+              <div id="rel-filtro-wrap-categoria" class="rv-campo">
+                <label>Categoria</label>
+                <select id="rel-filtro-categoria" class="rv-sel" onchange="aplicarFiltrosRelatorio()">
                   <option value="">Todas</option>
                   <option value="Motorista">Motorista</option>
                   <option value="Motoboy">Motoboy</option>
                 </select>
               </div>
-              <div id="rel-filtro-wrap-situacaoCnh">
-                <label class="block text-xs font-medium text-slate-600 mb-1">Situação da CNH</label>
-                <select id="rel-filtro-situacao-cnh" class="input-field" onchange="aplicarFiltrosRelatorio()">
+              <div id="rel-filtro-wrap-situacaoCnh" class="rv-campo">
+                <label>Situação da CNH</label>
+                <select id="rel-filtro-situacao-cnh" class="rv-sel" onchange="aplicarFiltrosRelatorio()">
                   <option value="">Todas</option>
                   <option value="OK">OK</option>
                   <option value="Vence em breve">Vence em breve</option>
@@ -4392,42 +4367,24 @@
                   <option value="Não informada">Não informada</option>
                 </select>
               </div>
-            </div>
-
-            <div id="rel-botoes" class="flex flex-wrap items-center gap-2 mt-4">
-              <button type="button" onclick="limparFiltrosRelatorio()" class="btn-outline btn-limpar text-sm">Limpar</button>
-              <button type="button" onclick="carregarRelatorios(true)" class="btn-outline text-sm">Atualizar</button>
-              <button type="button" onclick="exportarRelatorioXlsxUI()" class="btn-outline text-sm">Excel</button>
-              <button type="button" onclick="exportarRelatorioPDF()" class="btn-outline text-sm">PDF</button>
-            </div>
-            </div>
-            <div id="rel-kpis" class="grid grid-cols-2 gap-3"></div>
+            <div class="rv-acoes">
+              <button type="button" id="rel-btn-limpar" class="rv-btn" onclick="limparFiltrosRelatorio()">Limpar</button>
+              <button type="button" class="rv-btn" onclick="exportarRelatorioPDF()">Exportar PDF</button>
+              <button type="button" class="rv-btn" onclick="exportarRelatorioXlsxUI()">Exportar Excel</button>
+              <button type="button" class="rv-btn" onclick="carregarRelatorios(true)">Atualizar</button>
             </div>
           </div>
 
-          
-          <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
-            <div class="card p-4 sm:p-6 lg:col-span-3">
-              <div class="flex items-center justify-between mb-3">
-                <h3 class="text-base font-semibold text-slate-900">Detalhamento</h3>
-                <span id="rel-contador-linhas" class="text-xs text-slate-500">0 registro(s)</span>
-              </div>
-              <div class="table-container" style="overflow-x:auto; max-height:480px;">
-                <table class="w-full text-sm" style="border-collapse:collapse;">
-                  <thead id="rel-tabela-thead"></thead>
-                  <tbody id="rel-tabela-tbody">
-                    <tr><td class="text-center text-slate-500 py-8">Carregando...</td></tr>
-                  </tbody>
-                </table>
-              </div>
+          <div id="rel-kpis" class="rv-kpi"></div>
+          <div id="rel-graficos" class="rv-graf"></div>
+          <div class="rv-card">
+            <div class="rv-cab-tab"><h4 id="rel-tabela-titulo">Detalhamento</h4><span id="rel-contador-linhas" class="text-xs text-slate-500">0 registro(s)</span></div>
+            <div class="rv-tabela">
+              <table>
+                <thead id="rel-tabela-thead"></thead>
+                <tbody id="rel-tabela-tbody"><tr><td class="text-center text-slate-500 py-8">Carregando...</td></tr></tbody>
+              </table>
             </div>
-            <div class="chart-exec-card lg:col-span-2">
-              <h3 id="rel-chart-titulo" class="text-base font-semibold text-slate-900 mb-3">Gráfico</h3>
-              <div style="position:relative; height:340px;">
-                <canvas id="rel-chart-canvas"></canvas>
-              </div>
-            </div>
-          </div>
           </div>
         </div>
 
@@ -4636,50 +4593,50 @@
       <button type="button" class="aj-btn" onclick="fecharAjudaPublica()">Fechar</button></div>
     <div class="aj-corpo"><div id="ajuda-publica-conteudo"></div></div>
   </div>
-  <script src="config.js?v=20261207i"></script>
-  <script src="Supabase/supabase-client.js?v=20261207i"></script>
-  <script src="api.js?v=20261207i"></script>
-  <script src="utils.js?v=20261207i"></script>
-  <script src="components.js?v=20261207i"></script>
-  <script src="pages/carregamento.js?v=20261207i"></script>
-  <script src="pages/login.js?v=20261207i"></script>
-  <script src="pages/avisos-tempo-real.js?v=20261207i"></script>
-  <script src="pages/cadastro.js?v=20261207i"></script>
-  <script src="pages/nova-solicitacao.js?v=20261207i"></script>
-  <script src="pages/minhas-solicitacoes.js?v=20261207i"></script>
-  <script src="pages/dashboard-solicitante.js?v=20261207i"></script>
-  <script src="pages/viagens-do-dia.js?v=20261207i"></script>
-  <script src="pages/notificacoes.js?v=20261207i"></script>
-  <script src="pages/dashboard-condutor.js?v=20261207i"></script>
-  <script src="pages/painel-dia.js?v=20261207i"></script>
-  <script src="pages/proximas-agendas.js?v=20261207i"></script>
-  <script src="pages/agenda.js?v=20261207i"></script>
-  <script src="pages/agenda-combinada.js?v=20261207i"></script>
-  <script src="pages/agenda-condutor.js?v=20261207i"></script>
-  <script src="pages/registro-km.js?v=20261207i"></script>
-  <script src="pages/gestor.js?v=20261207i"></script>
-  <script src="pages/gerenciamento-solicitacoes.js?v=20261207i"></script>
-  <script src="pages/gerenciar-motoboy-documentos.js?v=20261207i"></script>
-  <script src="pages/gerenciar-condutores.js?v=20261207i"></script>
-  <script src="pages/gerenciar-km.js?v=20261207i"></script>
-  <script src="pages/gerenciar-usuarios.js?v=20261207i"></script>
-  <script src="pages/gerenciar-unidades.js?v=20261207i"></script>
-  <script src="pages/gerenciar-cooperativas.js?v=20261207i"></script>
-  <script src="pages/gerenciar-locais.js?v=20261207i"></script>
-  <script src="pages/gerenciar-veiculos.js?v=20261207i"></script>
-  <script src="pages/gerenciar-frota.js?v=20261207i"></script>
-  <script src="pages/painel-frota.js?v=20261207i"></script>
-  <script src="pages/gerenciar-secretarias.js?v=20261207i"></script>
-  <script src="pages/gerenciar-perfis-acesso.js?v=20261207i"></script>
-  <script src="pages/relatorios.js?v=20261207i"></script>
-  <script src="pages/avisos.js?v=20261207i"></script>
-  <script src="pages/atualizacao-apk.js?v=20261207i"></script>
-  <script src="pages/treinamento.js?v=20261207i"></script>
-  <script src="pages/ajuda.js?v=20261207i"></script>
-  <script src="pages/alterar-senha.js?v=20261207i"></script>
-  <script src="pages/menu-topo.js?v=20261207i"></script>
-  <script src="ui-layout.js?v=20261207i"></script>
-  <script src="app.js?v=20261207i"></script>
+  <script src="config.js?v=20261207j"></script>
+  <script src="Supabase/supabase-client.js?v=20261207j"></script>
+  <script src="api.js?v=20261207j"></script>
+  <script src="utils.js?v=20261207j"></script>
+  <script src="components.js?v=20261207j"></script>
+  <script src="pages/carregamento.js?v=20261207j"></script>
+  <script src="pages/login.js?v=20261207j"></script>
+  <script src="pages/avisos-tempo-real.js?v=20261207j"></script>
+  <script src="pages/cadastro.js?v=20261207j"></script>
+  <script src="pages/nova-solicitacao.js?v=20261207j"></script>
+  <script src="pages/minhas-solicitacoes.js?v=20261207j"></script>
+  <script src="pages/dashboard-solicitante.js?v=20261207j"></script>
+  <script src="pages/viagens-do-dia.js?v=20261207j"></script>
+  <script src="pages/notificacoes.js?v=20261207j"></script>
+  <script src="pages/dashboard-condutor.js?v=20261207j"></script>
+  <script src="pages/painel-dia.js?v=20261207j"></script>
+  <script src="pages/proximas-agendas.js?v=20261207j"></script>
+  <script src="pages/agenda.js?v=20261207j"></script>
+  <script src="pages/agenda-combinada.js?v=20261207j"></script>
+  <script src="pages/agenda-condutor.js?v=20261207j"></script>
+  <script src="pages/registro-km.js?v=20261207j"></script>
+  <script src="pages/gestor.js?v=20261207j"></script>
+  <script src="pages/gerenciamento-solicitacoes.js?v=20261207j"></script>
+  <script src="pages/gerenciar-motoboy-documentos.js?v=20261207j"></script>
+  <script src="pages/gerenciar-condutores.js?v=20261207j"></script>
+  <script src="pages/gerenciar-km.js?v=20261207j"></script>
+  <script src="pages/gerenciar-usuarios.js?v=20261207j"></script>
+  <script src="pages/gerenciar-unidades.js?v=20261207j"></script>
+  <script src="pages/gerenciar-cooperativas.js?v=20261207j"></script>
+  <script src="pages/gerenciar-locais.js?v=20261207j"></script>
+  <script src="pages/gerenciar-veiculos.js?v=20261207j"></script>
+  <script src="pages/gerenciar-frota.js?v=20261207j"></script>
+  <script src="pages/painel-frota.js?v=20261207j"></script>
+  <script src="pages/gerenciar-secretarias.js?v=20261207j"></script>
+  <script src="pages/gerenciar-perfis-acesso.js?v=20261207j"></script>
+  <script src="pages/relatorios.js?v=20261207j"></script>
+  <script src="pages/avisos.js?v=20261207j"></script>
+  <script src="pages/atualizacao-apk.js?v=20261207j"></script>
+  <script src="pages/treinamento.js?v=20261207j"></script>
+  <script src="pages/ajuda.js?v=20261207j"></script>
+  <script src="pages/alterar-senha.js?v=20261207j"></script>
+  <script src="pages/menu-topo.js?v=20261207j"></script>
+  <script src="ui-layout.js?v=20261207j"></script>
+  <script src="app.js?v=20261207j"></script>
 
   <!-- Proteção contra erro fatal de JavaScript:
        se um arquivo externo falhar, o usuário ainda consegue visualizar o login. -->
