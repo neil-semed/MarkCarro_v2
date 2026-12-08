@@ -7,11 +7,13 @@
 // Quem pode editar o quê (as regras de verdade ficam no banco, sql/09):
 //  - superadmin edita qualquer registro;
 //  - o DVTI edita os veículos da frota que ele gere e os condutores da própria secretaria;
+//  - Etapa 16: quem o superadmin marcar em "Permissões de gestão" cadastra, edita e move condutores entre secretarias
+//    (sem poder sobre viagens de outras secretarias);
 //  - condutores de OUTRAS secretarias só se o superadmin liberou esta permissão no cadastro
 //    da secretaria gestora. Sem a permissão, a lista traz só nome, secretaria, veículo e situação.
 // Nada de solicitações, viagens, solicitantes ou relatórios das secretarias.
 
-let pfEstado = { frota: [], condutores: [], secs: [], desig: [], coops: [], kmPorSec: null, kmTotal: null, kmAviso: '', condErro: '', hoje: '', sel: 'todas', aba: 'veiculos', busca: '', inativos: false };
+let pfEstado = { gestao: false, frota: [], condutores: [], secs: [], desig: [], coops: [], kmPorSec: null, kmTotal: null, kmAviso: '', condErro: '', hoje: '', sel: 'todas', aba: 'veiculos', busca: '', inativos: false };
 
 function _pfNum(n) { return Number(n || 0).toLocaleString('pt-BR'); }
 function _pfEsc(t) { return _frEsc(t); }
@@ -24,6 +26,7 @@ async function carregarPainelFrota() {
     const hoje = diaBrasilia(0);
     const mesIni = hoje.slice(0, 8) + '01';
     const [frota, secs, desig, coops] = await Promise.all([listarFrotaGestao(), listarSecretariasDestino(), listarDesignacoes(), listarTodasCooperativas().catch(() => [])]);
+    const gestao = await minhaGestaoCondutores();
     let condutores = [], condErro = '';
     try { condutores = await listarCondutoresFrota(); }
     catch (e) { console.error('Painel da frota - condutores:', e); condErro = 'Não foi possível ler os condutores agora. Confira se o SQL 09 foi rodado no Supabase.'; }
@@ -35,7 +38,7 @@ async function carregarPainelFrota() {
       kmPorSec = ag.porSec; kmTotal = ag.total;
     } catch (e) { console.error('Painel da frota - KM:', e); kmAviso = 'Não foi possível calcular o KM do mês agora.'; }
     const manterSel = pfEstado.sel, manterAba = pfEstado.aba;
-    pfEstado = { frota: frota || [], condutores: condutores || [], secs: secs || [], desig: desig || [], coops: coops || [], kmPorSec, kmTotal, kmAviso, condErro, hoje, mesIni, sel: manterSel, aba: manterAba, busca: pfEstado.busca, inativos: pfEstado.inativos };
+    pfEstado = { gestao, frota: frota || [], condutores: condutores || [], secs: secs || [], desig: desig || [], coops: coops || [], kmPorSec, kmTotal, kmAviso, condErro, hoje, mesIni, sel: manterSel, aba: manterAba, busca: pfEstado.busca, inativos: pfEstado.inativos };
     if (pfEstado.sel !== 'todas' && pfEstado.sel !== 'x' && !pfEstado.secs.some(s => String(s.id) === String(pfEstado.sel))) pfEstado.sel = 'todas';
     document.getElementById('pf-sub').textContent = `Frota central, dados de ${formatarDataBR(mesIni)} a ${formatarDataBR(hoje)}`;
     pfDesenhar();
@@ -127,7 +130,8 @@ function pfDesenharDetalhe() {
       <div><h3>${_pfEsc(_pfRotuloSec(pfEstado.sel))}</h3><p>KM no mês: <b>${kmTxt}</b> · designações hoje: <b>${nDes}</b></p></div>
       <div class="pf-cab-bts">
         ${aba === 'veiculos' && podeNovoVeic ? '<button type="button" class="btn-primary text-sm" onclick="pfAbrirVeiculo(null)">+ Novo veículo</button>' : ''}
-        ${aba === 'condutores' ? '<button type="button" class="btn-primary text-sm" onclick="abrirGerenciarCondutores()">+ Novo condutor</button>' : ''}
+        ${aba === 'condutores' && usuarioAtual?.superadmin ? '<button type="button" class="btn-outline text-sm" onclick="pfAbrirPermissoes()">Permissões de gestão</button>' : ''}
+        ${aba === 'condutores' ? `<button type="button" class="btn-primary text-sm" onclick="${pfEstado.gestao ? 'pfNovoCondutor()' : 'abrirGerenciarCondutores()'}">+ Novo condutor</button>` : ''}
       </div>
     </div>
     <div class="pf-abas" role="tablist">${tab('veiculos', 'Veículos', nVeic)}${tab('condutores', 'Condutores', nCond)}${tab('designacoes', 'Designações de hoje', nDes)}</div>
@@ -168,7 +172,7 @@ function _pfHtmlCondutores() {
   const todos = _pfDoSel(pfEstado.condutores);
   const lista = todos.filter(x => (pfEstado.inativos || x.ativo) && _pfBate(x.nome));
   const somenteConsulta = pfEstado.condutores.some(x => !x.editavel);
-  const aviso = somenteConsulta ? `<p class="pf-aviso">Condutores marcados <b>Só consulta</b> são de outras secretarias. Para editá-los, peça ao superadmin liberar esta permissão para a sua secretaria.</p>` : '';
+  const aviso = somenteConsulta ? `<p class="pf-aviso">Condutores marcados <b>Só consulta</b> são de outras secretarias. Para editá-los, peça ao superadmin liberar a permissão de gestão de condutores.</p>` : '';
   if (!lista.length) return aviso + `<p class="pf-vazio">${todos.length ? 'Nenhum condutor encontrado nesta seleção.' : 'Nenhum condutor nesta secretaria.'}</p>`;
   const todas = String(pfEstado.sel) === 'todas';
   return aviso + `<div class="vc-grade">${lista.map(x => {
@@ -278,6 +282,7 @@ function pfAbrirCondutor(id) {
   const veiculos = pfEstado.frota.filter(v => String(v.secretaria_id) === String(x.secretaria_id) && (v.ativo || v.id === x.veiculo_id));
   const overlay = Components.Modal.show(`
     <p class="text-xs text-slate-500 mb-3">${_pfEsc(x.secretaria_sigla || '')}${x.email ? ' · ' + _pfEsc(x.email) : ''} <span class="text-slate-400">(o e-mail de acesso não muda por aqui)</span></p>
+    ${pfEstado.gestao ? `<div class="mb-3"><label class="block text-sm font-medium text-slate-700 mb-1" for="pfc-sec">Secretaria</label><select id="pfc-sec" class="input-field">${pfEstado.secs.map(s => `<option value="${s.id}"${String(s.id) === String(x.secretaria_id) ? ' selected' : ''}>${_pfEsc(s.sigla || s.nome)} - ${_pfEsc(s.nome)}</option>`).join('')}</select><p id="pfc-sec-aviso" class="text-xs text-amber-700 mt-1 hidden">Ao mover, o condutor deixa de ter veículo. O sistema recusa a troca se houver viagem futura ou designação vigente.</p></div>` : ''}
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <div class="sm:col-span-2"><label class="block text-sm font-medium text-slate-700 mb-1" for="pfc-nome">Nome</label><input id="pfc-nome" class="input-field" value="${_pfEsc(x.nome)}"></div>
       <div><label class="block text-sm font-medium text-slate-700 mb-1" for="pfc-tel">Telefone</label><input id="pfc-tel" class="input-field" inputmode="tel" value="${_pfEsc(x.telefone || '')}"></div>
@@ -292,6 +297,12 @@ function pfAbrirCondutor(id) {
     footer: '<button type="button" id="pfc-cancelar" class="btn-outline text-sm py-2 px-4">Cancelar</button><button type="button" id="pfc-salvar" class="btn-primary text-sm py-2 px-4">Salvar</button>'
   });
   overlay.querySelector('#pfc-cancelar').onclick = () => overlay.remove();
+  const selSec = overlay.querySelector('#pfc-sec');
+  if (selSec) selSec.onchange = () => {
+    const muda = String(selSec.value) !== String(x.secretaria_id);
+    overlay.querySelector('#pfc-sec-aviso').classList.toggle('hidden', !muda);
+    const v = overlay.querySelector('#pfc-vei'); if (muda) v.value = ''; v.disabled = muda;
+  };
   overlay.querySelector('#pfc-salvar').onclick = async () => {
     const q = (s) => overlay.querySelector(s);
     const dados = {
@@ -302,15 +313,83 @@ function pfAbrirCondutor(id) {
     if (!dados.nome) return Components.Toast.error('Informe o nome do condutor');
     const btn = q('#pfc-salvar'); btn.disabled = true;
     try {
+      const novaSec = selSec ? parseInt(selSec.value, 10) : null;
+      const muda = novaSec != null && String(novaSec) !== String(x.secretaria_id);
+      if (muda) dados.veiculo_id = null;
       await salvarCondutorFrota(x.id, dados);
+      if (muda) await moverCondutor(x.id, novaSec);
       overlay.remove();
-      Components.Toast.success('Condutor atualizado!');
+      Components.Toast.success(muda ? 'Condutor atualizado e movido de secretaria!' : 'Condutor atualizado!');
       carregarPainelFrota();
     } catch (e) { btn.disabled = false; Components.Toast.error(e.message || 'Erro ao salvar o condutor', 7000); }
   };
 }
 
+// ---------- Etapa 16: cadastrar condutor em qualquer secretaria (só quem tem a permissão especial) ----------
+function pfNovoCondutor() {
+  if (!pfEstado.gestao) return abrirGerenciarCondutores();
+  const pre = (pfEstado.sel !== 'todas' && pfEstado.sel !== 'x') ? String(pfEstado.sel) : String(usuarioAtual?.secretaria?.id || '');
+  const overlay = Components.Modal.show(`
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div class="sm:col-span-2"><label class="block text-sm font-medium text-slate-700 mb-1" for="pfn-sec">Secretaria do condutor</label><select id="pfn-sec" class="input-field">${pfEstado.secs.map(s => `<option value="${s.id}"${String(s.id) === pre ? ' selected' : ''}>${_pfEsc(s.sigla || s.nome)} - ${_pfEsc(s.nome)}</option>`).join('')}</select></div>
+      <div class="sm:col-span-2"><label class="block text-sm font-medium text-slate-700 mb-1" for="pfn-nome">Nome</label><input id="pfn-nome" class="input-field"></div>
+      <div><label class="block text-sm font-medium text-slate-700 mb-1" for="pfn-email">E-mail de acesso</label><input id="pfn-email" type="email" class="input-field" autocomplete="off"></div>
+      <div><label class="block text-sm font-medium text-slate-700 mb-1" for="pfn-senha">Senha inicial</label><input id="pfn-senha" type="password" class="input-field" autocomplete="new-password"></div>
+      <div><label class="block text-sm font-medium text-slate-700 mb-1" for="pfn-tel">Telefone</label><input id="pfn-tel" class="input-field" inputmode="tel"></div>
+      <div><label class="block text-sm font-medium text-slate-700 mb-1" for="pfn-cat">Categoria</label><select id="pfn-cat" class="input-field"><option>Motorista</option><option>Motoboy</option></select></div>
+      <div><label class="block text-sm font-medium text-slate-700 mb-1" for="pfn-cnh">CNH</label><input id="pfn-cnh" class="input-field"></div>
+      <div><label class="block text-sm font-medium text-slate-700 mb-1" for="pfn-val">Validade da CNH</label><input id="pfn-val" type="date" class="input-field"></div>
+    </div>
+    <p class="text-xs text-slate-500 mt-3">O veículo é ligado depois, na edição do condutor. Quem cadastra aqui não atribui viagens fora da própria secretaria.</p>`, {
+    title: 'Novo condutor', maxWidth: '36rem',
+    footer: '<button type="button" id="pfn-cancelar" class="btn-outline text-sm py-2 px-4">Cancelar</button><button type="button" id="pfn-salvar" class="btn-primary text-sm py-2 px-4">Cadastrar</button>'
+  });
+  overlay.querySelector('#pfn-cancelar').onclick = () => overlay.remove();
+  overlay.querySelector('#pfn-salvar').onclick = async () => {
+    const q = (s) => overlay.querySelector(s);
+    const d = { nome: q('#pfn-nome').value.trim(), email: q('#pfn-email').value.trim().toLowerCase(), senha: q('#pfn-senha').value, telefone: q('#pfn-tel').value.trim(), categoria: q('#pfn-cat').value, cnh: q('#pfn-cnh').value.trim(), validade_cnh: q('#pfn-val').value || null, secretaria_id: parseInt(q('#pfn-sec').value, 10) };
+    if (!d.nome) return Components.Toast.error('Informe o nome do condutor');
+    if (!d.email || !d.email.includes('@')) return Components.Toast.error('Informe um e-mail válido');
+    if (!d.senha || d.senha.length < 6) return Components.Toast.error('A senha inicial precisa de ao menos 6 caracteres');
+    if (!d.secretaria_id) return Components.Toast.error('Escolha a secretaria');
+    const btn = q('#pfn-salvar'); btn.disabled = true;
+    try {
+      const { user } = await criarUsuarioComoAdmin(d.email, d.senha, { tipo: 'condutor', nome: d.nome, secretaria_id: d.secretaria_id });
+      await adminUpsertPerfil(user.id, { tipo: 'condutor', email: d.email, nome: d.nome, telefone: d.telefone || null, categoria: d.categoria, cnh: d.cnh || null, validade_cnh: d.validade_cnh, secretaria_id: d.secretaria_id });
+      try { await adminConfirmarEmail(user.id); } catch (e) { console.error('Confirmar e-mail (não bloqueia):', e); }
+      overlay.remove();
+      Components.Toast.success('Condutor cadastrado!');
+      carregarPainelFrota();
+    } catch (e) { btn.disabled = false; Components.Toast.error(e.message || 'Erro ao cadastrar o condutor', 7000); }
+  };
+}
+
+// ---------- Etapa 16: o superadmin concede a permissão, usuário por usuário ----------
+async function pfAbrirPermissoes() {
+  if (!usuarioAtual?.superadmin) return Components.Toast.error('Apenas o superadmin altera permissões.');
+  let lista = [];
+  try { lista = await listarGestaoCondutores(); } catch (e) { return Components.Toast.error(e.message || 'Não foi possível ler a lista agora. Confira se o SQL 10 foi rodado.', 7000); }
+  const linhas = lista.map(u => `<label class="flex items-start gap-3 py-2 border-b border-slate-100 text-sm"><input type="checkbox" class="mt-1" data-uid="${_pfEsc(u.id)}"${u.tem ? ' checked' : ''}><span><b>${_pfEsc(u.nome || u.email)}</b> <span class="text-slate-500">${_pfEsc(u.secretaria_sigla || '')} · ${_pfEsc(u.email || '')}</span></span></label>`).join('');
+  const overlay = Components.Modal.show(`
+    <p class="text-sm text-slate-600 mb-3">Quem for marcado pode <b>cadastrar, editar e mover condutores entre secretarias</b>. Não ganha poder sobre viagens: continua atribuindo apenas as da própria secretaria.</p>
+    ${linhas || '<p class="pf-vazio">Nenhum Admin de secretaria gestora de frota encontrado.</p>'}`, {
+    title: 'Permissões de gestão de condutores', maxWidth: '34rem',
+    footer: '<button type="button" id="pfp-fechar" class="btn-primary text-sm py-2 px-4">Fechar</button>'
+  });
+  overlay.querySelector('#pfp-fechar').onclick = () => { overlay.remove(); carregarPainelFrota(); };
+  overlay.querySelectorAll('input[data-uid]').forEach(cb => {
+    cb.onchange = async () => {
+      cb.disabled = true;
+      try { await definirGestaoCondutores(cb.dataset.uid, cb.checked); Components.Toast.success(cb.checked ? 'Permissão concedida.' : 'Permissão retirada.'); }
+      catch (e) { cb.checked = !cb.checked; Components.Toast.error(e.message || 'Não foi possível alterar', 7000); }
+      cb.disabled = false;
+    };
+  });
+}
+
 window.carregarPainelFrota = carregarPainelFrota;
+window.pfNovoCondutor = pfNovoCondutor;
+window.pfAbrirPermissoes = pfAbrirPermissoes;
 window.pfEscolherSec = pfEscolherSec;
 window.pfMostrarAba = pfMostrarAba;
 window.pfBuscar = pfBuscar;
