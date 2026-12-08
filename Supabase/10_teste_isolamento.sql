@@ -1,0 +1,214 @@
+-- ============================================================================
+-- MARKCARRO - 10 TESTE (rode DEPOIS do 10_gestao_condutores.sql)
+-- Tudo e desfeito ao final. Resultado: "ETAPA 16 OK (nn verificacoes)" ou "FALHA: ...".
+-- ============================================================================
+CREATE TEMP TABLE _resultado_teste (resultado text);
+DO $$
+DECLARE n integer := 0; msg text; sB integer; sC integer; sD integer; vB integer; j jsonb; c integer; sid uuid; linhas integer; novo uuid := '00000000-0000-0000-0000-00000f100099';
+  sup    uuid := '00000000-0000-0000-0000-00000f100001';
+  adminD uuid := '00000000-0000-0000-0000-00000f100002';
+  adminD2 uuid := '00000000-0000-0000-0000-00000f100003';
+  adminB uuid := '00000000-0000-0000-0000-00000f100004';
+  condB  uuid := '00000000-0000-0000-0000-00000f100005';
+  condC  uuid := '00000000-0000-0000-0000-00000f100006';
+  condV  uuid := '00000000-0000-0000-0000-00000f100007';
+  condT  uuid := '00000000-0000-0000-0000-00000f100008';
+  condS  uuid := '00000000-0000-0000-0000-00000f100009';
+  em_sup text := 'sup@teste10.invalid'; em_d text := 'admind@teste10.invalid'; em_d2 text := 'admind2@teste10.invalid'; em_b text := 'adminb@teste10.invalid';
+BEGIN
+ BEGIN
+  INSERT INTO public.secretarias(nome, sigla) VALUES ('TESTE B10','TB10') RETURNING id INTO sB;
+  INSERT INTO public.secretarias(nome, sigla) VALUES ('TESTE C10','TC10') RETURNING id INTO sC;
+  INSERT INTO public.secretarias(nome, sigla, gestora_frota) VALUES ('TESTE DVTI10','TD10', true) RETURNING id INTO sD;
+  ALTER TABLE public.profiles DISABLE TRIGGER trg_proteger_colunas_privilegiadas_profiles;
+  INSERT INTO auth.users(id,email) VALUES (sup,em_sup),(adminD,em_d),(adminD2,em_d2),(adminB,em_b),(condB,'condb@teste10.invalid'),(condC,'condc@teste10.invalid'),(condV,'condv@teste10.invalid'),(condT,'condt@teste10.invalid'),(condS,'conds@teste10.invalid'),(novo,'novo@teste10.invalid');
+  INSERT INTO public.profiles(id,tipo,nome,email,secretaria_id,superadmin) VALUES
+    (sup,'admin','Super 10',em_sup,sD,true),(adminD,'admin','Admin D10',em_d,sD,false),(adminD2,'admin','Admin D10b',em_d2,sD,false),(adminB,'admin','Admin B10',em_b,sB,false),
+    (condB,'condutor','Bia Condutora','condb@teste10.invalid',sB,false),(condC,'condutor','Caio Condutor','condc@teste10.invalid',sC,false),
+    (condV,'condutor','Vera Com Veiculo','condv@teste10.invalid',sB,false),(condT,'condutor','Tito Com Viagem','condt@teste10.invalid',sB,false),
+    (condS,'condutor','Sara Designada','conds@teste10.invalid',sB,false)
+    ON CONFLICT (id) DO UPDATE SET tipo=EXCLUDED.tipo, secretaria_id=EXCLUDED.secretaria_id, nome=EXCLUDED.nome, superadmin=EXCLUDED.superadmin;
+  UPDATE public.profiles SET situacao_conta='aprovado', ativo=true WHERE email LIKE '%@teste10.invalid';
+  ALTER TABLE public.profiles ENABLE TRIGGER trg_proteger_colunas_privilegiadas_profiles;
+  INSERT INTO public.veiculos(placa, modelo, tipo, secretaria_id, gestora_id) VALUES ('TST10B1','Van B','Van',sB,sD) RETURNING id INTO vB;
+  UPDATE public.profiles SET veiculo_id = vB WHERE id = condV;
+  INSERT INTO public.solicitacoes(email_solicitante,data_viagem,hora_saida,secretaria_id,condutor_ida,status) VALUES ('sol@teste10.invalid', current_date + 3,'09:00',sB,'condt@teste10.invalid','Confirmada') RETURNING id INTO sid;
+  DELETE FROM public.profiles WHERE id = novo;
+  INSERT INTO public.designacoes_condutor(condutor_id, secretaria_origem_id, secretaria_destino_id, data_inicio, data_fim) VALUES (condS, sB, sC, current_date, current_date + 5);
+  -- ===== sem a permissao especial: tudo como antes =====
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',adminD::text,'email',em_d,'role','authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  BEGIN PERFORM public.mover_condutor(condB, sD); RESET ROLE; RAISE EXCEPTION 'FALHA: DVTI sem permissao moveu condutor';
+  EXCEPTION WHEN OTHERS THEN RESET ROLE; IF SQLERRM LIKE 'FALHA%' THEN RAISE; END IF; END; n:=n+1;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',adminD::text,'email',em_d,'role','authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  SELECT (CASE WHEN public.minha_gestao_condutores() THEN 1 ELSE 0 END) INTO c;
+  RESET ROLE;
+  IF c <> 0 THEN RAISE EXCEPTION 'FALHA: DVTI sem permissao aparece com permissao'; END IF; n:=n+1;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',adminD::text,'email',em_d,'role','authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  BEGIN PERFORM public.salvar_condutor_frota(condB, jsonb_build_object('nome','Invadido')); RESET ROLE; RAISE EXCEPTION 'FALHA: DVTI sem permissao editou condutor de outra secretaria';
+  EXCEPTION WHEN OTHERS THEN RESET ROLE; IF SQLERRM LIKE 'FALHA%' THEN RAISE; END IF; END; n:=n+1;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',adminD::text,'email',em_d,'role','authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  BEGIN PERFORM public.definir_gestao_condutores(adminD, true); RESET ROLE; RAISE EXCEPTION 'FALHA: DVTI ligou a propria permissao';
+  EXCEPTION WHEN OTHERS THEN RESET ROLE; IF SQLERRM LIKE 'FALHA%' THEN RAISE; END IF; END; n:=n+1;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',adminB::text,'email',em_b,'role','authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  BEGIN PERFORM public.mover_condutor(condB, sC); RESET ROLE; RAISE EXCEPTION 'FALHA: Admin comum moveu condutor';
+  EXCEPTION WHEN OTHERS THEN RESET ROLE; IF SQLERRM LIKE 'FALHA%' THEN RAISE; END IF; END; n:=n+1;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',adminB::text,'email',em_b,'role','authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  BEGIN PERFORM public.listar_gestao_condutores(); RESET ROLE; RAISE EXCEPTION 'FALHA: Admin comum viu a lista de permissoes';
+  EXCEPTION WHEN OTHERS THEN RESET ROLE; IF SQLERRM LIKE 'FALHA%' THEN RAISE; END IF; END; n:=n+1;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',adminD2::text,'email',em_d2,'role','authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  PERFORM public.admin_upsert_perfil(novo, jsonb_build_object('tipo','condutor','nome','Novo Sem Perm','email','novo@teste10.invalid','secretaria_id',sB));
+  RESET ROLE;
+  IF (SELECT secretaria_id FROM public.profiles WHERE id=novo) <> sD THEN RAISE EXCEPTION 'FALHA: sem permissao o cadastro foi para outra secretaria'; END IF; n:=n+1;
+  DELETE FROM public.profiles WHERE id=novo;
+  -- ===== superadmin concede =====
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',sup::text,'email',em_sup,'role','authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  BEGIN PERFORM public.definir_gestao_condutores(adminB, true); RESET ROLE; RAISE EXCEPTION 'FALHA: concedeu a admin de secretaria que nao e gestora';
+  EXCEPTION WHEN OTHERS THEN RESET ROLE; IF SQLERRM LIKE 'FALHA%' THEN RAISE; END IF; END; n:=n+1;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',sup::text,'email',em_sup,'role','authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  BEGIN PERFORM public.definir_gestao_condutores(condB, true); RESET ROLE; RAISE EXCEPTION 'FALHA: concedeu a quem nao e admin';
+  EXCEPTION WHEN OTHERS THEN RESET ROLE; IF SQLERRM LIKE 'FALHA%' THEN RAISE; END IF; END; n:=n+1;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',sup::text,'email',em_sup,'role','authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  PERFORM public.definir_gestao_condutores(adminD, true);
+  SELECT count(*) INTO c FROM public.listar_gestao_condutores() x WHERE (x->>'id')::uuid IN (adminD, adminD2, adminB);
+  SELECT x INTO j FROM public.listar_gestao_condutores() x WHERE (x->>'id')::uuid = adminD;
+  RESET ROLE;
+  IF c <> 2 THEN RAISE EXCEPTION 'FALHA: lista de permissoes deveria ter so admins de secretarias gestoras (%)', c; END IF; n:=n+1;
+  IF NOT (j->>'tem')::boolean THEN RAISE EXCEPTION 'FALHA: concessao nao aparece na lista'; END IF; n:=n+1;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',adminD::text,'email',em_d,'role','authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  SELECT (CASE WHEN public.minha_gestao_condutores() THEN 1 ELSE 0 END) INTO c;
+  RESET ROLE;
+  IF c <> 1 THEN RAISE EXCEPTION 'FALHA: permissao concedida nao vale'; END IF; n:=n+1;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',adminD2::text,'email',em_d2,'role','authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  SELECT (CASE WHEN public.minha_gestao_condutores() THEN 1 ELSE 0 END) INTO c;
+  RESET ROLE;
+  IF c <> 0 THEN RAISE EXCEPTION 'FALHA: permissao vazou para outro admin da DVTI'; END IF; n:=n+1;
+  -- ===== com a permissao: edita e move =====
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',adminD::text,'email',em_d,'role','authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  SELECT x INTO j FROM public.listar_condutores_frota() x WHERE x->>'nome' = 'Bia Condutora';
+  RESET ROLE;
+  IF NOT (j->>'editavel')::boolean THEN RAISE EXCEPTION 'FALHA: com permissao o condutor deveria ser editavel'; END IF; n:=n+1;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',adminD::text,'email',em_d,'role','authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  PERFORM public.salvar_condutor_frota(condB, jsonb_build_object('nome','Bia Editada','telefone','(11) 97777-6666'));
+  RESET ROLE;
+  IF (SELECT nome FROM public.profiles WHERE id=condB) <> 'Bia Editada' THEN RAISE EXCEPTION 'FALHA: edicao com permissao nao gravou'; END IF; n:=n+1;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',adminD::text,'email',em_d,'role','authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  PERFORM public.mover_condutor(condB, sC);
+  RESET ROLE;
+  IF (SELECT secretaria_id FROM public.profiles WHERE id=condB) <> sC THEN RAISE EXCEPTION 'FALHA: condutor nao mudou de secretaria'; END IF; n:=n+1;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',adminD::text,'email',em_d,'role','authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  BEGIN PERFORM public.mover_condutor(condV, sC); RESET ROLE; RAISE EXCEPTION 'FALHA: moveu condutor com veiculo vinculado';
+  EXCEPTION WHEN OTHERS THEN RESET ROLE; IF SQLERRM LIKE 'FALHA%' THEN RAISE; END IF; END; n:=n+1;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',adminD::text,'email',em_d,'role','authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  BEGIN PERFORM public.mover_condutor(condT, sC); RESET ROLE; RAISE EXCEPTION 'FALHA: moveu condutor com viagem futura';
+  EXCEPTION WHEN OTHERS THEN RESET ROLE; IF SQLERRM LIKE 'FALHA%' THEN RAISE; END IF; END; n:=n+1;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',adminD::text,'email',em_d,'role','authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  BEGIN PERFORM public.mover_condutor(condS, sC); RESET ROLE; RAISE EXCEPTION 'FALHA: moveu condutor com designacao vigente';
+  EXCEPTION WHEN OTHERS THEN RESET ROLE; IF SQLERRM LIKE 'FALHA%' THEN RAISE; END IF; END; n:=n+1;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',adminD::text,'email',em_d,'role','authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  BEGIN PERFORM public.mover_condutor(condC, 999999); RESET ROLE; RAISE EXCEPTION 'FALHA: moveu para secretaria inexistente';
+  EXCEPTION WHEN OTHERS THEN RESET ROLE; IF SQLERRM LIKE 'FALHA%' THEN RAISE; END IF; END; n:=n+1;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',adminD::text,'email',em_d,'role','authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  BEGIN PERFORM public.mover_condutor(adminB, sC); RESET ROLE; RAISE EXCEPTION 'FALHA: moveu quem nao e condutor';
+  EXCEPTION WHEN OTHERS THEN RESET ROLE; IF SQLERRM LIKE 'FALHA%' THEN RAISE; END IF; END; n:=n+1;
+  IF (SELECT secretaria_id FROM public.profiles WHERE id IN (condV)) <> sB OR (SELECT secretaria_id FROM public.profiles WHERE id=condT) <> sB OR (SELECT secretaria_id FROM public.profiles WHERE id=condS) <> sB THEN RAISE EXCEPTION 'FALHA: bloqueio nao impediu a troca'; END IF; n:=n+1;
+  -- ===== cadastro em outra secretaria =====
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',adminD::text,'email',em_d,'role','authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  PERFORM public.admin_upsert_perfil(novo, jsonb_build_object('tipo','condutor','nome','Novo Condutor','email','novo@teste10.invalid','secretaria_id',sB,'cnh','555'));
+  RESET ROLE;
+  IF (SELECT secretaria_id FROM public.profiles WHERE id=novo) <> sB OR (SELECT tipo FROM public.profiles WHERE id=novo) <> 'condutor' THEN RAISE EXCEPTION 'FALHA: cadastro na outra secretaria nao funcionou'; END IF; n:=n+1;
+  DELETE FROM public.profiles WHERE id=novo;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',adminD::text,'email',em_d,'role','authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  PERFORM public.admin_upsert_perfil(novo, jsonb_build_object('tipo','solicitante','nome','Nao Condutor','email','novo@teste10.invalid','secretaria_id',sB));
+  RESET ROLE;
+  IF (SELECT secretaria_id FROM public.profiles WHERE id=novo) <> sD THEN RAISE EXCEPTION 'FALHA: a permissao serviu para cadastrar outro tipo de usuario em outra secretaria'; END IF; n:=n+1;
+  DELETE FROM public.profiles WHERE id=novo;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',adminD::text,'email',em_d,'role','authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  BEGIN PERFORM public.admin_upsert_perfil(adminB, jsonb_build_object('tipo','condutor','nome','Rebaixado','email',em_b,'secretaria_id',sD)); RESET ROLE; RAISE EXCEPTION 'FALHA: transformou um admin em condutor';
+  EXCEPTION WHEN OTHERS THEN RESET ROLE; IF SQLERRM LIKE 'FALHA%' THEN RAISE; END IF; END; n:=n+1;
+  IF (SELECT tipo FROM public.profiles WHERE id=adminB) <> 'admin' THEN RAISE EXCEPTION 'FALHA: tipo do admin mudou'; END IF; n:=n+1;
+  INSERT INTO public.profiles(id,tipo,nome,email,secretaria_id) VALUES (novo,'condutor','Pre criado','novo@teste10.invalid',sC);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',adminD::text,'email',em_d,'role','authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  PERFORM public.admin_upsert_perfil(novo, jsonb_build_object('tipo','condutor','nome','Pre criado','email','novo@teste10.invalid','secretaria_id',sB));
+  RESET ROLE;
+  IF (SELECT secretaria_id FROM public.profiles WHERE id=novo) <> sB THEN RAISE EXCEPTION 'FALHA: perfil pre-criado nao foi para a secretaria escolhida'; END IF; n:=n+1;
+  DELETE FROM public.profiles WHERE id=novo;
+  -- ===== NAO atribui viagens de outras secretarias =====
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',adminD::text,'email',em_d,'role','authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  UPDATE public.solicitacoes SET condutor_ida = 'condc@teste10.invalid' WHERE id = sid;
+  GET DIAGNOSTICS linhas = ROW_COUNT;
+  RESET ROLE;
+  IF linhas <> 0 THEN RAISE EXCEPTION 'FALHA: quem gere condutores alterou viagem de outra secretaria'; END IF; n:=n+1;
+  IF (SELECT condutor_ida FROM public.solicitacoes WHERE id = sid) <> 'condt@teste10.invalid' THEN RAISE EXCEPTION 'FALHA: viagem mudou'; END IF; n:=n+1;
+  -- ===== tabela fechada e protecao da coluna =====
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',adminD::text,'email',em_d,'role','authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  BEGIN PERFORM 1 FROM public.gestores_condutores; RESET ROLE; RAISE EXCEPTION 'FALHA: leu a tabela de permissoes direto';
+  EXCEPTION WHEN OTHERS THEN RESET ROLE; IF SQLERRM LIKE 'FALHA%' THEN RAISE; END IF; END; n:=n+1;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',adminD::text,'email',em_d,'role','authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  BEGIN INSERT INTO public.gestores_condutores(user_id) VALUES (adminD2); RESET ROLE; RAISE EXCEPTION 'FALHA: gravou permissao direto na tabela';
+  EXCEPTION WHEN OTHERS THEN RESET ROLE; IF SQLERRM LIKE 'FALHA%' THEN RAISE; END IF; END; n:=n+1;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',condC::text,'email','condc@teste10.invalid','role','authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  UPDATE public.profiles SET secretaria_id = sD WHERE id = condC;
+  RESET ROLE;
+  IF (SELECT secretaria_id FROM public.profiles WHERE id=condC) <> sC THEN RAISE EXCEPTION 'FALHA: condutor trocou a propria secretaria'; END IF; n:=n+1;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',adminD::text,'email',em_d,'role','authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  UPDATE public.profiles SET secretaria_id = sD WHERE id = condC;
+  RESET ROLE;
+  IF (SELECT secretaria_id FROM public.profiles WHERE id=condC) <> sC THEN RAISE EXCEPTION 'FALHA: UPDATE direto moveu condutor sem passar pelas travas'; END IF; n:=n+1;
+  -- ===== superadmin retira: volta ao padrao =====
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',sup::text,'email',em_sup,'role','authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  PERFORM public.definir_gestao_condutores(adminD, false);
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',adminD::text,'email',em_d,'role','authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  BEGIN PERFORM public.mover_condutor(condC, sD); RESET ROLE; RAISE EXCEPTION 'FALHA: permissao retirada mas ainda moveu';
+  EXCEPTION WHEN OTHERS THEN RESET ROLE; IF SQLERRM LIKE 'FALHA%' THEN RAISE; END IF; END; n:=n+1;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',adminD::text,'email',em_d,'role','authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  BEGIN PERFORM public.salvar_condutor_frota(condC, jsonb_build_object('nome','De novo')); RESET ROLE; RAISE EXCEPTION 'FALHA: permissao retirada mas ainda editou';
+  EXCEPTION WHEN OTHERS THEN RESET ROLE; IF SQLERRM LIKE 'FALHA%' THEN RAISE; END IF; END; n:=n+1;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',sup::text,'email',em_sup,'role','authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  PERFORM public.mover_condutor(condC, sB);
+  RESET ROLE;
+  IF (SELECT secretaria_id FROM public.profiles WHERE id=condC) <> sB THEN RAISE EXCEPTION 'FALHA: superadmin nao moveu'; END IF; n:=n+1;
+  PERFORM set_config('request.jwt.claims', '{}', true);
+  BEGIN SET LOCAL ROLE anon; PERFORM public.mover_condutor(condC, sD); RESET ROLE; RAISE EXCEPTION 'FALHA: anonimo moveu condutor';
+  EXCEPTION WHEN OTHERS THEN RESET ROLE; IF SQLERRM LIKE 'FALHA%' THEN RAISE; END IF; END; n:=n+1;
+  RAISE EXCEPTION 'OK_ROLLBACK %', n;
+ EXCEPTION WHEN OTHERS THEN
+  msg := SQLERRM;
+  IF msg LIKE 'OK_ROLLBACK %' THEN INSERT INTO _resultado_teste VALUES ('ETAPA 16 OK (' || substr(msg, 13) || ' verificacoes). Nada foi gravado.');
+  ELSE INSERT INTO _resultado_teste VALUES (CASE WHEN msg LIKE 'FALHA%' THEN msg ELSE 'FALHA: ' || msg END); END IF;
+ END;
+END $$;
+SELECT resultado FROM _resultado_teste;
