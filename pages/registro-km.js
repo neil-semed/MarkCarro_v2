@@ -11,9 +11,11 @@ async function carregarRegistroKm() {
   // .toLowerCase(), porque o valor gravado no perfil nem sempre é
   // "condutor" tudo minúsculo. Sem essa correção, a função saía (return)
   // ANTES até de chamar carregarHistoricoKm() - por isso nada carregava.
-  if (!usuarioAtual || usuarioAtual.tipo?.toLowerCase() !== 'condutor') return;
+  const _ehCondutor = usuarioAtual?.tipo?.toLowerCase() === 'condutor';
+  if (!usuarioAtual || (!_ehCondutor && !window._foSolicitanteComCarro)) return;
   
   const conteudo = document.getElementById('km-conteudo');
+  if (typeof foCarregarAtalhoCondutor === 'function') foCarregarAtalhoCondutor();
   conteudo.innerHTML = '<div class="p-4 text-center">Carregando status...</div>';
   
   try {
@@ -60,7 +62,9 @@ async function carregarRegistroKm() {
     
     carregarHistoricoKm();
   } catch (e) {
-    Components.Toast.error('Erro ao carregar registro de KM');
+    // Secretário sem motorista: se o registro diário de KM ainda não está liberado para o perfil dele, o abastecimento (acima) continua valendo.
+    if (!_ehCondutor) conteudo.innerHTML = '<div class="alert-box alert-info"><p>O registro diário de KM ainda não está liberado para o seu perfil. O abastecimento do carro oficial continua disponível.</p></div>';
+    else Components.Toast.error('Erro ao carregar registro de KM');
   }
 }
 

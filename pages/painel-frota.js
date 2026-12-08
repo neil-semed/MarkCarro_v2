@@ -13,7 +13,7 @@
 //    da secretaria gestora. Sem a permissão, a lista traz só nome, secretaria, veículo e situação.
 // Nada de solicitações, viagens, solicitantes ou relatórios das secretarias.
 
-let pfEstado = { gestao: false, frota: [], condutores: [], secs: [], desig: [], coops: [], kmPorSec: null, kmTotal: null, kmAviso: '', condErro: '', hoje: '', sel: 'todas', aba: 'veiculos', busca: '', inativos: false };
+let pfEstado = { gestao: false, fo: false, oficial: [], usuariosOficial: [], frota: [], condutores: [], secs: [], desig: [], coops: [], kmPorSec: null, kmTotal: null, kmAviso: '', condErro: '', hoje: '', sel: 'todas', aba: 'veiculos', busca: '', inativos: false };
 
 function _pfNum(n) { return Number(n || 0).toLocaleString('pt-BR'); }
 function _pfEsc(t) { return _frEsc(t); }
@@ -27,6 +27,10 @@ async function carregarPainelFrota() {
     const mesIni = hoje.slice(0, 8) + '01';
     const [frota, secs, desig, coops] = await Promise.all([listarFrotaGestao(), listarSecretariasDestino(), listarDesignacoes(), listarTodasCooperativas().catch(() => [])]);
     const gestao = await minhaGestaoCondutores();
+    const fo = await minhaFrotaOficial();
+    let oficial = [];
+    let usuariosOficial = [];
+    if (fo) { try { oficial = await listarFrotaOficial(); usuariosOficial = await listarUsuariosCarroOficial(); } catch (e) { console.error('Painel da frota - frota oficial:', e); } }
     let condutores = [], condErro = '';
     try { condutores = await listarCondutoresFrota(); }
     catch (e) { console.error('Painel da frota - condutores:', e); condErro = 'Não foi possível ler os condutores agora. Confira se o SQL 09 foi rodado no Supabase.'; }
@@ -38,7 +42,7 @@ async function carregarPainelFrota() {
       kmPorSec = ag.porSec; kmTotal = ag.total;
     } catch (e) { console.error('Painel da frota - KM:', e); kmAviso = 'Não foi possível calcular o KM do mês agora.'; }
     const manterSel = pfEstado.sel, manterAba = pfEstado.aba;
-    pfEstado = { gestao, frota: frota || [], condutores: condutores || [], secs: secs || [], desig: desig || [], coops: coops || [], kmPorSec, kmTotal, kmAviso, condErro, hoje, mesIni, sel: manterSel, aba: manterAba, busca: pfEstado.busca, inativos: pfEstado.inativos };
+    pfEstado = { gestao, fo, oficial, usuariosOficial, frota: frota || [], condutores: condutores || [], secs: secs || [], desig: desig || [], coops: coops || [], kmPorSec, kmTotal, kmAviso, condErro, hoje, mesIni, sel: manterSel, aba: manterAba, busca: pfEstado.busca, inativos: pfEstado.inativos };
     if (pfEstado.sel !== 'todas' && pfEstado.sel !== 'x' && !pfEstado.secs.some(s => String(s.id) === String(pfEstado.sel))) pfEstado.sel = 'todas';
     document.getElementById('pf-sub').textContent = `Frota central, dados de ${formatarDataBR(mesIni)} a ${formatarDataBR(hoje)}`;
     pfDesenhar();
@@ -125,19 +129,20 @@ function pfDesenharDetalhe() {
   const aba = pfEstado.aba;
   const tab = (k, rot, n) => `<button type="button" role="tab" class="pf-aba${aba === k ? ' on' : ''}" aria-selected="${aba === k}" onclick="pfMostrarAba('${k}')">${rot} <span class="pf-n">${n}</span></button>`;
   const podeNovoVeic = true;
+  const nOficial = (pfEstado.oficial || []).length;
   box.innerHTML = `
     <div class="pf-cab">
       <div><h3>${_pfEsc(_pfRotuloSec(pfEstado.sel))}</h3><p>KM no mês: <b>${kmTxt}</b> · designações hoje: <b>${nDes}</b></p></div>
       <div class="pf-cab-bts">
         ${aba === 'veiculos' && podeNovoVeic ? '<button type="button" class="btn-primary text-sm" onclick="pfAbrirVeiculo(null)">+ Novo veículo</button>' : ''}
-        ${aba === 'condutores' && usuarioAtual?.superadmin ? '<button type="button" class="btn-outline text-sm" onclick="pfAbrirPermissoes()">Permissões de gestão</button>' : ''}
+        ${(aba === 'condutores' || aba === 'oficial') && usuarioAtual?.superadmin ? '<button type="button" class="btn-outline text-sm" onclick="pfAbrirPermissoes()">Permissões de gestão</button>' : ''}
         ${aba === 'condutores' ? `<button type="button" class="btn-primary text-sm" onclick="${pfEstado.gestao ? 'pfNovoCondutor()' : 'abrirGerenciarCondutores()'}">+ Novo condutor</button>` : ''}
       </div>
     </div>
-    <div class="pf-abas" role="tablist">${tab('veiculos', 'Veículos', nVeic)}${tab('condutores', 'Condutores', nCond)}${tab('designacoes', 'Designações de hoje', nDes)}</div>
+    <div class="pf-abas" role="tablist">${tab('veiculos', 'Veículos', nVeic)}${tab('condutores', 'Condutores', nCond)}${tab('designacoes', 'Designações de hoje', nDes)}${pfEstado.fo ? tab('oficial', 'Frota oficial', nOficial) : ''}</div>
     ${aba === 'designacoes' ? '' : `<div class="pf-filtros">
-      <input id="pf-busca" type="search" class="input-field" placeholder="${aba === 'veiculos' ? 'Buscar placa ou modelo' : 'Buscar nome do condutor'}" value="${_pfEsc(pfEstado.busca)}" oninput="pfBuscar(this.value)" aria-label="Buscar">
-      <label class="pf-chk"><input type="checkbox" ${pfEstado.inativos ? 'checked' : ''} onchange="pfAlternarInativos(this.checked)"> Mostrar inativos</label>
+      <input id="pf-busca" type="search" class="input-field" placeholder="${aba === 'condutores' ? 'Buscar nome do condutor' : 'Buscar placa ou modelo'}" value="${_pfEsc(pfEstado.busca)}" oninput="pfBuscar(this.value)" aria-label="Buscar">
+      ${aba === 'oficial' ? '' : `<label class="pf-chk"><input type="checkbox" ${pfEstado.inativos ? 'checked' : ''} onchange="pfAlternarInativos(this.checked)"> Mostrar inativos</label>`}
     </div>`}
     <div id="pf-corpo"></div>`;
   pfDesenharCorpo();
@@ -148,6 +153,7 @@ function pfDesenharCorpo() {
   if (!corpo) return;
   if (pfEstado.aba === 'veiculos') corpo.innerHTML = _pfHtmlVeiculos();
   else if (pfEstado.aba === 'condutores') corpo.innerHTML = _pfHtmlCondutores();
+  else if (pfEstado.aba === 'oficial') corpo.innerHTML = foHtmlPainel();
   else corpo.innerHTML = _pfHtmlDesignacoes();
 }
 
@@ -221,6 +227,7 @@ function pfAbrirVeiculo(id) {
       <div><label class="block text-sm font-medium text-slate-700 mb-1" for="pfv-sec">Secretaria</label><select id="pfv-sec" class="input-field">${_pfOpcoesSec(secPadrao, true)}</select></div>
     </div>
     ${v ? `<label class="flex items-center gap-2 text-sm text-slate-700 mt-3"><input type="checkbox" id="pfv-ativo"${v.ativo ? ' checked' : ''}> Veículo ativo</label>` : ''}
+    ${v && pfEstado.fo ? `<label class="flex items-center gap-2 text-sm text-slate-700 mt-2"><input type="checkbox" id="pfv-oficial"${(pfEstado.oficial || []).some(o => o.id === v.id) ? ' checked' : ''}> <b>Frota oficial</b> <span class="text-slate-500">(ficha, abastecimento, manutenção, documentos e multas)</span></label>` : ''}
     <p class="text-xs text-slate-500 mt-3">${v ? 'Trocar a secretaria só funciona se ela usa o tipo do veículo e se não há viagem futura marcada com o condutor dele. Os condutores ligados ao veículo ficam sem veículo.' : 'O veículo entra na frota central e vai para a secretaria escolhida.'}</p>`, {
     title: v ? `Editar veículo ${_pfEsc(v.placa)}` : 'Novo veículo', maxWidth: '36rem',
     footer: '<button type="button" id="pfv-cancelar" class="btn-outline text-sm py-2 px-4">Cancelar</button><button type="button" id="pfv-salvar" class="btn-primary text-sm py-2 px-4">Salvar</button>'
@@ -240,6 +247,11 @@ function pfAbrirVeiculo(id) {
     try {
       await salvarVeiculo(v ? v.id : null, dados);
     } catch (e) { btn.disabled = false; return Components.Toast.error(e.message || 'Erro ao salvar o veículo', 6000); }
+    const chkOf = q('#pfv-oficial');
+    if (v && chkOf && chkOf.checked !== (pfEstado.oficial || []).some(o => o.id === v.id)) {
+      try { await definirFrotaOficial(v.id, chkOf.checked); }
+      catch (e) { overlay.remove(); Components.Toast.error('Dados salvos, mas a marcação de frota oficial não mudou: ' + (e.message || 'erro'), 9000); return carregarPainelFrota(); }
+    }
     if (v && String(novaSec || '') !== String(v.secretaria_id || '')) {
       try { await moverVeiculos([v.id], novaSec ? parseInt(novaSec, 10) : null); }
       catch (e) { overlay.remove(); Components.Toast.error('Dados salvos, mas o veículo não mudou de secretaria: ' + (e.message || 'erro ao mover'), 9000); return carregarPainelFrota(); }
@@ -367,20 +379,25 @@ function pfNovoCondutor() {
 // ---------- Etapa 16: o superadmin concede a permissão, usuário por usuário ----------
 async function pfAbrirPermissoes() {
   if (!usuarioAtual?.superadmin) return Components.Toast.error('Apenas o superadmin altera permissões.');
-  let lista = [];
+  let lista = [], listaFo = null;
   try { lista = await listarGestaoCondutores(); } catch (e) { return Components.Toast.error(e.message || 'Não foi possível ler a lista agora. Confira se o SQL 10 foi rodado.', 7000); }
-  const linhas = lista.map(u => `<label class="flex items-start gap-3 py-2 border-b border-slate-100 text-sm"><input type="checkbox" class="mt-1" data-uid="${_pfEsc(u.id)}"${u.tem ? ' checked' : ''}><span><b>${_pfEsc(u.nome || u.email)}</b> <span class="text-slate-500">${_pfEsc(u.secretaria_sigla || '')} · ${_pfEsc(u.email || '')}</span></span></label>`).join('');
+  try { listaFo = await listarGestaoFrotaOficial(); } catch (e) { listaFo = null; }
+  const temFo = (id) => !!(listaFo || []).find(u => u.id === id && u.tem);
+  const linhas = lista.map(u => `<div class="py-2 border-b border-slate-100 text-sm"><div><b>${_pfEsc(u.nome || u.email)}</b> <span class="text-slate-500">${_pfEsc(u.secretaria_sigla || '')} · ${_pfEsc(u.email || '')}</span></div>
+      <label class="flex items-center gap-2 mt-1"><input type="checkbox" data-uid="${_pfEsc(u.id)}" data-tipo="cond"${u.tem ? ' checked' : ''}> Condutores entre secretarias</label>
+      ${listaFo ? `<label class="flex items-center gap-2 mt-1"><input type="checkbox" data-uid="${_pfEsc(u.id)}" data-tipo="fo"${temFo(u.id) ? ' checked' : ''}> Frota oficial (abastecimento, manutenção, documentos e multas)</label>` : ''}</div>`).join('');
   const overlay = Components.Modal.show(`
-    <p class="text-sm text-slate-600 mb-3">Quem for marcado pode <b>cadastrar, editar e mover condutores entre secretarias</b>. Não ganha poder sobre viagens: continua atribuindo apenas as da própria secretaria.</p>
+    <p class="text-sm text-slate-600 mb-3"><b>Condutores entre secretarias:</b> cadastrar, editar e mover condutores, sem poder sobre viagens de outras secretarias.<br><b>Frota oficial:</b> controle dos carros oficiais (veículos marcados como oficiais).</p>
+    ${listaFo ? '' : '<p class="pf-aviso">A permissão de Frota oficial só aparece depois de rodar o SQL 12 no Supabase.</p>'}
     ${linhas || '<p class="pf-vazio">Nenhum Admin de secretaria gestora de frota encontrado.</p>'}`, {
-    title: 'Permissões de gestão de condutores', maxWidth: '34rem',
+    title: 'Permissões de gestão', maxWidth: '36rem',
     footer: '<button type="button" id="pfp-fechar" class="btn-primary text-sm py-2 px-4">Fechar</button>'
   });
   overlay.querySelector('#pfp-fechar').onclick = () => { overlay.remove(); carregarPainelFrota(); };
   overlay.querySelectorAll('input[data-uid]').forEach(cb => {
     cb.onchange = async () => {
       cb.disabled = true;
-      try { await definirGestaoCondutores(cb.dataset.uid, cb.checked); Components.Toast.success(cb.checked ? 'Permissão concedida.' : 'Permissão retirada.'); }
+      try { await (cb.dataset.tipo === 'fo' ? definirGestaoFrotaOficial : definirGestaoCondutores)(cb.dataset.uid, cb.checked); Components.Toast.success(cb.checked ? 'Permissão concedida.' : 'Permissão retirada.'); }
       catch (e) { cb.checked = !cb.checked; Components.Toast.error(e.message || 'Não foi possível alterar', 7000); }
       cb.disabled = false;
     };

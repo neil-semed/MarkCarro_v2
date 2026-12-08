@@ -684,6 +684,8 @@ async function _carregarPainelPorPerfilReal() {
     document.getElementById('bnav-minhas-solicitacoes')?.classList.remove('hidden');
     document.getElementById('bnav-viagens-do-dia')?.classList.remove('hidden');
     document.getElementById('bnav-alertas-solicitante')?.classList.remove('hidden');
+    // Etapa 18: secretário/solicitante que usa carro oficial sem motorista ganha o Registro de KM e o abastecimento (só se o gestor vinculou um carro).
+    if (typeof foAtivarNavSolicitante === 'function') foAtivarNavSolicitante();
     // Topo (pedido do usuário): favicon | MarkCarro | saudação+nome | sino,
     // tudo num único bloco (sem o botão de Sair direto, que saiu do topo -
     // "Sair" continua no menu do avatar). A marca padrão do canto esquerdo
