@@ -134,9 +134,9 @@
     }
   </script>
   
-  <link rel="icon" type="image/png" sizes="16x16" href="favicon.png?v=20261207l">
-  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png?v=20261207l">
-  <link rel="icon" href="favicon.png?v=20261207l">
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon.png?v=20261207m">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png?v=20261207m">
+  <link rel="icon" href="favicon.png?v=20261207m">
 
   <style type="text/tailwindcss">
     /* Visual atualizado (pedido do usuário: reskin baseado no modelo
@@ -965,7 +965,7 @@
     .perfil-tipo-opt:has(input:disabled) { opacity:.6; cursor:default; }
   </style>
   <script>try{var C=window.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform())document.documentElement.classList.add('app-nativo');}catch(e){}</script>
-  <link rel="stylesheet" href="estilo-sinalizacao.css?v=20261207l">
+  <link rel="stylesheet" href="estilo-sinalizacao.css?v=20261207m">
 </head>
 <body class="min-h-screen">
   <!-- PEDIDO DO USUÁRIO: tela de login 20% menor no navegador, e 15% MAIOR
@@ -3720,12 +3720,12 @@
              TELA: Locais (Cadastros) - pages/gerenciar-locais.js
              ============================================================ -->
         <div id="tela-gerenciar-locais" class="hidden animate-fade-in">
-          <div class="flex items-center justify-between gap-3 mb-4">
+          <div class="flex items-center justify-between gap-3 mb-3">
             <h2 class="text-lg font-semibold text-slate-900 flex items-center gap-2"><span aria-hidden="true">📍</span> Gerenciar Locais</h2>
             <button type="button" id="btn-novo-local" class="btn-primary text-sm" onclick="novoLocal()">Novo local</button>
           </div>
-          <div class="card p-4 sm:p-6">
-            <div class="flex flex-wrap items-center gap-2 mb-4">
+          <div class="card p-4">
+            <div class="flex flex-wrap items-center gap-2 mb-3">
               <input type="search" id="filtro-local-busca" class="input-field text-sm" style="width:15rem;max-width:100%;" placeholder="Buscar por nome ou endereço" oninput="aplicarFiltroLocais()">
               <select id="filtro-local-situacao" class="input-field text-sm" style="width:12rem;max-width:100%;" onchange="aplicarFiltroLocais()">
                 <option value="">Todos os locais</option>
@@ -3733,9 +3733,22 @@
                 <option value="com">Com endereço</option>
               </select>
               <button type="button" class="btn-outline btn-limpar btn-filtro-g btn-filtro-alt text-sm" onclick="limparFiltrosLocais()">Limpar filtros</button>
+              <span id="locais-resumo" class="text-xs text-slate-500 ml-auto"></span>
             </div>
-            <p id="locais-resumo" class="text-xs text-slate-500 mb-2"></p>
-            <div id="tb-locais" class="loc-lista"><p class="text-center text-slate-500 py-8">Carregando...</p></div>
+            <div class="table-container" style="overflow-x:auto;">
+              <table class="w-full text-sm" style="border-collapse:collapse;">
+                <thead>
+                  <tr>
+                    <th class="table-th">Nome</th>
+                    <th class="table-th">Endereço</th>
+                    <th class="table-th">Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="tb-locais">
+                  <tr><td colspan="3" class="text-center text-slate-500 py-8">Carregando...</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
           <!-- Cadastro/edição em janela (mesmos campos de antes) -->
           <div id="local-modal" class="sn-modal-fundo" hidden>
@@ -3753,7 +3766,7 @@
                 <div>
                   <label class="block text-sm font-medium text-slate-700 mb-1">Endereço</label>
                   <input type="text" id="local-endereco" class="input-field" placeholder="Rua, número, bairro">
-                  <p class="text-xs text-slate-500 mt-1">Com endereço, o botão "Ver mapa" aparece nas viagens novas que usam este local. Sem endereço, o botão não aparece.</p>
+                  <p class="text-xs text-slate-500 mt-1">Deixe em branco para usar o endereço da Unidade de mesmo nome (quando houver). Com endereço, o botão "Ver mapa" aparece nas viagens novas que usam este local.</p>
                 </div>
                 <button type="submit" class="btn-primary w-full">Salvar</button>
               </form>
@@ -4612,50 +4625,50 @@
       <button type="button" class="aj-btn" onclick="fecharAjudaPublica()">Fechar</button></div>
     <div class="aj-corpo"><div id="ajuda-publica-conteudo"></div></div>
   </div>
-  <script src="config.js?v=20261207l"></script>
-  <script src="Supabase/supabase-client.js?v=20261207l"></script>
-  <script src="api.js?v=20261207l"></script>
-  <script src="utils.js?v=20261207l"></script>
-  <script src="components.js?v=20261207l"></script>
-  <script src="pages/carregamento.js?v=20261207l"></script>
-  <script src="pages/login.js?v=20261207l"></script>
-  <script src="pages/avisos-tempo-real.js?v=20261207l"></script>
-  <script src="pages/cadastro.js?v=20261207l"></script>
-  <script src="pages/nova-solicitacao.js?v=20261207l"></script>
-  <script src="pages/minhas-solicitacoes.js?v=20261207l"></script>
-  <script src="pages/dashboard-solicitante.js?v=20261207l"></script>
-  <script src="pages/viagens-do-dia.js?v=20261207l"></script>
-  <script src="pages/notificacoes.js?v=20261207l"></script>
-  <script src="pages/dashboard-condutor.js?v=20261207l"></script>
-  <script src="pages/painel-dia.js?v=20261207l"></script>
-  <script src="pages/proximas-agendas.js?v=20261207l"></script>
-  <script src="pages/agenda.js?v=20261207l"></script>
-  <script src="pages/agenda-combinada.js?v=20261207l"></script>
-  <script src="pages/agenda-condutor.js?v=20261207l"></script>
-  <script src="pages/registro-km.js?v=20261207l"></script>
-  <script src="pages/gestor.js?v=20261207l"></script>
-  <script src="pages/gerenciamento-solicitacoes.js?v=20261207l"></script>
-  <script src="pages/gerenciar-motoboy-documentos.js?v=20261207l"></script>
-  <script src="pages/gerenciar-condutores.js?v=20261207l"></script>
-  <script src="pages/gerenciar-km.js?v=20261207l"></script>
-  <script src="pages/gerenciar-usuarios.js?v=20261207l"></script>
-  <script src="pages/gerenciar-unidades.js?v=20261207l"></script>
-  <script src="pages/gerenciar-cooperativas.js?v=20261207l"></script>
-  <script src="pages/gerenciar-locais.js?v=20261207l"></script>
-  <script src="pages/gerenciar-veiculos.js?v=20261207l"></script>
-  <script src="pages/gerenciar-frota.js?v=20261207l"></script>
-  <script src="pages/painel-frota.js?v=20261207l"></script>
-  <script src="pages/gerenciar-secretarias.js?v=20261207l"></script>
-  <script src="pages/gerenciar-perfis-acesso.js?v=20261207l"></script>
-  <script src="pages/relatorios.js?v=20261207l"></script>
-  <script src="pages/avisos.js?v=20261207l"></script>
-  <script src="pages/atualizacao-apk.js?v=20261207l"></script>
-  <script src="pages/treinamento.js?v=20261207l"></script>
-  <script src="pages/ajuda.js?v=20261207l"></script>
-  <script src="pages/alterar-senha.js?v=20261207l"></script>
-  <script src="pages/menu-topo.js?v=20261207l"></script>
-  <script src="ui-layout.js?v=20261207l"></script>
-  <script src="app.js?v=20261207l"></script>
+  <script src="config.js?v=20261207m"></script>
+  <script src="Supabase/supabase-client.js?v=20261207m"></script>
+  <script src="api.js?v=20261207m"></script>
+  <script src="utils.js?v=20261207m"></script>
+  <script src="components.js?v=20261207m"></script>
+  <script src="pages/carregamento.js?v=20261207m"></script>
+  <script src="pages/login.js?v=20261207m"></script>
+  <script src="pages/avisos-tempo-real.js?v=20261207m"></script>
+  <script src="pages/cadastro.js?v=20261207m"></script>
+  <script src="pages/nova-solicitacao.js?v=20261207m"></script>
+  <script src="pages/minhas-solicitacoes.js?v=20261207m"></script>
+  <script src="pages/dashboard-solicitante.js?v=20261207m"></script>
+  <script src="pages/viagens-do-dia.js?v=20261207m"></script>
+  <script src="pages/notificacoes.js?v=20261207m"></script>
+  <script src="pages/dashboard-condutor.js?v=20261207m"></script>
+  <script src="pages/painel-dia.js?v=20261207m"></script>
+  <script src="pages/proximas-agendas.js?v=20261207m"></script>
+  <script src="pages/agenda.js?v=20261207m"></script>
+  <script src="pages/agenda-combinada.js?v=20261207m"></script>
+  <script src="pages/agenda-condutor.js?v=20261207m"></script>
+  <script src="pages/registro-km.js?v=20261207m"></script>
+  <script src="pages/gestor.js?v=20261207m"></script>
+  <script src="pages/gerenciamento-solicitacoes.js?v=20261207m"></script>
+  <script src="pages/gerenciar-motoboy-documentos.js?v=20261207m"></script>
+  <script src="pages/gerenciar-condutores.js?v=20261207m"></script>
+  <script src="pages/gerenciar-km.js?v=20261207m"></script>
+  <script src="pages/gerenciar-usuarios.js?v=20261207m"></script>
+  <script src="pages/gerenciar-unidades.js?v=20261207m"></script>
+  <script src="pages/gerenciar-cooperativas.js?v=20261207m"></script>
+  <script src="pages/gerenciar-locais.js?v=20261207m"></script>
+  <script src="pages/gerenciar-veiculos.js?v=20261207m"></script>
+  <script src="pages/gerenciar-frota.js?v=20261207m"></script>
+  <script src="pages/painel-frota.js?v=20261207m"></script>
+  <script src="pages/gerenciar-secretarias.js?v=20261207m"></script>
+  <script src="pages/gerenciar-perfis-acesso.js?v=20261207m"></script>
+  <script src="pages/relatorios.js?v=20261207m"></script>
+  <script src="pages/avisos.js?v=20261207m"></script>
+  <script src="pages/atualizacao-apk.js?v=20261207m"></script>
+  <script src="pages/treinamento.js?v=20261207m"></script>
+  <script src="pages/ajuda.js?v=20261207m"></script>
+  <script src="pages/alterar-senha.js?v=20261207m"></script>
+  <script src="pages/menu-topo.js?v=20261207m"></script>
+  <script src="ui-layout.js?v=20261207m"></script>
+  <script src="app.js?v=20261207m"></script>
 
   <!-- Proteção contra erro fatal de JavaScript:
        se um arquivo externo falhar, o usuário ainda consegue visualizar o login. -->
