@@ -4,7 +4,7 @@
 // Locais são as opções de origem/destino da lista da Nova Solicitação.
 // O endereço é fixo aqui: nas viagens NOVAS, o botão "Ver mapa" usa o
 // endereço do local escolhido (o banco guarda uma cópia na própria viagem).
-// Local sem endereço = sem botão. "Outro local" digitado = busca o texto digitado.
+// Local sem endereço herda o da Unidade de mesmo nome (SQL 11); sem nenhum dos dois = sem botão. "Outro local" digitado = busca o texto digitado.
 
 let cacheLocaisGerenciar = [];
 
@@ -22,7 +22,7 @@ async function carregarGerenciarLocais() {
     aplicarModoConsultaTela('gerenciar-locais', ['form-local', 'btn-novo-local']);
   } catch (e) {
     console.error('Erro ao carregar locais:', e);
-    tbody.innerHTML = `<p class="text-center text-red-500 py-8">Erro ao carregar locais. <button class="btn-outline text-xs py-1.5 px-2.5 ml-2" onclick="carregarGerenciarLocais()">Tentar de novo</button></p>`;
+    tbody.innerHTML = `<tr><td colspan="3" class="text-center text-red-500 py-8">Erro ao carregar locais. <button class="btn-outline text-xs py-1.5 px-2.5 ml-2" onclick="carregarGerenciarLocais()">Tentar de novo</button></td></tr>`;
     Components.Toast.error('Erro ao carregar locais');
   }
 }
@@ -39,7 +39,7 @@ function aplicarFiltroLocais() {
   });
   const sem = cacheLocaisGerenciar.filter(l => !String(l.endereco || '').trim()).length;
   const resumo = document.getElementById('locais-resumo');
-  if (resumo) resumo.textContent = `${cacheLocaisGerenciar.length} locais · ${sem} sem endereço`;
+  if (resumo) resumo.textContent = `${cacheLocaisGerenciar.length} locais, ${sem} sem endereço`;
   renderizarTabelaLocais(lista);
 }
 
@@ -52,22 +52,22 @@ function limparFiltrosLocais() {
 function renderizarTabelaLocais(lista) {
   const box = document.getElementById('tb-locais');
   if (!lista.length) {
-    box.innerHTML = '<p class="text-center text-slate-500 py-8">Nenhum local encontrado</p>';
+    box.innerHTML = '<tr><td colspan="3" class="text-center text-slate-500 py-8">Nenhum local encontrado</td></tr>';
     return;
   }
   box.innerHTML = lista.map(l => {
     const end = String(l.endereco || '').trim();
     return `
-    <div class="loc-linha">
-      <div style="min-width:0">
-        <div class="loc-nome">${_locEsc(l.nome)}</div>
-        ${end ? `<div class="loc-end">${_locEsc(end)}</div>` : '<div class="loc-sem">Sem endereço</div>'}
-      </div>
-      <div class="loc-acoes">
-        <button class="btn-azul-claro text-xs py-1.5 px-2.5" style="min-height:40px" onclick="editarLocal(${l.id})">Editar</button>
-        <button class="btn-danger text-xs py-1.5 px-2.5" style="min-height:40px" onclick="excluirLocalLista(${l.id})">Excluir</button>
-      </div>
-    </div>`;
+    <tr>
+      <td class="table-td">${_locEsc(l.nome)}</td>
+      <td class="table-td">${end ? _locEsc(end) : '<span class="text-xs" style="color:#b45309">Sem endereço</span>'}</td>
+      <td class="table-td">
+        <div class="flex gap-2">
+          <button class="btn-azul-claro text-xs py-1.5 px-2.5" onclick="editarLocal(${l.id})">Editar</button>
+          <button class="btn-danger text-xs py-1.5 px-2.5" onclick="excluirLocalLista(${l.id})">Excluir</button>
+        </div>
+      </td>
+    </tr>`;
   }).join('');
 }
 
