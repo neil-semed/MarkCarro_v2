@@ -11,13 +11,15 @@ async function carregarRegistroKm() {
   // .toLowerCase(), porque o valor gravado no perfil nem sempre é
   // "condutor" tudo minúsculo. Sem essa correção, a função saía (return)
   // ANTES até de chamar carregarHistoricoKm() - por isso nada carregava.
-  if (!usuarioAtual || usuarioAtual.tipo?.toLowerCase() !== 'condutor') return;
+  const _ehCondutor = usuarioAtual?.tipo?.toLowerCase() === 'condutor';
+  if (!usuarioAtual || (!_ehCondutor && !window._foSolicitanteComCarro)) return;
   
   const conteudo = document.getElementById('km-conteudo');
+  if (typeof foCarregarAtalhoCondutor === 'function') foCarregarAtalhoCondutor();
   conteudo.innerHTML = '<div class="p-4 text-center">Carregando status...</div>';
   
   try {
-    const hoje = new Date().toISOString().split('T')[0];
+    const hoje = dataLocalISO();
     const registro = await buscarKM_porData(usuarioAtual.email, hoje);
     
     // Antes usava classes do Bootstrap (alert/form-control/form-label/
@@ -60,7 +62,9 @@ async function carregarRegistroKm() {
     
     carregarHistoricoKm();
   } catch (e) {
-    Components.Toast.error('Erro ao carregar registro de KM');
+    // Secretário sem motorista: se o registro diário de KM ainda não está liberado para o perfil dele, o abastecimento (acima) continua valendo.
+    if (!_ehCondutor) conteudo.innerHTML = '<div class="alert-box alert-info"><p>O registro diário de KM ainda não está liberado para o seu perfil. O abastecimento do carro oficial continua disponível.</p></div>';
+    else Components.Toast.error('Erro ao carregar registro de KM');
   }
 }
 
@@ -69,7 +73,7 @@ async function registrarKmInicialUI() {
   if (!km) return Components.Toast.error('Informe o KM inicial');
   
   try {
-    await registrarKM({ email_condutor: usuarioAtual.email, data: new Date().toISOString().split('T')[0], km_inicial: km });
+    await registrarKM({ email_condutor: usuarioAtual.email, data: dataLocalISO(), km_inicial: km });
     Components.Toast.success('KM Inicial registrado!');
     carregarRegistroKm();
   } catch (e) {
@@ -81,7 +85,7 @@ async function registrarKmFinalUI() {
   const km = parseInt(document.getElementById('km-final-input').value);
   if (!km) return Components.Toast.error('Informe o KM final');
   
-  const hoje = new Date().toISOString().split('T')[0];
+  const hoje = dataLocalISO();
   const registro = await buscarKM_porData(usuarioAtual.email, hoje);
   
   if (!registro) return Components.Toast.error('Nenhum KM inicial hoje');
@@ -98,7 +102,7 @@ async function registrarKmFinalUI() {
 
 async function carregarHistoricoKm() {
   try {
-    const dados = await buscarKM_porPeriodo(usuarioAtual.email, '2020-01-01', new Date().toISOString().split('T')[0]);
+    const dados = await buscarKM_porPeriodo(usuarioAtual.email, '2020-01-01', dataLocalISO());
     const tbody = document.getElementById('tb-historico-km');
     tbody.innerHTML = (dados || []).map(r => `
       <tr>
@@ -148,7 +152,8 @@ function _renderizarGraficoHistoricoKm(registros) {
   let eixo;
   if (_kmPeriodoGrafico > 0) {
     eixo = [];
-    const fim = new Date(); fim.setHours(12, 0, 0, 0);
+    const [ay, am, ad] = dataLocalISO().split('-').map(Number);
+    const fim = new Date(ay, am - 1, ad, 12, 0, 0, 0);
     for (let k = _kmPeriodoGrafico - 1; k >= 0; k--) {
       const d = new Date(fim); d.setDate(d.getDate() - k);
       eixo.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
