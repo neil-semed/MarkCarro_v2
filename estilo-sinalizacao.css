@@ -85,6 +85,12 @@ body.ui-admin #menu-admin::-webkit-scrollbar{display:none}
 #ma-painel .ma-item:hover{background:var(--sn-azul-bg)}
 #ma-painel .ma-item.ativa{background:var(--sn-azul-bg);color:var(--sn-azul);font-weight:600}
 #ma-painel .ma-item:focus-visible{outline:2px solid var(--sn-azul);outline-offset:-2px}
+/* ícones dos itens dos menus (esboco_menus_icones, opção A) */
+#ma-painel{border-color:#0E8F63;border-width:1.5px}
+#ma-painel .ma-item{gap:12px}
+#ma-painel .ma-item.ativa{background:#E3F5EC}
+#ma-painel .ma-ic{display:inline-flex;flex:none;width:20px;height:20px}
+#ma-painel .ma-ic svg{width:20px;height:20px}
 #ma-painel .ma-tit{display:none;padding:6px 12px 4px;font-size:12px;color:var(--sn-ink2)}
 #ma-fundo{position:fixed;inset:0;z-index:59;background:rgba(15,31,46,.35)}
 #ma-fundo[hidden]{display:none}
