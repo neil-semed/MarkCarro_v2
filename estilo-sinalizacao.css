@@ -78,6 +78,8 @@ body.ui-admin #menu-admin::-webkit-scrollbar{display:none}
 #menu-admin .ma-aba.ativa{color:var(--sn-azul);font-weight:600;border-bottom-color:var(--sn-azul)}
 #menu-admin .ma-aba:focus-visible{outline:2px solid var(--sn-azul);outline-offset:-2px;border-radius:6px}
 #menu-admin .ma-seta{font-size:10px;opacity:.7}
+#menu-admin .ma-aba .ma-ic{display:inline-flex;flex:none;width:18px;height:18px}
+#menu-admin .ma-aba .ma-ic svg{width:18px;height:18px}
 #menu-admin .ma-badge{background:#dc2626;color:#fff;border-radius:9999px;font-size:12px;font-weight:600;line-height:1;padding:3px 6px;min-width:18px;text-align:center}
 #ma-painel{position:fixed;z-index:60;background:#fff;border:1px solid var(--sn-linha);border-radius:12px;box-shadow:0 8px 24px rgba(15,31,46,.12);padding:6px;min-width:15rem}
 #ma-painel[hidden]{display:none}
