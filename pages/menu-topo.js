@@ -33,6 +33,31 @@ const MENU_ADMIN_GRUPOS = [
   { rotulo: 'Avisos', botao: 'btn-avisos' }
 ];
 
+// Ícones dos itens dos menus (esboço esboco_menus_icones, opção A): traço fino, cor própria por item.
+// Só aparência: o clique continua acionando o botão original (data-ma-id).
+const MA_ICONES = {
+  'btn-gerenciamento-solicitacoes': ['#044AAA', '<path d="M10 6h10M10 12h10M10 18h10"/><path d="M3.5 6l1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/>'],
+  'btn-nova-solicitacao-gestor': ['#0E8F63', '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'],
+  'btn-gerenciar-motoboy-documentos': ['#D97706', '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>'],
+  'btn-ir-agenda': ['#7C3AED', '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/>'],
+  'btn-agenda-combinada': ['#0E7490', '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'],
+  'btn-gerenciar-condutores': ['#E4242B', '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M5.5 16c.6-1.6 2-2.3 3.5-2.3s2.9.7 3.5 2.3M15 10h3M15 14h3"/>'],
+  'btn-gerenciar-frota': ['#0E8F63', '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/>'],
+  'btn-gerenciar-km': ['#D97706', '<path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/>'],
+  'btn-gerenciar-unidades': ['#2563EB', '<path d="M4 21V5l8-2 8 2v16M2 21h20"/><path d="M9 9h2M13 9h2M9 13h2M13 13h2M10 21v-4h4v4"/>'],
+  'btn-gerenciar-locais': ['#0E8F63', '<path d="M12 21s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>'],
+  'btn-gerenciar-cooperativas': ['#0E7490', '<path d="M21 3L3 10l7 3 3 7z"/><path d="M10 13l11-10"/>'],
+  'btn-gerenciar-veiculos': ['#E4242B', '<path d="M3 15v-3l2-5h14l2 5v3"/><path d="M3 15h18v3H3z"/><path d="M7 18v2M17 18v2M6 12h12"/>'],
+  'btn-gerenciar-usuarios': ['#7C3AED', '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-3.5 3-5.5 6.5-5.5s6 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.5 0 4 1.5 4.5 4.5"/>'],
+  'btn-gerenciar-perfis-acesso': ['#9333EA', '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>'],
+  'btn-gerenciar-secretarias': ['#0F766E', '<path d="M3 9l9-5 9 5z"/><path d="M5 9v9M9.5 9v9M14.5 9v9M19 9v9M3 21h18"/>']
+};
+function _maIcone(id) {
+  const ic = MA_ICONES[id];
+  if (!ic) return '';
+  return `<span class="ma-ic" style="color:${ic[0]}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ic[1]}</svg></span>`;
+}
+
 let _maAberto = null;       // índice do grupo com menu aberto
 let _maAgendado = false;
 
@@ -114,7 +139,7 @@ function _maMontarPainel() {
   if (!g || !g.itens || !aba) { fecharMenuAdmin(); return; }
   const p = _maPainel();
   p.innerHTML = `<span class="ma-tit">${_maEsc(g.rotulo)}</span>` + g.itens.map(x =>
-    `<button type="button" role="menuitem" class="ma-item${x.ativa ? ' ativa' : ''}" data-ma-id="${x.id}">${_maEsc(x.rotulo)}</button>`).join('');
+    `<button type="button" role="menuitem" class="ma-item${x.ativa ? ' ativa' : ''}" data-ma-id="${x.id}">${_maIcone(x.id)}<span class="ma-rot">${_maEsc(x.rotulo)}</span></button>`).join('');
   const celular = window.matchMedia('(max-width:767.98px)').matches;
   p.hidden = false;
   document.getElementById('ma-fundo').hidden = !celular;
