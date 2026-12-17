@@ -52,6 +52,18 @@ const MA_ICONES = {
   'btn-gerenciar-perfis-acesso': ['#9333EA', '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>'],
   'btn-gerenciar-secretarias': ['#0F766E', '<path d="M3 9l9-5 9 5z"/><path d="M5 9v9M9.5 9v9M14.5 9v9M19 9v9M3 21h18"/>']
 };
+// Ícones das abas diretas do topo (como no Bora Lá: só as abas sem submenu levam ícone).
+const MA_ICONES_ABA = {
+  'btn-painel-frota': ['#0E7490', '<path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>'],
+  'btn-painel-gestor': ['#044AAA', '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>'],
+  'btn-relatorios': ['#B45309', '<path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4M9 17v-3M12 17v-6M15 17v-4"/>'],
+  'btn-avisos': ['#D97706', '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>']
+};
+function _maIconeAba(id) {
+  const ic = MA_ICONES_ABA[id];
+  if (!ic) return '';
+  return `<span class="ma-ic" style="color:${ic[0]}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ic[1]}</svg></span>`;
+}
 function _maIcone(id) {
   const ic = MA_ICONES[id];
   if (!ic) return '';
@@ -87,7 +99,7 @@ function renderizarMenuAdmin() {
     const badge = g.badge ? _maBadgePendentes() : '';
     const marca = badge ? ` <span class="ma-badge" aria-label="${_maEsc(badge)} pendentes">${_maEsc(badge)}</span>` : '';
     if (g.direto) {
-      return `<button type="button" class="ma-aba${g.ativa ? ' ativa' : ''}" data-ma="${g.i}"${g.ativa ? ' aria-current="page"' : ''}>${_maEsc(g.rotulo)}</button>`;
+      return `<button type="button" class="ma-aba${g.ativa ? ' ativa' : ''}" data-ma="${g.i}"${g.ativa ? ' aria-current="page"' : ''}>${_maIconeAba(g.botao)}${_maEsc(g.rotulo)}</button>`;
     }
     return `<button type="button" class="ma-aba${g.ativa ? ' ativa' : ''}" data-ma="${g.i}" aria-haspopup="menu" aria-expanded="${_maAberto === g.i ? 'true' : 'false'}">${_maEsc(g.rotulo)}${marca}<span class="ma-seta" aria-hidden="true">▾</span></button>`;
   }).join('');
