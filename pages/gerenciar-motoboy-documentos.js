@@ -202,7 +202,7 @@ function renderizarTabelaMotoboyCompleta(dados) {
   // entrega de documentos.
   const opcoesMotoboy = cacheCondutores
     .filter(c => c.categoria === 'Motoboy')
-    .map(c => `<option value="${c.email}">${c.nome}</option>`)
+    .map(c => `<option value="${escHtml(c.email)}">${escHtml(c.nome)}</option>`)
     .join('');
 
   tbody.innerHTML = dados.map(s => {
@@ -231,8 +231,8 @@ function renderizarTabelaMotoboyCompleta(dados) {
         </select>
         <input type="text" value="${escGestor(v.destino)}" placeholder="Digite o local" class="input-field text-sm py-1.5 px-2 mt-1 hidden" onchange="marcarCampoAlteradoMotoboy('${s.id}', 'destino', this.value)">
       </td>
-      <td style="max-width:90px; white-space:normal; overflow-wrap:break-word;" title="${escGestor(nomeSolicitante(s))}">${nomeCurto}</td>
-      <td>${s.setor || ''}</td>
+      <td style="max-width:90px; white-space:normal; overflow-wrap:break-word;" title="${escGestor(nomeSolicitante(s))}">${escGestor(nomeCurto)}</td>
+      <td>${escHtml(s.setor || '')}</td>
       <td style="min-width:160px">
         <textarea rows="2" class="input-field text-sm py-1.5 px-2" style="min-width:150px" onchange="marcarCampoAlteradoMotoboy('${s.id}', 'justificativa', this.value)">${escGestor(v.justificativa)}</textarea>
       </td>

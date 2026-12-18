@@ -112,7 +112,7 @@ function popularFiltroMotoristaAgendaCombinada(linhas) {
   const valorAtual = sel.value;
   const nomes = Array.from(new Set(linhas.map(l => l.motorista).filter(Boolean))).sort((a, b) => a.localeCompare(b));
   sel.innerHTML = '<option value="">Todos os motoristas</option>' +
-    nomes.map(n => `<option value="${n}">${n}</option>`).join('');
+    nomes.map(n => `<option value="${escHtml(n)}">${escHtml(n)}</option>`).join('');
   if (nomes.includes(valorAtual)) sel.value = valorAtual;
 }
 
@@ -159,15 +159,15 @@ function renderizarAgendaCombinada(dados, erroBoraLa) {
     <tr class="${!l.placa ? 'bg-amber-50' : ''}">
       <td class="table-td">${formatarDataBR(l.data_viagem)}</td>
       <td class="table-td">${formatarHoraBR(l.hora_saida)}${l.hora_retorno ? ' - ' + formatarHoraBR(l.hora_retorno) : ''}</td>
-      <td class="table-td font-semibold">${l.placa || '<span class="text-amber-600">sem placa</span>'}</td>
-      <td class="table-td">${l.motorista || '<span class="text-slate-400">—</span>'}</td>
+      <td class="table-td font-semibold">${l.placa ? escHtml(l.placa) : '<span class="text-amber-600">sem placa</span>'}</td>
+      <td class="table-td">${l.motorista ? escHtml(l.motorista) : '<span class="text-slate-400">—</span>'}</td>
       <td class="table-td">
         <span class="badge ${l.sistema === 'markcarro' ? 'badge-confirmada' : 'badge-em-analise'}">
           ${l.sistema === 'markcarro' ? 'MarkCarro' : 'Bora Lá'}
         </span>
       </td>
-      <td class="table-td">${l.detalhe || ''}</td>
-      <td class="table-td">${statusAgendaCombinadaPT(l.status)}</td>
+      <td class="table-td">${escHtml(l.detalhe || '')}</td>
+      <td class="table-td">${escHtml(statusAgendaCombinadaPT(l.status))}</td>
     </tr>
   `).join('');
 }

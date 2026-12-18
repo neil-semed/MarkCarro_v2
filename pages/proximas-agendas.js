@@ -117,8 +117,8 @@ function renderizarProximasAgendas(lista) {
         ? 'Ida e Volta'
         : mesmoEmail(s.condutor_ida, usuarioAtual.email) ? 'Ida' : 'Volta');
       const statusExibido = doBoraLa ? 'Confirmada' : s.status;
-      const solicitante = doBoraLa ? (s.nome_solicitante || '') : nomeSolicitante(s);
-      const telefone = doBoraLa ? s.telefone_solicitante : telefoneSolicitante(s);
+      const solicitante = escHtml(doBoraLa ? (s.nome_solicitante || '') : nomeSolicitante(s));
+      const telefone = escHtml(doBoraLa ? s.telefone_solicitante : telefoneSolicitante(s));
       const classeBorda = doBoraLa ? 'trip-card-em-analise' : classeCorBordaViagem(statusExibido);
       const classeBadge = doBoraLa ? 'badge-em-analise' : classeStatus(statusExibido);
 
@@ -128,15 +128,15 @@ function renderizarProximasAgendas(lista) {
       // Function agenda-veiculos usados no Painel do Dia (pages/painel-dia.js)
       // - some sozinho se a function ainda não tiver sido atualizada.
       const situacaoBoraLaHTML = doBoraLa && s.situacao_label
-        ? `<div class="mt-1 text-xs font-bold text-emerald-700">${s.situacao_label}</div>` : '';
+        ? `<div class="mt-1 text-xs font-bold text-emerald-700">${escHtml(s.situacao_label)}</div>` : '';
       const enderecoOrigemHTML = doBoraLa && s.endereco_origem
-        ? `<div class="text-xs text-slate-500">${s.endereco_origem}</div>` : '';
+        ? `<div class="text-xs text-slate-500">${escHtml(s.endereco_origem)}</div>` : '';
       const enderecoDestinoHTML = doBoraLa && s.endereco_destino
-        ? `<div class="text-xs text-slate-500">${s.endereco_destino}</div>` : '';
+        ? `<div class="text-xs text-slate-500">${escHtml(s.endereco_destino)}</div>` : '';
       const numeroViagensHTML = doBoraLa && s.numero_viagens
         ? `<div class="rounded-lg bg-emerald-50 px-3 py-2 text-left text-sm font-bold text-emerald-800">Número de viagens: ${String(s.numero_viagens).padStart(2, '0')}</div>` : '';
       const atfHTML = doBoraLa && s.atf_label
-        ? `<div class="trip-meta-row"><span class="text-slate-400">ATF:</span> ${s.atf_label}</div>` : '';
+        ? `<div class="trip-meta-row"><span class="text-slate-400">ATF:</span> ${escHtml(s.atf_label)}</div>` : '';
 
       return `
         <div class="trip-card ${classeBorda} animate-fade-in">
@@ -148,11 +148,11 @@ function renderizarProximasAgendas(lista) {
           ${situacaoBoraLaHTML}
           <div class="trip-route">
             <div class="trip-route-point origem">
-              <span class="trip-route-label">Origem</span>${s.origem || '—'}${htmlVerMapa(s.origem_mapa)}
+              <span class="trip-route-label">Origem</span>${escHtml(s.origem || '—')}${htmlVerMapa(s.origem_mapa)}
               ${enderecoOrigemHTML}
             </div>
             <div class="trip-route-point destino">
-              <span class="trip-route-label">Destino</span>${s.destino || '—'}${htmlVerMapa(s.destino_mapa)}
+              <span class="trip-route-label">Destino</span>${escHtml(s.destino || '—')}${htmlVerMapa(s.destino_mapa)}
               ${enderecoDestinoHTML}
             </div>
           </div>
@@ -160,7 +160,7 @@ function renderizarProximasAgendas(lista) {
           <div class="trip-meta-row">${IconesViagem.passageiros}<span>${s.qtd_pessoas || 1} passageiro${(s.qtd_pessoas || 1) === 1 ? '' : 's'}</span></div>
           ${numeroViagensHTML}
           ${atfHTML}
-          ${s.justificativa ? `<div class="trip-meta-row"><span class="italic">${s.justificativa}</span></div>` : ''}
+          ${s.justificativa ? `<div class="trip-meta-row"><span class="italic">${escHtml(s.justificativa)}</span></div>` : ''}
         </div>
       `;
     }).join('');

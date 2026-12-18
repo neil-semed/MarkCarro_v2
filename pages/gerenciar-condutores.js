@@ -49,7 +49,7 @@ function preencherSelectCooperativas() {
   const valorAtual = select.value;
   select.innerHTML = '<option value="">Nenhuma / Selecione...</option>';
   cacheCooperativasCondutor.forEach(c => {
-    select.innerHTML += `<option value="${c.id}">${c.nome}</option>`;
+    select.innerHTML += `<option value="${c.id}">${escHtml(c.nome)}</option>`;
   });
   select.value = valorAtual;
 }
@@ -61,7 +61,7 @@ function preencherSelectVeiculosCondutor() {
   const atual = sel.value;
   box?.classList.toggle('hidden', !cacheVeiculosCondutor.length);
   sel.innerHTML = '<option value="">Sem veículo cadastrado</option>' + cacheVeiculosCondutor
-    .map(v => `<option value="${v.id}">${String(v.placa).replace(/</g, '&lt;')}${v.modelo ? ' - ' + String(v.modelo).replace(/</g, '&lt;') : ''} (${v.tipo})</option>`).join('');
+    .map(v => `<option value="${v.id}">${String(v.placa).replace(/</g, '&lt;')}${v.modelo ? ' - ' + String(v.modelo).replace(/</g, '&lt;') : ''} (${escHtml(v.tipo)})</option>`).join('');
   sel.value = cacheVeiculosCondutor.some(v => String(v.id) === atual) ? atual : '';
 }
 
@@ -89,9 +89,9 @@ function preencherFiltrosCondutores() {
   if (!selCoop || !selCat) return;
   const vCoop = selCoop.value, vCat = selCat.value;
   selCoop.innerHTML = '<option value="">Todas as Cooperativas</option><option value="__nenhuma">Sem cooperativa</option>' +
-    cacheCooperativasCondutor.map(c => `<option value="${c.id}">${c.nome}</option>`).join('');
+    cacheCooperativasCondutor.map(c => `<option value="${c.id}">${escHtml(c.nome)}</option>`).join('');
   const cats = [...new Set(cacheCondutores.map(c => c.categoria).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
-  selCat.innerHTML = '<option value="">Todas as Categorias</option>' + cats.map(c => `<option value="${c}">${c}</option>`).join('');
+  selCat.innerHTML = '<option value="">Todas as Categorias</option>' + cats.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('');
   selCoop.value = [...selCoop.options].some(o => o.value === vCoop) ? vCoop : '';
   selCat.value = cats.includes(vCat) ? vCat : '';
 }
@@ -128,26 +128,26 @@ function renderizarTabelaCondutores(condutores) {
     const acoes = desig
       ? `<span class="text-xs text-slate-500">Cadastro na secretaria de origem</span>`
       : `<div class="flex gap-2">
-          <button class="btn-azul-claro text-xs py-1.5 px-2.5" onclick="editarCondutor('${c.email}')">Editar</button>
-          ${(c.situacao_conta && c.situacao_conta !== 'aprovado') ? '<span class="text-xs text-slate-500" title="Aprove em Usuários">Aprovar em Usuários</span>' : `<button class="${c.ativo ? 'btn-danger' : 'btn-success'} text-xs py-1.5 px-2.5" onclick="alternarAtivoCondutor('${c.email}', ${!c.ativo})">${c.ativo ? 'Bloquear' : 'Ativar'}</button>`}
+          <button class="btn-azul-claro text-xs py-1.5 px-2.5" onclick="editarCondutor('${escHtml(c.email)}')">Editar</button>
+          ${(c.situacao_conta && c.situacao_conta !== 'aprovado') ? '<span class="text-xs text-slate-500" title="Aprove em Usuários">Aprovar em Usuários</span>' : `<button class="${c.ativo ? 'btn-danger' : 'btn-success'} text-xs py-1.5 px-2.5" onclick="alternarAtivoCondutor('${escHtml(c.email)}', ${!c.ativo})">${c.ativo ? 'Bloquear' : 'Ativar'}</button>`}
         </div>`;
-    const selo = desig ? ` <span class="badge badge-pendente" title="Condutor de ${desig.origem_sigla}, designado para esta secretaria">Designado ${desig.data_inicio > diaBrasilia(0) ? 'a partir de ' + formatarDataBR(desig.data_inicio) + ' até' : 'até'} ${formatarDataBR(desig.data_fim).slice(0, 5)}</span>` : '';
+    const selo = desig ? ` <span class="badge badge-pendente" title="Condutor de ${escHtml(desig.origem_sigla)}, designado para esta secretaria">Designado ${desig.data_inicio > diaBrasilia(0) ? 'a partir de ' + formatarDataBR(desig.data_inicio) + ' até' : 'até'} ${formatarDataBR(desig.data_fim).slice(0, 5)}</span>` : '';
     return `
     <tr>
-      <td>${c.nome}${selo}</td>
-      <td>${c.email}</td>
-      <td>${c.telefone || ''}</td>
-      <td>${c.categoria || ''}</td>
-      <td>${descreverCooperativa(c.cooperativa_id)}</td>
-      <td class="text-xs">${nomePerfilAcessoPorId(c.perfil_acesso_id)}</td>
-      <td>${c.placa || ''}</td>
-      <td>${c.modelo || ''}</td>
+      <td>${escHtml(c.nome)}${selo}</td>
+      <td>${escHtml(c.email)}</td>
+      <td>${escHtml(c.telefone || '')}</td>
+      <td>${escHtml(c.categoria || '')}</td>
+      <td>${escHtml(descreverCooperativa(c.cooperativa_id))}</td>
+      <td class="text-xs">${escHtml(nomePerfilAcessoPorId(c.perfil_acesso_id))}</td>
+      <td>${escHtml(c.placa || '')}</td>
+      <td>${escHtml(c.modelo || '')}</td>
       <td>${c.capacidade || ''}</td>
-      <td>${c.cnh || ''}</td>
+      <td>${escHtml(c.cnh || '')}</td>
       <td>${formatarDataBR(c.validade_cnh) || ''}</td>
       <td>${typeof _statusConta === 'function' ? _statusConta(c) : (c.ativo ? 'Ativo' : 'Inativo')}</td>
       <td>
-        <input type="checkbox" class="w-5 h-5 accent-mc-azul cursor-pointer" ${c.ver_agenda_geral ? 'checked' : ''} ${desig ? 'disabled' : ''} onchange="alternarAgendaGeral('${c.email}', this.checked)" aria-label="Ver Agenda Geral">
+        <input type="checkbox" class="w-5 h-5 accent-mc-azul cursor-pointer" ${c.ver_agenda_geral ? 'checked' : ''} ${desig ? 'disabled' : ''} onchange="alternarAgendaGeral('${escHtml(c.email)}', this.checked)" aria-label="Ver Agenda Geral">
       </td>
       <td>${acoes}</td>
     </tr>`;
@@ -159,7 +159,7 @@ function preencherSelectCondutoresKm() {
   if (!select) return;
   select.innerHTML = '<option value="">Selecione...</option>';
   cacheCondutores.forEach(c => {
-    select.innerHTML += `<option value="${c.email}">${c.nome} (${c.capacidade || ''})</option>`;
+    select.innerHTML += `<option value="${escHtml(c.email)}">${escHtml(c.nome)} (${c.capacidade || ''})</option>`;
   });
 }
 
@@ -198,6 +198,7 @@ async function salvarCondutorGestor() {
   
   if (!dados.nome || !dados.email) return Components.Toast.error('Nome e e-mail são obrigatórios');
   if (!emailOriginal && !dados.senha) return Components.Toast.error('Defina uma senha para novo condutor');
+  if (dados.senha) { const _eSenha = validarForcaSenha(dados.senha, dados.email); if (_eSenha) return Components.Toast.error(_eSenha); }
   
   try {
     // Atualizar perfil

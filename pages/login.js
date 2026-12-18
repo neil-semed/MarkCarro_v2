@@ -62,10 +62,40 @@ async function restaurarLoginGravado() {
   carregarSaudacao();
   carregarPainelPorPerfil();
   verificarSecretariaDaSessao();
+  revalidarPerfilNoServidor();
   return true;
 }
 
 document.addEventListener('DOMContentLoaded', definirPadraoManterConectado);
+
+// SEGURANÇA: o perfil guardado no navegador (sessionStorage / "manter conectado")
+// é só um atalho para desenhar a tela depressa - quem manda é o servidor. Quem
+// mexer nesse texto (ex.: trocar tipo para "admin") só enganaria o visual; as
+// permissões de verdade ficam no RLS do banco. Mesmo assim, aqui conferimos de
+// novo, com a sessão real, se a conta continua ativa e qual é o tipo de verdade;
+// se algo não bate, a tela é refeita com os dados do servidor.
+let _revalidandoPerfil = false;
+async function revalidarPerfilNoServidor() {
+  if (_revalidandoPerfil || !usuarioAtual || !window.supabase || !window.supabase.auth) return;
+  _revalidandoPerfil = true;
+  try {
+    const { data } = await window.supabase.auth.getSession();
+    if (!data || !data.session) { await fazerLogout(); return; }
+    let perfil = null;
+    try { perfil = await buscarPerfil(usuarioAtual.id, usuarioAtual.email); } catch (e) { return; } // sem rede: não derruba a pessoa
+    if (!perfil || perfil.ativo === false) { await fazerLogout(); return; }
+    const campos = ['tipo', 'ativo', 'perfil_acesso_id', 'ver_agenda_geral'];
+    const norm = v => String(v == null ? '' : v);
+    if (campos.some(k => norm(perfil[k]) !== norm(usuarioAtual[k]))) {
+      campos.forEach(k => { usuarioAtual[k] = perfil[k] == null && k === 'perfil_acesso_id' ? null : perfil[k]; });
+      salvarSessao();
+      // trava anti-loop: recarrega no máximo uma vez por aba
+      let jaRecarregou = false;
+      try { jaRecarregou = sessionStorage.getItem('mc_reval_reload') === '1'; sessionStorage.setItem('mc_reval_reload', '1'); } catch (e) { jaRecarregou = true; }
+      if (!jaRecarregou) location.reload();
+    }
+  } catch (e) { /* falha de rede: mantém */ } finally { _revalidandoPerfil = false; }
+}
 
 function restaurarSessao() {
   // Só limpa a sessão se os dados salvos estiverem corrompidos (JSON
@@ -84,20 +114,16 @@ function restaurarSessao() {
   carregarSaudacao();
   carregarPainelPorPerfil();
   verificarSecretariaDaSessao();
+  revalidarPerfilNoServidor();
 }
 
 async function processarLogin() {
   const emailInput = document.getElementById('login-email');
   const senhaInput = document.getElementById('login-senha');
-  
-  console.log('[DEBUG] emailInput:', emailInput);
-  console.log('[DEBUG] senhaInput:', senhaInput);
-  
+
   const email = emailInput?.value?.trim().toLowerCase();
   const senha = senhaInput?.value;
   
-  console.log('[DEBUG] email:', email);
-  console.log('[DEBUG] senha:', senha ? '***' : 'vazio');
   
   if (!email || !senha) {
     Components.Toast.error('Preencha e-mail e senha');
@@ -829,7 +855,7 @@ async function carregarNotificacoes() {
 
     lista.innerHTML = notifs.map(n => `
       <div class="p-3 border-b border-slate-100 hover:bg-slate-50 ${n.lida ? '' : 'bg-blue-50'}" onclick="marcarNotificacaoLidaUI('${n.id}'); this.classList.remove('bg-blue-50')">
-        <p class="text-sm font-medium text-slate-900 ${n.lida ? '' : 'font-semibold'}">${n.tipo === 'aviso_admin' ? `<span class="aviso-badge ${n.prioridade === 'importante' ? 'imp' : 'norm'}">AVISO</span> <b>${escaparHtmlAviso(n.titulo || 'Aviso')}</b><br><span class="font-normal">${escaparHtmlAviso(n.mensagem)}</span>` : n.mensagem}</p>
+        <p class="text-sm font-medium text-slate-900 ${n.lida ? '' : 'font-semibold'}">${n.tipo === 'aviso_admin' ? `<span class="aviso-badge ${n.prioridade === 'importante' ? 'imp' : 'norm'}">AVISO</span> <b>${escaparHtmlAviso(n.titulo || 'Aviso')}</b><br><span class="font-normal">${escaparHtmlAviso(n.mensagem)}</span>` : escHtml(n.mensagem)}</p>
         <p class="text-xs text-slate-500 mt-1">${formatarDataHoraBR(n.data_hora)}</p>
       </div>
     `).join('');

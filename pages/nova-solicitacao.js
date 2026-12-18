@@ -110,10 +110,10 @@ async function carregarUltimosAgendamentosAdmin() {
     container.innerHTML = ultimos.map(s => `
       <div class="flex items-center justify-between gap-3 border border-slate-200 rounded-lg px-3 py-2 text-sm">
         <div class="min-w-0">
-          <p class="font-medium text-slate-900 truncate">${s.nome_ext || s.email_solicitante} <span class="text-slate-400 font-normal">· ${formatarDataBR(s.data_viagem)} ${formatarHoraBR(s.hora_saida)}</span></p>
-          <p class="text-slate-500 truncate">${s.origem || '—'} → ${s.destino || '—'}</p>
+          <p class="font-medium text-slate-900 truncate">${escHtml(s.nome_ext || s.email_solicitante)} <span class="text-slate-400 font-normal">· ${formatarDataBR(s.data_viagem)} ${formatarHoraBR(s.hora_saida)}</span></p>
+          <p class="text-slate-500 truncate">${escHtml(s.origem || '—')} → ${escHtml(s.destino || '—')}</p>
         </div>
-        <span class="badge ${classeStatus(s.status)} shrink-0">${s.status || 'Pendente'}</span>
+        <span class="badge ${classeStatus(s.status)} shrink-0">${escHtml(s.status || 'Pendente')}</span>
       </div>
     `).join('');
   } catch (e) {
@@ -178,7 +178,7 @@ async function carregarSetoresSolicitacaoExterna() {
     const dados = await listarSetoresPorUnidade(unidade);
     selSetor.innerHTML = '<option value="">Selecione o Setor...</option>';
     (dados || []).forEach(s => {
-      selSetor.innerHTML += `<option value="${s.setor}">${s.setor}</option>`;
+      selSetor.innerHTML += `<option value="${escHtml(s.setor)}">${escHtml(s.setor)}</option>`;
     });
     selSetor.innerHTML += '<option value="Outro">Outro Setor</option>';
   } catch (e) {

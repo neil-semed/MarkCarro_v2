@@ -211,7 +211,7 @@ function _preencherFiltrosRel() {
     cacheSolicitacoesRel.forEach(s => { const a = String(s.data_viagem || '').slice(0, 4); if (/^\d{4}$/.test(a)) anos.add(a); });
     (typeof cacheKmRel !== 'undefined' ? cacheKmRel : []).forEach(r => { const a = String(r.data || '').slice(0, 4); if (/^\d{4}$/.test(a)) anos.add(a); });
     const lista = [...anos].sort().reverse();
-    selAno.innerHTML = '<option value="">Todos</option>' + lista.map(a => `<option value="${a}">${a}</option>`).join('');
+    selAno.innerHTML = '<option value="">Todos</option>' + lista.map(a => `<option value="${escHtml(a)}">${escHtml(a)}</option>`).join('');
     if (lista.includes(anoAtual)) selAno.value = anoAtual;
   }
 
@@ -230,37 +230,37 @@ function _preencherFiltrosRel() {
     const unidades = (cacheUnidadesRel && cacheUnidadesRel.length)
       ? cacheUnidadesRel.map(u => u.nome).sort()
       : [...new Set(cacheSolicitacoesRel.map(s => s.unidade).filter(Boolean))].sort();
-    selUnidade.innerHTML = '<option value="">Todas</option>' + unidades.map(u => `<option value="${u}">${u}</option>`).join('');
+    selUnidade.innerHTML = '<option value="">Todas</option>' + unidades.map(u => `<option value="${escHtml(u)}">${escHtml(u)}</option>`).join('');
   }
 
   const selSetor = document.getElementById('rel-filtro-setor');
   if (selSetor) {
     const setores = [...new Set(cacheSolicitacoesRel.map(s => s.setor).filter(Boolean))].sort();
-    selSetor.innerHTML = '<option value="">Todos</option>' + setores.map(s => `<option value="${s}">${s}</option>`).join('');
+    selSetor.innerHTML = '<option value="">Todos</option>' + setores.map(s => `<option value="${escHtml(s)}">${escHtml(s)}</option>`).join('');
   }
 
   const selTipo = document.getElementById('rel-filtro-tipo-viagem');
   if (selTipo) {
     const tipos = [...new Set(cacheSolicitacoesRel.map(s => s.tipo_viagem || 'Comum'))].sort();
-    selTipo.innerHTML = '<option value="">Todos</option>' + tipos.map(t => `<option value="${t}">${t}</option>`).join('');
+    selTipo.innerHTML = '<option value="">Todos</option>' + tipos.map(t => `<option value="${escHtml(t)}">${escHtml(t)}</option>`).join('');
   }
 
   const selCondutor = document.getElementById('rel-filtro-condutor');
   if (selCondutor) {
     const ordenados = cacheCondutoresRel.slice().sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
-    selCondutor.innerHTML = '<option value="">Todos</option>' + ordenados.map(c => `<option value="${c.email}">${c.nome}</option>`).join('');
+    selCondutor.innerHTML = '<option value="">Todos</option>' + ordenados.map(c => `<option value="${escHtml(c.email)}">${escHtml(c.nome)}</option>`).join('');
   }
 
   const selVeiculo = document.getElementById('rel-filtro-veiculo');
   if (selVeiculo) {
     const placas = [...new Set(cacheCondutoresRel.map(c => c.placa).filter(Boolean))].sort();
-    selVeiculo.innerHTML = '<option value="">Todos</option>' + placas.map(p => `<option value="${p}">${p}</option>`).join('');
+    selVeiculo.innerHTML = '<option value="">Todos</option>' + placas.map(p => `<option value="${escHtml(p)}">${escHtml(p)}</option>`).join('');
   }
 
   const selCoop = document.getElementById('rel-filtro-cooperativa');
   if (selCoop) {
     const ordenadas = cacheCooperativasRel.slice().sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
-    selCoop.innerHTML = '<option value="">Todas</option>' + ordenadas.map(c => `<option value="${c.id}">${c.nome}</option>`).join('');
+    selCoop.innerHTML = '<option value="">Todas</option>' + ordenadas.map(c => `<option value="${c.id}">${escHtml(c.nome)}</option>`).join('');
   }
 }
 

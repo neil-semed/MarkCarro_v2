@@ -135,12 +135,12 @@ function _renderizarHojeEProximasDashCond() {
             <p class="trip-time">${formatarHoraBR(s.hora_saida)}${s.hora_retorno ? ` <span class="text-slate-300">–</span> ${formatarHoraBR(s.hora_retorno)}` : ''}</p>
             <p class="text-xs text-slate-500 mt-0.5">${formatarDataBR(s.data_viagem)}</p>
           </div>
-          <span class="badge ${classeStatus(s.status)} shrink-0">${s.status}</span>
+          <span class="badge ${classeStatus(s.status)} shrink-0">${escHtml(s.status)}</span>
         </div>
         <span class="trip-tag mt-2 inline-block">${papelIdaVoltaHtml(papel)}</span>
         <div class="trip-route">
-          <div class="trip-route-point origem"><span class="trip-route-label">Origem</span>${s.origem || '—'}${htmlVerMapa(s.origem_mapa)}</div>
-          <div class="trip-route-point destino"><span class="trip-route-label">Destino</span>${s.destino || '—'}${htmlVerMapa(s.destino_mapa)}</div>
+          <div class="trip-route-point origem"><span class="trip-route-label">Origem</span>${escHtml(s.origem || '—')}${htmlVerMapa(s.origem_mapa)}</div>
+          <div class="trip-route-point destino"><span class="trip-route-label">Destino</span>${escHtml(s.destino || '—')}${htmlVerMapa(s.destino_mapa)}</div>
         </div>
       </div>`;
   }).join('');
@@ -177,13 +177,13 @@ function renderizarViagensHojeDashCond(hoje) {
           <div>
             <p class="trip-time">${formatarHoraBR(s.hora_saida)}${s.hora_retorno ? ` <span class="text-slate-300">–</span> ${formatarHoraBR(s.hora_retorno)}` : ''}</p>
           </div>
-          <span class="badge ${classeStatus(s.status)} shrink-0">${s.status}</span>
+          <span class="badge ${classeStatus(s.status)} shrink-0">${escHtml(s.status)}</span>
         </div>
         ${ehUltimaHora ? `<div class="trip-meta-row" style="color:#c2410c;"><span aria-hidden="true">⚠️</span><span class="font-semibold">Atribuição de última hora - agendada hoje para hoje</span></div>` : ''}
         <span class="trip-tag mt-2 inline-block">${papelIdaVoltaHtml(papel)}</span>
         <div class="trip-route">
-          <div class="trip-route-point origem"><span class="trip-route-label">Origem</span>${s.origem || '—'}${htmlVerMapa(s.origem_mapa)}</div>
-          <div class="trip-route-point destino"><span class="trip-route-label">Destino</span>${s.destino || '—'}${htmlVerMapa(s.destino_mapa)}</div>
+          <div class="trip-route-point origem"><span class="trip-route-label">Origem</span>${escHtml(s.origem || '—')}${htmlVerMapa(s.origem_mapa)}</div>
+          <div class="trip-route-point destino"><span class="trip-route-label">Destino</span>${escHtml(s.destino || '—')}${htmlVerMapa(s.destino_mapa)}</div>
         </div>
       </div>`;
   }).join('');

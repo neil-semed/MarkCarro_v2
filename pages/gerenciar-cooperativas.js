@@ -27,7 +27,7 @@ async function carregarGerenciarCooperativas() {
     // "Carregando..." pra sempre, já que nada reescrevia o conteúdo do
     // tbody depois disso.
     console.error('Erro ao carregar cooperativas:', e);
-    tbody.innerHTML = `<tr><td colspan="5" class="text-center text-red-500 py-8">Erro ao carregar cooperativas.<br><span class="text-xs text-slate-500">${e.message || ''}</span><br><button class="btn-outline text-xs py-1.5 px-2.5 mt-2" onclick="carregarGerenciarCooperativas()">Tentar de novo</button></td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="5" class="text-center text-red-500 py-8">Erro ao carregar cooperativas.<br><span class="text-xs text-slate-500">${escHtml(e.message || '')}</span><br><button class="btn-outline text-xs py-1.5 px-2.5 mt-2" onclick="carregarGerenciarCooperativas()">Tentar de novo</button></td></tr>`;
     Components.Toast.error('Erro ao carregar cooperativas');
   }
 }
@@ -81,9 +81,9 @@ function renderizarTabelaCooperativas(cooperativas) {
         </div>`;
     return `
     <tr>
-      <td class="table-td">${c.nome}${selo}</td>
-      <td class="table-td">${c.email || ''}</td>
-      <td class="table-td">${c.telefone || ''}</td>
+      <td class="table-td">${escHtml(c.nome)}${selo}</td>
+      <td class="table-td">${escHtml(c.email || '')}</td>
+      <td class="table-td">${escHtml(c.telefone || '')}</td>
       <td class="table-td"><span class="badge ${c.ativo ? 'badge-confirmada' : 'badge-cancelada'}">${c.ativo ? 'Ativa' : 'Bloqueada'}</span></td>
       <td class="table-td">${acoes}</td>
     </tr>`;

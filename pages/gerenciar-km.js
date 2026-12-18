@@ -14,7 +14,7 @@ function preencherSelectCondutoresKm() {
   if (!select) return;
   select.innerHTML = '<option value="">Selecione...</option>';
   cacheCondutores.forEach(c => {
-    select.innerHTML += `<option value="${c.email}">${c.nome} (${c.capacidade || ''})</option>`;
+    select.innerHTML += `<option value="${escHtml(c.email)}">${escHtml(c.nome)} (${c.capacidade || ''})</option>`;
   });
 }
 
@@ -27,7 +27,7 @@ function preencherFiltroCondutorKm() {
   if (!select) return;
   const atual = select.value;
   select.innerHTML = '<option value="">Todos</option>' +
-    cacheCondutores.map(c => `<option value="${c.email}">${c.nome} (${c.capacidade || ''})</option>`).join('');
+    cacheCondutores.map(c => `<option value="${escHtml(c.email)}">${escHtml(c.nome)} (${c.capacidade || ''})</option>`).join('');
   if (atual) select.value = atual;
 }
 
@@ -51,7 +51,7 @@ function preencherAnosKmGestor() {
   if (!sel) return;
   const atual = sel.value;
   const anos = [...new Set(cacheRegistrosKmGestor.map(r => String(r.data || '').slice(0, 4)).filter(a => /^\d{4}$/.test(a)))].sort().reverse();
-  sel.innerHTML = '<option value="">Todos</option>' + anos.map(a => `<option value="${a}">${a}</option>`).join('');
+  sel.innerHTML = '<option value="">Todos</option>' + anos.map(a => `<option value="${escHtml(a)}">${escHtml(a)}</option>`).join('');
   if (anos.includes(atual)) sel.value = atual;
 }
 
@@ -172,7 +172,7 @@ function renderizarRegistrosKmGestor(dados) {
           <div class="flex gap-2 items-center">
             <select id="km-vincular-${r._driver_id}" class="text-xs border border-slate-300 rounded px-1.5 py-1">
               <option value="">Vincular a...</option>
-              ${cacheCondutores.map(c => `<option value="${c.email}">${c.nome}</option>`).join('')}
+              ${cacheCondutores.map(c => `<option value="${escHtml(c.email)}">${escHtml(c.nome)}</option>`).join('')}
             </select>
             <button class="btn-warning text-xs py-1.5 px-2.5" onclick="vincularMotoristaKmGestor('${r._driver_id}')">Vincular</button>
             <button class="btn-danger text-xs py-1.5 px-2.5" onclick="excluirKmGestor('${r.id}')">Excluir</button>
@@ -190,7 +190,7 @@ function renderizarRegistrosKmGestor(dados) {
     return `
     <tr>
       <td>${formatarDataBR(r.data)}</td>
-      <td>${condutor?.nome || r.email_condutor}</td>
+      <td>${escHtml(condutor?.nome || r.email_condutor)}</td>
       <td>${r.km_inicial}</td>
       <td>${r.km_final || ''}</td>
       <td>${r.km_final ? r.km_final - r.km_inicial : ''}</td>

@@ -63,7 +63,7 @@ function preencherFiltrosDashboard() {
   if (selAno) {
     const anoAtual = selAno.value;
     const anos = _anosDisponiveisDashboard();
-    selAno.innerHTML = '<option value="">Todos</option>' + anos.map(a => `<option value="${a}">${a}</option>`).join('');
+    selAno.innerHTML = '<option value="">Todos</option>' + anos.map(a => `<option value="${escHtml(a)}">${escHtml(a)}</option>`).join('');
     if (anos.includes(anoAtual)) selAno.value = anoAtual;
   }
 
@@ -75,15 +75,15 @@ function preencherFiltrosDashboard() {
     ? cacheUnidades.slice().sort()
     : [...new Set(cacheSolicitacoesDashboard.map(s => s.unidade).filter(Boolean))].sort();
   selUnidade.innerHTML = '<option value="">Todas</option>' +
-    unidades.map(u => `<option value="${u}">${u}</option>`).join('');
+    unidades.map(u => `<option value="${escHtml(u)}">${escHtml(u)}</option>`).join('');
 
   const setores = [...new Set(cacheSolicitacoesDashboard.map(s => s.setor).filter(Boolean))].sort();
   selSetor.innerHTML = '<option value="">Todos</option>' +
-    setores.map(s => `<option value="${s}">${s}</option>`).join('');
+    setores.map(s => `<option value="${escHtml(s)}">${escHtml(s)}</option>`).join('');
 
   const condutoresOrdenados = cacheCondutores.slice().sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
   selCondutor.innerHTML = '<option value="">Todos</option>' +
-    condutoresOrdenados.map(c => `<option value="${c.email}">${c.nome}</option>`).join('');
+    condutoresOrdenados.map(c => `<option value="${escHtml(c.email)}">${escHtml(c.nome)}</option>`).join('');
 
   // Restaura a seleção anterior, se ainda existir entre as opções (evita
   // "resetar" os filtros toda vez que o botão Atualizar é usado).
@@ -251,7 +251,7 @@ function renderizarDashboardGestor(solicitacoes, registrosKm) {
             <div class="flex items-center justify-between gap-2 text-sm mb-1">
               <span class="flex items-center gap-2 min-w-0">
                 <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${cor};"></span>
-                <span class="text-slate-700 truncate">${setor}</span>
+                <span class="text-slate-700 truncate">${escHtml(setor)}</span>
               </span>
               <span class="text-slate-500 shrink-0">${pct}% <span class="text-slate-400">(${qtd})</span></span>
             </div>
@@ -351,9 +351,9 @@ function renderizarDashboardGestor(solicitacoes, registrosKm) {
         return `
           <div class="leader-row">
             <span class="text-xs font-bold text-slate-400 w-5 text-center shrink-0">${i + 1}º</span>
-            <span class="leader-avatar" style="background:${cor};">${obterIniciais(nome)}</span>
+            <span class="leader-avatar" style="background:${cor};">${escHtml(obterIniciais(nome))}</span>
             <span class="min-w-0 flex-1">
-              <span class="block text-sm font-medium text-slate-800 truncate">${nome}</span>
+              <span class="block text-sm font-medium text-slate-800 truncate">${escHtml(nome)}</span>
               <span class="block text-xs text-slate-400">${_pctDashboard(km, totalKmLeaderboard)}% do total do grupo</span>
             </span>
             <span class="text-sm font-semibold text-slate-700 shrink-0">${Math.round(km).toLocaleString('pt-BR')} km</span>

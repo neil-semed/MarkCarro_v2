@@ -56,12 +56,12 @@ function renderizarTabelaUnidades(unidades) {
 
   tbody.innerHTML = unidades.map(u => `
     <tr>
-      <td class="table-td">${u.nome}</td>
-      <td class="table-td">${u.sigla || '—'}</td>
-      <td class="table-td">${u.tipo || '—'}</td>
-      <td class="table-td">${u.endereco || ''}</td>
-      <td class="table-td">${u.telefone || ''}</td>
-      <td class="table-td">${u.email || ''}</td>
+      <td class="table-td">${escHtml(u.nome)}</td>
+      <td class="table-td">${escHtml(u.sigla || '—')}</td>
+      <td class="table-td">${escHtml(u.tipo || '—')}</td>
+      <td class="table-td">${escHtml(u.endereco || '')}</td>
+      <td class="table-td">${escHtml(u.telefone || '')}</td>
+      <td class="table-td">${escHtml(u.email || '')}</td>
       <td class="table-td"><span class="badge ${u.ativo ? 'badge-confirmada' : 'badge-cancelada'}">${u.ativo ? 'Ativa' : 'Inativa'}</span></td>
       <td class="table-td">
         <div class="flex gap-2">
@@ -84,7 +84,7 @@ function preencherFiltroUnidades() {
   const atual = sel.value;
   const nomes = cacheUnidadesGerenciar.map(u => u.nome).sort();
   sel.innerHTML = '<option value="">Todas as Unidades</option>' +
-    nomes.map(n => `<option value="${n}">${n}</option>`).join('');
+    nomes.map(n => `<option value="${escHtml(n)}">${escHtml(n)}</option>`).join('');
   if (nomes.includes(atual)) sel.value = atual;
 }
 
@@ -175,14 +175,14 @@ function preencherDropdownsSetor() {
   if (selUnidade) {
     const atual = selUnidade.value;
     selUnidade.innerHTML = '<option value="">Selecione...</option>' +
-      cacheUnidadesGerenciar.map(u => `<option value="${u.nome}">${u.nome}</option>`).join('');
+      cacheUnidadesGerenciar.map(u => `<option value="${escHtml(u.nome)}">${escHtml(u.nome)}</option>`).join('');
     if (atual) selUnidade.value = atual;
   }
   if (selTipo) {
     const atual = selTipo.value;
     const tipos = [...new Set(cacheUnidadesGerenciar.map(u => u.tipo).filter(Boolean))].sort();
     selTipo.innerHTML = '<option value="">Selecione...</option>' +
-      tipos.map(t => `<option value="${t}">${t}</option>`).join('');
+      tipos.map(t => `<option value="${escHtml(t)}">${escHtml(t)}</option>`).join('');
     if (atual) selTipo.value = atual;
   }
 }
@@ -224,7 +224,7 @@ function editarSetor(id) {
   document.getElementById('bloco-setor-tipo').classList.add('hidden');
   document.getElementById('bloco-setor-unidade').classList.remove('hidden');
   const selUnidade = document.getElementById('setor-unidade');
-  selUnidade.innerHTML = `<option value="${s.unidade}">${s.unidade}</option>`;
+  selUnidade.innerHTML = `<option value="${escHtml(s.unidade)}">${escHtml(s.unidade)}</option>`;
   selUnidade.value = s.unidade;
 
   document.getElementById('titulo-form-setor').textContent = 'Editar Setor';
@@ -307,9 +307,9 @@ function renderizarTabelaSetores(lista) {
 
   tbody.innerHTML = lista.map(s => `
     <tr>
-      <td class="table-td">${s.unidade}</td>
-      <td class="table-td">${s.setor}</td>
-      <td class="table-td">${s.email || ''}</td>
+      <td class="table-td">${escHtml(s.unidade)}</td>
+      <td class="table-td">${escHtml(s.setor)}</td>
+      <td class="table-td">${escHtml(s.email || '')}</td>
       <td class="table-td">
         <div class="flex gap-2">
           <button class="btn-azul-claro text-xs py-1.5 px-2.5" onclick="editarSetor(${s.id})">Editar</button>

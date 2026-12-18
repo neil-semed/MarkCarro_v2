@@ -91,7 +91,7 @@ async function preencherSelectPerfilAcessoTipo(selectId, tipo) {
   await carregarPerfisAcessoTodos();
   const atual = sel.value;
   sel.innerHTML = '<option value="">Acesso total (sem restrição)</option>' +
-    _cachePerfisAcessoTodos.filter(p => p.tipo_usuario === tipo).map(p => `<option value="${p.id}">${p.nome}${p.bloqueado ? ' (bloqueado)' : ''}</option>`).join('');
+    _cachePerfisAcessoTodos.filter(p => p.tipo_usuario === tipo).map(p => `<option value="${p.id}">${escHtml(p.nome)}${p.bloqueado ? ' (bloqueado)' : ''}</option>`).join('');
   if (atual) sel.value = atual;
 }
 
@@ -110,7 +110,7 @@ async function carregarGerenciarPerfisAcesso() {
     // supabase_criar_perfis_acesso.sql) ou RLS bloqueando - sem isso, a
     // tabela ficava travada no spinner pra sempre.
     console.error('Erro ao carregar perfis de acesso:', e);
-    tbody.innerHTML = `<tr><td colspan="5" class="text-center text-red-500 py-8">Erro ao carregar perfis de acesso.<br><span class="text-xs text-slate-500">${e.message || ''}</span><br><button class="btn-outline text-xs py-1.5 px-2.5 mt-2" onclick="carregarGerenciarPerfisAcesso()">Tentar de novo</button></td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="5" class="text-center text-red-500 py-8">Erro ao carregar perfis de acesso.<br><span class="text-xs text-slate-500">${escHtml(e.message || '')}</span><br><button class="btn-outline text-xs py-1.5 px-2.5 mt-2" onclick="carregarGerenciarPerfisAcesso()">Tentar de novo</button></td></tr>`;
     Components.Toast.error('Erro ao carregar perfis de acesso');
   }
 }
@@ -125,7 +125,7 @@ function preencherDropdownUnidadePerfilAcesso() {
   if (!sel) return;
   const atual = sel.value;
   sel.innerHTML = '<option value="">Selecione a Unidade...</option>' +
-    (cacheUnidades || []).map(u => `<option value="${u}">${u}</option>`).join('');
+    (cacheUnidades || []).map(u => `<option value="${escHtml(u)}">${escHtml(u)}</option>`).join('');
   if (atual && (cacheUnidades || []).includes(atual)) sel.value = atual;
 }
 
@@ -142,7 +142,7 @@ async function carregarSetoresPerfilAcesso(setorSelecionado) {
   try {
     const dados = await listarSetoresPorUnidade(unidade);
     selSetor.innerHTML = '<option value="">Selecione o Setor...</option>' +
-      (dados || []).map(s => `<option value="${s.setor}">${s.setor}</option>`).join('');
+      (dados || []).map(s => `<option value="${escHtml(s.setor)}">${escHtml(s.setor)}</option>`).join('');
     // CORREÇÃO ("perfil de acesso / setor não está carregando dropdown"):
     // se o Setor gravado neste perfil não bate com NENHUMA opção vinda de
     // tabelas_apoio (ex.: perfil salvo quando este campo ainda era texto
@@ -215,7 +215,7 @@ function renderizarTabelaPerfisAcesso(perfis) {
     const edicao = Array.isArray(p.telas_edicao) ? p.telas_edicao : [];
     const labelsTelas = telas.map(id => {
       const t = _telasDoTipo(p.tipo_usuario || 'admin').find(x => x.id === id);
-      const label = t?.label || id;
+      const label = escHtml(t?.label || id);
       if (t?.nivel === 'editavel') {
         return edicao.includes(id)
           ? `${label}<span class="tag-nivel-editor">editor</span>`
@@ -223,10 +223,10 @@ function renderizarTabelaPerfisAcesso(perfis) {
       }
       return label;
     }).join(', ') || '—';
-    const vinculo = [p.unidade, p.setor].filter(Boolean).join(' / ') || '—';
+    const vinculo = escHtml([p.unidade, p.setor].filter(Boolean).join(' / ') || '—');
     return `
     <tr>
-      <td class="table-td">${p.nome}<div class="text-xs text-slate-500">${ROTULO_TIPO_PERFIL[p.tipo_usuario || 'admin'] || 'Administrador'}</div></td>
+      <td class="table-td">${escHtml(p.nome)}<div class="text-xs text-slate-500">${ROTULO_TIPO_PERFIL[p.tipo_usuario || 'admin'] || 'Administrador'}</div></td>
       <td class="table-td">${vinculo}</td>
       <td class="table-td text-xs">${labelsTelas}</td>
       <td class="table-td"><span class="badge ${p.bloqueado ? 'badge-cancelada' : 'badge-confirmada'}">${p.bloqueado ? 'Bloqueado' : 'Ativo'}</span></td>
@@ -281,7 +281,7 @@ async function editarPerfilAcesso(id) {
   // mesmo com o perfil já tendo Unidade/Setor gravados. Mesma correção do
   // Setor logo abaixo: adiciona o valor salvo como opção extra.
   if (p.unidade && selUnidade.value !== p.unidade) {
-    selUnidade.insertAdjacentHTML('beforeend', `<option value="${p.unidade}">${p.unidade} (não cadastrada em Gerenciar Unidades)</option>`);
+    selUnidade.insertAdjacentHTML('beforeend', `<option value="${escHtml(p.unidade)}">${escHtml(p.unidade)} (não cadastrada em Gerenciar Unidades)</option>`);
     selUnidade.value = p.unidade;
   }
 

@@ -38,7 +38,7 @@ function _popularFiltroDestinoViagensDoDia(dados) {
   const valorAtual = sel.value;
   const destinos = Array.from(new Set(dados.map(s => s.destino).filter(Boolean))).sort();
   sel.innerHTML = '<option value="">Todos os destinos</option>' +
-    destinos.map(d => `<option value="${d}">${d}</option>`).join('');
+    destinos.map(d => `<option value="${escHtml(d)}">${escHtml(d)}</option>`).join('');
   if (destinos.includes(valorAtual)) sel.value = valorAtual;
 }
 
@@ -109,11 +109,11 @@ function _linhasMotoristaViagensDoDia(s) {
   const emailVolta = s.condutor_volta || '';
   if (!emailIda && !emailVolta) return ['Sem motorista escalado'];
   if (emailIda && emailVolta && emailIda === emailVolta) {
-    return [`Ida e Volta - ${_condutorInfoViagensDoDia(emailIda)}`];
+    return [`Ida e Volta - ${escHtml(_condutorInfoViagensDoDia(emailIda))}`];
   }
   const linhas = [];
-  if (emailIda) linhas.push(`Ida - ${_condutorInfoViagensDoDia(emailIda)}`);
-  if (emailVolta) linhas.push(`Volta - ${_condutorInfoViagensDoDia(emailVolta)}`);
+  if (emailIda) linhas.push(`Ida - ${escHtml(_condutorInfoViagensDoDia(emailIda))}`);
+  if (emailVolta) linhas.push(`Volta - ${escHtml(_condutorInfoViagensDoDia(emailVolta))}`);
   return linhas;
 }
 
@@ -138,13 +138,13 @@ function renderizarViagensDoDia(dados) {
         <div>
           <p class="trip-time">${formatarHoraBR(s.hora_saida)}${s.hora_retorno ? ` <span class="text-slate-300">–</span> ${formatarHoraBR(s.hora_retorno)}` : ''}</p>
         </div>
-        <span class="badge ${classeStatus(s.status)} shrink-0">${s.status}</span>
+        <span class="badge ${classeStatus(s.status)} shrink-0">${escHtml(s.status)}</span>
       </div>
       <div class="trip-route">
-        <div class="trip-route-point origem"><span class="trip-route-label">Origem</span>${s.origem || '—'}${htmlVerMapa(s.origem_mapa)}</div>
-        <div class="trip-route-point destino"><span class="trip-route-label">Destino</span>${s.destino || '—'}${htmlVerMapa(s.destino_mapa)}</div>
+        <div class="trip-route-point origem"><span class="trip-route-label">Origem</span>${escHtml(s.origem || '—')}${htmlVerMapa(s.origem_mapa)}</div>
+        <div class="trip-route-point destino"><span class="trip-route-label">Destino</span>${escHtml(s.destino || '—')}${htmlVerMapa(s.destino_mapa)}</div>
       </div>
-      <div class="trip-meta-row">${IconesViagem.usuario}<span>${nomeSolicitante(s)}${telefoneSolicitante(s) ? ` · ${telefoneSolicitante(s)}` : ''}</span></div>
+      <div class="trip-meta-row">${IconesViagem.usuario}<span>${escHtml(nomeSolicitante(s))}${telefoneSolicitante(s) ? ` · ${escHtml(telefoneSolicitante(s))}` : ''}</span></div>
       ${_linhasMotoristaViagensDoDia(s).map(linha => `<div class="trip-meta-row">${IconesViagem.carro}<span>${linha}</span></div>`).join('')}
     </div>
   `).join('');

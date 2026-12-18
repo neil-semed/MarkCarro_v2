@@ -104,11 +104,11 @@ function _linhaTabelaSolicitacaoSetor(s) {
   // renomeado em index.html).
   return `
     <tr>
-      <td style="max-width:170px; overflow-wrap:break-word;">${s.nome_ext || s.email_solicitante || ''}</td>
+      <td style="max-width:170px; overflow-wrap:break-word;">${escHtml(s.nome_ext || s.email_solicitante || '')}</td>
       <td>${formatarDataBR(s.data_viagem)}</td>
       <td>${formatarHoraBR(s.hora_saida)} - ${formatarHoraBR(s.hora_retorno)}</td>
-      <td style="max-width:200px; overflow-wrap:break-word;">${s.origem}${htmlVerMapa(s.origem_mapa)} → ${s.destino}${htmlVerMapa(s.destino_mapa)}</td>
-      <td><span class="badge ${classeStatus(s.status)}">${s.status}</span></td>
+      <td style="max-width:200px; overflow-wrap:break-word;">${escHtml(s.origem)}${htmlVerMapa(s.origem_mapa)} → ${escHtml(s.destino)}${htmlVerMapa(s.destino_mapa)}</td>
+      <td><span class="badge ${classeStatus(s.status)}">${escHtml(s.status)}</span></td>
       <td>${infoCondutorParaSolicitante(s).join('<br>')}</td>
       <td style="max-width:150px">
         <!-- PEDIDO DO USUÁRIO ("alinhe os botões"): largura fixa (140px)
@@ -177,11 +177,11 @@ function infoCondutorParaSolicitante(s) {
   const emailVolta = s.condutor_volta || '';
   if (!emailIda && !emailVolta) return ['Condutor ainda não atribuído'];
   if (emailIda && emailVolta && emailIda === emailVolta) {
-    return [`${papelIdaVoltaHtml('Ida e Volta')}: ${descreverCondutor(emailIda)}`];
+    return [`${papelIdaVoltaHtml('Ida e Volta')}: ${escHtml(descreverCondutor(emailIda))}`];
   }
   const linhas = [];
-  if (emailIda) linhas.push(`${IDA_DESTAQUE}: ${descreverCondutor(emailIda)}`);
-  if (emailVolta) linhas.push(`${VOLTA_DESTAQUE}: ${descreverCondutor(emailVolta)}`);
+  if (emailIda) linhas.push(`${IDA_DESTAQUE}: ${escHtml(descreverCondutor(emailIda))}`);
+  if (emailVolta) linhas.push(`${VOLTA_DESTAQUE}: ${escHtml(descreverCondutor(emailVolta))}`);
   return linhas;
 }
 
@@ -301,9 +301,9 @@ function _linhaTabelaMinhasSolic(s) {
       <td>${formatarDataHoraBR(s.data_solicitacao)}</td>
       <td>${formatarDataBR(s.data_viagem)}</td>
       <td>${formatarHoraBR(s.hora_saida)} - ${formatarHoraBR(s.hora_retorno)}</td>
-      <td style="max-width:200px; overflow-wrap:break-word;">${s.origem}${htmlVerMapa(s.origem_mapa)} → ${s.destino}${htmlVerMapa(s.destino_mapa)}</td>
-      <td style="max-width:200px; overflow-wrap:break-word;">${s.justificativa || ''}</td>
-      <td><span class="badge ${classeStatus(s.status)}">${s.status}</span> ${s.tipo_viagem === 'Motoboy' ? '<span class="badge badge-motoboy">🏍️ Motoboy</span>' : ''} ${_mostraBadgeEditado(s) ? '<span class="badge badge-editado">Editado</span>' : ''}</td>
+      <td style="max-width:200px; overflow-wrap:break-word;">${escHtml(s.origem)}${htmlVerMapa(s.origem_mapa)} → ${escHtml(s.destino)}${htmlVerMapa(s.destino_mapa)}</td>
+      <td style="max-width:200px; overflow-wrap:break-word;">${escHtml(s.justificativa || '')}</td>
+      <td><span class="badge ${classeStatus(s.status)}">${escHtml(s.status)}</span> ${s.tipo_viagem === 'Motoboy' ? '<span class="badge badge-motoboy">🏍️ Motoboy</span>' : ''} ${_mostraBadgeEditado(s) ? '<span class="badge badge-editado">Editado</span>' : ''}</td>
       <td style="max-width:170px; overflow-wrap:break-word;">${infoCondutorParaSolicitante(s).join('<br>')}</td>
       <td style="max-width:150px;">
         <!-- PEDIDO DO USUÁRIO ("alinhe os botões"): largura fixa (140px)
@@ -339,19 +339,19 @@ function _cardMinhasSolic(s) {
             <p class="trip-time">${formatarHoraBR(s.hora_saida)}${s.hora_retorno ? ` <span class="text-slate-300">–</span> ${formatarHoraBR(s.hora_retorno)}` : ''}</p>
             <p class="text-sm font-medium text-slate-600 mt-0.5">${formatarDataBR(s.data_viagem)}</p>
           </div>
-          <span class="badge ${classeStatus(s.status)} shrink-0">${s.status}</span>
+          <span class="badge ${classeStatus(s.status)} shrink-0">${escHtml(s.status)}</span>
         </div>
         ${ehMotoboy ? '<span class="badge-motoboy-destaque mt-2 inline-block">🏍️ MOTOBOY</span>' : ''}
         ${_mostraBadgeEditado(s) ? '<span class="badge badge-editado mt-1 inline-block">Editado</span>' : ''}
         <div class="trip-route">
           <div class="trip-route-point origem">
-            <span class="trip-route-label">Origem</span>${s.origem || '—'}${htmlVerMapa(s.origem_mapa)}
+            <span class="trip-route-label">Origem</span>${escHtml(s.origem || '—')}${htmlVerMapa(s.origem_mapa)}
           </div>
           <div class="trip-route-point destino">
-            <span class="trip-route-label">Destino</span>${s.destino || '—'}${htmlVerMapa(s.destino_mapa)}
+            <span class="trip-route-label">Destino</span>${escHtml(s.destino || '—')}${htmlVerMapa(s.destino_mapa)}
           </div>
         </div>
-        ${s.justificativa ? `<div class="trip-meta-row"><span class="italic">${s.justificativa}</span></div>` : ''}
+        ${s.justificativa ? `<div class="trip-meta-row"><span class="italic">${escHtml(s.justificativa)}</span></div>` : ''}
         ${infoCondutorParaSolicitante(s).map(linha => `<div class="trip-meta-row">${IconesViagem.carro}<span>${linha}</span></div>`).join('')}
         ${ehMotoboy
           ? `<div class="trip-meta-row"><span class="icone-moto-motoboy" aria-hidden="true">🏍️</span><span>${s.qtd_pessoas || 1} documento${(s.qtd_pessoas || 1) === 1 ? '' : 's'}</span></div>`

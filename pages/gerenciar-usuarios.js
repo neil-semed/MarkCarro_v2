@@ -168,7 +168,7 @@ function preencherFiltrosUsuarios() {
   if (!selU) return;
   const vU = selU.value;
   const unidades = [...new Set(cacheUsuarios.map(u => u.unidade).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
-  selU.innerHTML = '<option value="">Todas as Unidades</option>' + unidades.map(n => `<option value="${n}">${n}</option>`).join('');
+  selU.innerHTML = '<option value="">Todas as Unidades</option>' + unidades.map(n => `<option value="${escHtml(n)}">${escHtml(n)}</option>`).join('');
   selU.value = unidades.includes(vU) ? vU : '';
   preencherFiltroSetorUsuarios();
 }
@@ -179,7 +179,7 @@ function preencherFiltroSetorUsuarios() {
   const unidade = document.getElementById('filtro-usu-unidade')?.value || '';
   const vS = selS.value;
   const setores = [...new Set(cacheUsuarios.filter(u => !unidade || u.unidade === unidade).map(u => u.setor).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
-  selS.innerHTML = '<option value="">Todos os Setores</option>' + setores.map(n => `<option value="${n}">${n}</option>`).join('');
+  selS.innerHTML = '<option value="">Todos os Setores</option>' + setores.map(n => `<option value="${escHtml(n)}">${escHtml(n)}</option>`).join('');
   selS.value = setores.includes(vS) ? vS : '';
 }
 
@@ -207,19 +207,19 @@ function renderizarTabelaUsuarios(usuarios) {
 
   tbody.innerHTML = usuarios.map(u => `
     <tr>
-      <td>${u.nome}</td>
-      <td>${u.email}</td>
-      <td>${u.telefone || ''}</td>
-      <td>${u.unidade || ''}</td>
-      <td>${u.setor || ''}</td>
+      <td>${escHtml(u.nome)}</td>
+      <td>${escHtml(u.email)}</td>
+      <td>${escHtml(u.telefone || '')}</td>
+      <td>${escHtml(u.unidade || '')}</td>
+      <td>${escHtml(u.setor || '')}</td>
       <td>${_ehResponsavelPeloSetor(u) ? '<span class="badge badge-confirmada">Responsável</span>' : ''}</td>
-      <td class="text-xs">${nomePerfilAcessoPorId(u.perfil_acesso_id)}</td>
+      <td class="text-xs">${escHtml(nomePerfilAcessoPorId(u.perfil_acesso_id))}</td>
       <td>${_statusConta(u)}</td>
       <td>
-        <button class="btn-azul-claro text-xs py-1.5 px-2.5" onclick="editarUsuario('${u.email}')">Editar</button>
+        <button class="btn-azul-claro text-xs py-1.5 px-2.5" onclick="editarUsuario('${escHtml(u.email)}')">Editar</button>
       </td>
       <td>
-        ${(u.situacao_conta && u.situacao_conta !== 'aprovado') ? '<span class="text-xs text-slate-400" title="Use Aprovar/Recusar no quadro acima">—</span>' : `<button class="${u.ativo ? 'btn-danger' : 'btn-success'} text-xs py-1.5 px-2.5" onclick="alternarAtivoUsuario('${u.email}', ${!u.ativo})">
+        ${(u.situacao_conta && u.situacao_conta !== 'aprovado') ? '<span class="text-xs text-slate-400" title="Use Aprovar/Recusar no quadro acima">—</span>' : `<button class="${u.ativo ? 'btn-danger' : 'btn-success'} text-xs py-1.5 px-2.5" onclick="alternarAtivoUsuario('${escHtml(u.email)}', ${!u.ativo})">
           ${u.ativo ? 'Bloquear' : 'Ativar'}
         </button>`}
       </td>
@@ -254,7 +254,7 @@ function preencherDropdownUnidadeUsuario() {
   if (!sel) return;
   const atual = sel.value;
   sel.innerHTML = '<option value="">Selecione a Unidade...</option>' +
-    (cacheUnidades || []).map(u => `<option value="${u}">${u}</option>`).join('');
+    (cacheUnidades || []).map(u => `<option value="${escHtml(u)}">${escHtml(u)}</option>`).join('');
   if (atual && (cacheUnidades || []).includes(atual)) sel.value = atual;
 }
 
@@ -274,7 +274,7 @@ async function carregarSetoresUsuario(setorSelecionado) {
   try {
     const dados = await listarSetoresPorUnidade(unidade);
     selSetor.innerHTML = '<option value="">Selecione o Setor...</option>' +
-      (dados || []).map(s => `<option value="${s.setor}">${s.setor}</option>`).join('');
+      (dados || []).map(s => `<option value="${escHtml(s.setor)}">${escHtml(s.setor)}</option>`).join('');
     if (setorSelecionado) selSetor.value = setorSelecionado;
   } catch (e) {
     console.error('Erro ao carregar setores:', e);
@@ -343,6 +343,7 @@ async function salvarUsuarioGestor() {
 
   if (!dados.nome || !dados.email) return Components.Toast.error('Nome e e-mail são obrigatórios');
   if (!emailOriginal && !dados.senha) return Components.Toast.error('Defina uma senha para novo usuário');
+  if (dados.senha) { const _eSenha = validarForcaSenha(dados.senha, dados.email); if (_eSenha) return Components.Toast.error(_eSenha); }
 
   try {
     const perfil = {
@@ -475,7 +476,7 @@ async function _preencherDropdownPerfisAcessoUsuarios() {
   }
   const atual = sel.value;
   sel.innerHTML = '<option value="">Acesso total (sem restrição)</option>' +
-    cachePerfisAcessoParaUsuarios.map(p => `<option value="${p.id}">${p.nome}${p.bloqueado ? ' (bloqueado)' : ''}</option>`).join('');
+    cachePerfisAcessoParaUsuarios.map(p => `<option value="${p.id}">${escHtml(p.nome)}${p.bloqueado ? ' (bloqueado)' : ''}</option>`).join('');
   if (atual) sel.value = atual;
 }
 
@@ -496,14 +497,14 @@ function renderizarTabelaUsuariosAdmin(usuarios) {
 
   tbody.innerHTML = usuarios.map(u => `
     <tr>
-      <td class="table-td">${u.nome}</td>
-      <td class="table-td">${u.email}</td>
-      <td class="table-td text-xs">${_nomePerfilAcessoUsuarios(u.perfil_acesso_id)}</td>
+      <td class="table-td">${escHtml(u.nome)}</td>
+      <td class="table-td">${escHtml(u.email)}</td>
+      <td class="table-td text-xs">${escHtml(_nomePerfilAcessoUsuarios(u.perfil_acesso_id))}</td>
       <td class="table-td">${_statusConta(u)}</td>
       <td class="table-td">
         <div class="flex gap-2">
-          <button class="btn-azul-claro text-xs py-1.5 px-2.5" onclick="editarUsuarioAdmin('${u.email}')">Editar</button>
-          <button class="${u.ativo ? 'btn-danger' : 'btn-success'} text-xs py-1.5 px-2.5" ${u.email === usuarioAtual?.email ? 'disabled title="Você não pode bloquear seu próprio acesso"' : ''} onclick="alternarAtivoUsuarioAdmin('${u.email}', ${!u.ativo})">${u.ativo ? 'Bloquear' : 'Ativar'}</button>
+          <button class="btn-azul-claro text-xs py-1.5 px-2.5" onclick="editarUsuarioAdmin('${escHtml(u.email)}')">Editar</button>
+          <button class="${u.ativo ? 'btn-danger' : 'btn-success'} text-xs py-1.5 px-2.5" ${u.email === usuarioAtual?.email ? 'disabled title="Você não pode bloquear seu próprio acesso"' : ''} onclick="alternarAtivoUsuarioAdmin('${escHtml(u.email)}', ${!u.ativo})">${u.ativo ? 'Bloquear' : 'Ativar'}</button>
         </div>
       </td>
     </tr>
@@ -530,6 +531,7 @@ async function salvarUsuarioAdmin() {
 
   if (!dados.nome || !dados.email) return Components.Toast.error('Nome e e-mail são obrigatórios');
   if (!emailOriginal && !dados.senha) return Components.Toast.error('Defina uma senha para novo administrador');
+  if (dados.senha) { const _eSenha = validarForcaSenha(dados.senha, dados.email); if (_eSenha) return Components.Toast.error(_eSenha); }
 
   try {
     if (emailOriginal) {
@@ -606,8 +608,8 @@ function renderizarTabelaDestinatariosRelatorio(destinatarios) {
 
   tbody.innerHTML = destinatarios.map(d => `
     <tr>
-      <td class="table-td">${d.nome || '—'}</td>
-      <td class="table-td">${d.email}</td>
+      <td class="table-td">${escHtml(d.nome || '—')}</td>
+      <td class="table-td">${escHtml(d.email)}</td>
       <td class="table-td"><span class="badge ${d.ativo ? 'badge-confirmada' : 'badge-cancelada'}">${d.ativo ? 'Ativo' : 'Inativo'}</span></td>
       <td class="table-td">
         <div class="flex gap-2">

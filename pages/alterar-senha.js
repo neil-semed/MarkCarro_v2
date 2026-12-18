@@ -34,7 +34,9 @@ async function salvarNovaSenha() {
   
   if (!atual || !nova || !confirm) return Components.Toast.error('Preencha todos os campos');
   if (nova !== confirm) return Components.Toast.error('As novas senhas não conferem');
-  if (nova.length < 6) return Components.Toast.error('A nova senha deve ter pelo menos 6 caracteres');
+  const erroSenhaNova = validarForcaSenha(nova, (window.usuarioAtual && window.usuarioAtual.email) || (typeof usuarioAtual !== 'undefined' && usuarioAtual ? usuarioAtual.email : ''));
+  if (erroSenhaNova) return Components.Toast.error(erroSenhaNova);
+  if (nova === atual) return Components.Toast.error('A nova senha deve ser diferente da atual.');
   
   try {
     // Supabase não tem API direta de "change password with current password"

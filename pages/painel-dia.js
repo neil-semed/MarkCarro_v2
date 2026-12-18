@@ -157,8 +157,8 @@ function renderizarPainelDoDia(lista) {
     const statusExibido = doBoraLa ? 'Confirmada' : (ehCancelado ? 'Cancelada' : s.status);
     // origem/destino/qtd_pessoas já vêm com os mesmos nomes de campo dos 2
     // lados (solicitacoes do MarkCarro e agenda-veiculos do Bora Lá).
-    const solicitante = doBoraLa ? (s.nome_solicitante || '') : nomeSolicitante(s);
-    const telefone = doBoraLa ? s.telefone_solicitante : telefoneSolicitante(s);
+    const solicitante = escHtml(doBoraLa ? (s.nome_solicitante || '') : nomeSolicitante(s));
+    const telefone = escHtml(doBoraLa ? s.telefone_solicitante : telefoneSolicitante(s));
 
     // PEDIDO DO USUÁRIO ("troque a cor do destaque do bora lá pra azul -
     // mantenha o carrinho"): corrida do Bora Lá usa a faixa/badge azul já
@@ -176,15 +176,15 @@ function renderizarPainelDoDia(lista) {
     // mostra tudo igual ao card nativo do motorista lá. Em versão antiga da
     // function (campos ainda não existem), some sozinho sem quebrar nada.
     const situacaoBoraLaHTML = doBoraLa && s.situacao_label
-      ? `<div class="mt-1 text-xs font-bold text-emerald-700">${s.situacao_label}</div>` : '';
+      ? `<div class="mt-1 text-xs font-bold text-emerald-700">${escHtml(s.situacao_label)}</div>` : '';
     const enderecoOrigemHTML = doBoraLa && s.endereco_origem
-      ? `<div class="text-xs text-slate-500">${s.endereco_origem}</div>` : '';
+      ? `<div class="text-xs text-slate-500">${escHtml(s.endereco_origem)}</div>` : '';
     const enderecoDestinoHTML = doBoraLa && s.endereco_destino
-      ? `<div class="text-xs text-slate-500">${s.endereco_destino}</div>` : '';
+      ? `<div class="text-xs text-slate-500">${escHtml(s.endereco_destino)}</div>` : '';
     const numeroViagensHTML = doBoraLa && s.numero_viagens
       ? `<div class="rounded-lg bg-emerald-50 px-3 py-2 text-left text-sm font-bold text-emerald-800">Número de viagens: ${String(s.numero_viagens).padStart(2, '0')}</div>` : '';
     const atfHTML = doBoraLa && s.atf_label
-      ? `<div class="trip-meta-row"><span class="text-slate-400">ATF:</span> ${s.atf_label}</div>` : '';
+      ? `<div class="trip-meta-row"><span class="text-slate-400">ATF:</span> ${escHtml(s.atf_label)}</div>` : '';
 
     // PEDIDO DO USUÁRIO ("a viagem criada hoje para hoje mesmo apresenta
     // destaque em dashboards - manter - dar o mesmo formato nesse tipo de
@@ -210,11 +210,11 @@ function renderizarPainelDoDia(lista) {
         ${situacaoBoraLaHTML}
         <div class="trip-route">
           <div class="trip-route-point origem">
-            <span class="trip-route-label">Origem</span>${s.origem || '—'}${htmlVerMapa(s.origem_mapa)}
+            <span class="trip-route-label">Origem</span>${escHtml(s.origem || '—')}${htmlVerMapa(s.origem_mapa)}
             ${enderecoOrigemHTML}
           </div>
           <div class="trip-route-point destino">
-            <span class="trip-route-label">Destino</span>${s.destino || '—'}${htmlVerMapa(s.destino_mapa)}
+            <span class="trip-route-label">Destino</span>${escHtml(s.destino || '—')}${htmlVerMapa(s.destino_mapa)}
             ${enderecoDestinoHTML}
           </div>
         </div>
@@ -224,7 +224,7 @@ function renderizarPainelDoDia(lista) {
           : `<div class="trip-meta-row">${IconesViagem.passageiros}<span>${s.qtd_pessoas || 1} passageiro${(s.qtd_pessoas || 1) === 1 ? '' : 's'}</span></div>`}
         ${numeroViagensHTML}
         ${atfHTML}
-        ${s.justificativa ? `<div class="trip-meta-row"><span class="italic">${s.justificativa}</span></div>` : ''}
+        ${s.justificativa ? `<div class="trip-meta-row"><span class="italic">${escHtml(s.justificativa)}</span></div>` : ''}
       </div>
     `;
   }).join('');

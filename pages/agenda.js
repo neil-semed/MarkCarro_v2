@@ -114,7 +114,7 @@ function popularFiltroSetorAgenda() {
   if (!sel) return;
   const atual = sel.value;
   const setores = [...new Set(cacheAgenda.map(s => s.setor).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
-  sel.innerHTML = '<option value="">Todos os setores</option>' + setores.map(x => `<option value="${String(x).replace(/"/g, '&quot;')}">${x}</option>`).join('');
+  sel.innerHTML = '<option value="">Todos os setores</option>' + setores.map(x => `<option value="${escHtml(x)}">${escHtml(x)}</option>`).join('');
   sel.value = setores.includes(atual) ? atual : '';
 }
 
@@ -183,17 +183,17 @@ function renderizarAgenda(dados) {
       <td class="table-td">${formatarDataBR(s.data_viagem)}</td>
       <td class="table-td">${formatarHoraBR(s.hora_saida)}</td>
       <td class="table-td">${formatarHoraBR(s.hora_retorno)}</td>
-      <td class="table-td">${s.origem || ''}</td>
-      <td class="table-td">${s.destino || ''}</td>
-      <td class="table-td">${nomeSolicitante(s)}</td>
-      <td class="table-td">${s.unidade || ''}</td>
-      <td class="table-td">${s.setor || ''}</td>
-      <td class="table-td">${s.justificativa || ''}</td>
-      <td class="table-td">${s.tipo_viagem || ''}</td>
+      <td class="table-td">${escHtml(s.origem || '')}</td>
+      <td class="table-td">${escHtml(s.destino || '')}</td>
+      <td class="table-td">${escHtml(nomeSolicitante(s))}</td>
+      <td class="table-td">${escHtml(s.unidade || '')}</td>
+      <td class="table-td">${escHtml(s.setor || '')}</td>
+      <td class="table-td">${escHtml(s.justificativa || '')}</td>
+      <td class="table-td">${escHtml(s.tipo_viagem || '')}</td>
       <td class="table-td">${s.qtd_pessoas ?? ''}</td>
-      <td class="table-td"><span class="badge ${classeStatus(s.status)}">${s.status || 'Pendente'}</span></td>
-      <td class="table-td">${condutorLabelAgenda(s.condutor_ida)}</td>
-      <td class="table-td">${condutorLabelAgenda(s.condutor_volta)}</td>
+      <td class="table-td"><span class="badge ${classeStatus(s.status)}">${escHtml(s.status || 'Pendente')}</span></td>
+      <td class="table-td">${escHtml(condutorLabelAgenda(s.condutor_ida))}</td>
+      <td class="table-td">${escHtml(condutorLabelAgenda(s.condutor_volta))}</td>
       <td class="table-td print:hidden">
         <button class="btn-outline text-xs py-1.5 px-2.5" onclick="abrirNoDashboard('${s.id}', '${s.data_viagem}')">Gerenciar</button>
       </td>

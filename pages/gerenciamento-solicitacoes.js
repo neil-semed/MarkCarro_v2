@@ -343,7 +343,7 @@ function renderizarTabelaGestorCompleta(dados) {
   }
 
   const opcoesCondutor = cacheCondutores.map(c =>
-    `<option value="${c.email}">${c.nome} (${c.capacidade || ''})</option>`
+    `<option value="${escHtml(c.email)}">${escHtml(c.nome)} (${c.capacidade || ''})</option>`
   ).join('');
 
   tbody.innerHTML = dados.map(s => {
@@ -385,15 +385,15 @@ function renderizarTabelaGestorCompleta(dados) {
         </select>
         <input type="text" value="${escGestor(v.destino)}" placeholder="Digite o local" class="input-field text-sm py-1.5 px-2 mt-1 hidden" onchange="marcarCampoAlteradoGestor('${s.id}', 'destino', this.value)">
       </td>
-      <td style="max-width:90px; white-space:normal; overflow-wrap:break-word;" title="${escGestor(nomeSolicitante(s))}">${nomeCurto}</td>
-      <td>${s.setor || ''}</td>
+      <td style="max-width:90px; white-space:normal; overflow-wrap:break-word;" title="${escGestor(nomeSolicitante(s))}">${escGestor(nomeCurto)}</td>
+      <td>${escHtml(s.setor || '')}</td>
       <!-- PEDIDO DO USUÁRIO: dar permissão pra editar a Justificativa aqui
            (antes era só texto fixo, sem como alterar) - segue o mesmo
            padrão desta tabela: fica pendente até clicar "Salvar". -->
       <td style="min-width:160px">
         <textarea rows="2" class="input-field text-sm py-1.5 px-2" style="min-width:150px" onchange="marcarCampoAlteradoGestor('${s.id}', 'justificativa', this.value)">${escGestor(v.justificativa)}</textarea>
       </td>
-      <td>${s.tipo_viagem}</td>
+      <td>${escHtml(s.tipo_viagem)}</td>
       <td style="min-width:96px"><input type="number" value="${v.qtd_pessoas}" class="input-field text-sm py-1.5 px-2" min="1" onchange="marcarCampoAlteradoGestor('${s.id}', 'qtd_pessoas', this.value)"></td>
       <td><span class="badge ${classeStatus(status)}">${status}</span></td>
       <!-- PEDIDO DO USUÁRIO ("colocar os botões abaixo de condutor ida e

@@ -23,7 +23,7 @@ async function carregarSecretariasCadastro() {
   try {
     const lista = await listarSecretariasPublicas();
     sel.innerHTML = '<option value="">Selecione a secretaria...</option>' +
-      lista.map(s => `<option value="${s.id}">${s.sigla ? s.sigla + ' - ' : ''}${s.nome}</option>`).join('');
+      lista.map(s => `<option value="${escHtml(s.id)}">${s.sigla ? escHtml(s.sigla) + ' - ' : ''}${escHtml(s.nome)}</option>`).join('');
     if (lista.length === 1) { sel.value = String(lista[0].id); carregarUnidadesCadastro(); }
   } catch (e) {
     console.error('Erro ao carregar secretarias:', e);
@@ -39,7 +39,7 @@ async function carregarUnidadesCadastro() {
   try {
     const unidades = await listarUnidadesDaSecretaria(sec);
     selUn.innerHTML = '<option value="">Selecione a Unidade...</option>' +
-      unidades.map(u => `<option value="${u}">${u}</option>`).join('') + '<option value="Outro">Outra Unidade</option>';
+      unidades.map(u => `<option value="${escHtml(u)}">${escHtml(u)}</option>`).join('') + '<option value="Outro">Outra Unidade</option>';
   } catch (e) {
     console.error('Erro ao carregar unidades:', e);
     selUn.innerHTML = '<option value="">Erro ao carregar</option>';
@@ -59,7 +59,7 @@ async function carregarSetoresCadastro() {
     const dados = await listarSetoresPorUnidade(unidade, document.getElementById('cad-secretaria').value);
     selSetor.innerHTML = '<option value="">Selecione o Setor...</option>';
     (dados || []).forEach(s => {
-      selSetor.innerHTML += `<option value="${s.setor}">${s.setor}</option>`;
+      selSetor.innerHTML += `<option value="${escHtml(s.setor)}">${escHtml(s.setor)}</option>`;
     });
     selSetor.innerHTML += '<option value="Outro">Outro Setor</option>';
   } catch (e) {
@@ -86,8 +86,9 @@ async function salvarCadastro() {
     return;
   }
   
-  if (senha.length < 6) {
-    Components.Toast.error('A senha deve ter pelo menos 6 caracteres');
+  const erroSenha = validarForcaSenha(senha, email);
+  if (erroSenha) {
+    Components.Toast.error(erroSenha);
     return;
   }
   

@@ -154,7 +154,7 @@ function _preencherFiltrosAvisosEnviados() {
   if (selAno) {
     const atual = selAno.value;
     const anos = [...new Set(_avisosEnviadosCache.map(r => _avisoAnoMes(r.data_hora)[0]).filter(Boolean))].sort().reverse();
-    selAno.innerHTML = '<option value="">Todos</option>' + anos.map(a => `<option value="${a}">${a}</option>`).join('');
+    selAno.innerHTML = '<option value="">Todos</option>' + anos.map(a => `<option value="${escHtml(a)}">${escHtml(a)}</option>`).join('');
     if (anos.includes(atual)) selAno.value = atual;
   }
   const selDest = document.getElementById('avenv-filtro-dest');

@@ -133,17 +133,17 @@ function popularFiltrosAgendaCondutor(dados) {
     .sort((a, b) => a.nome.localeCompare(b.nome));
 
   selMotorista.innerHTML = '<option value="">Todos os motoristas</option>' +
-    listaMotoristas.map(m => `<option value="${m.email}">${m.nome}</option>`).join('');
+    listaMotoristas.map(m => `<option value="${escHtml(m.email)}">${escHtml(m.nome)}</option>`).join('');
   if (listaMotoristas.some(m => m.email === valorMotorista)) selMotorista.value = valorMotorista;
 
   const origens = Array.from(new Set(dados.map(s => s.origem).filter(Boolean))).sort();
   selOrigem.innerHTML = '<option value="">Todas as origens</option>' +
-    origens.map(o => `<option value="${o}">${o}</option>`).join('');
+    origens.map(o => `<option value="${escHtml(o)}">${escHtml(o)}</option>`).join('');
   if (origens.includes(valorOrigem)) selOrigem.value = valorOrigem;
 
   const destinos = Array.from(new Set(dados.map(s => s.destino).filter(Boolean))).sort();
   selDestino.innerHTML = '<option value="">Todos os destinos</option>' +
-    destinos.map(d => `<option value="${d}">${d}</option>`).join('');
+    destinos.map(d => `<option value="${escHtml(d)}">${escHtml(d)}</option>`).join('');
   if (destinos.includes(valorDestino)) selDestino.value = valorDestino;
 }
 
@@ -259,11 +259,11 @@ function renderizarAgendaCondutor(dados, verTudo) {
       <td>${formatarDataBR(s.data_viagem)}</td>
       <td>${formatarHoraBR(s.hora_saida)}</td>
       <td>${formatarHoraBR(s.hora_retorno)}</td>
-      <td>${s.origem} → ${s.destino}${ultimaHora ? '<div class="text-xs font-semibold" style="color:#c2410c;">⚠️ Última hora - agendada hoje para hoje</div>' : ''}</td>
-      <td>${nomeSolicitante(s)}</td>
-      <td>${verTudo ? linhasEscalacaoCondutores(s).join('<br>') : papelOuEscalacao(s, verTudo)}</td>
-      <td>${s.justificativa || ''}</td>
-      <td><span class="badge ${classeStatus(s.status)}">${s.status}</span></td>
+      <td>${escHtml(s.origem)} → ${escHtml(s.destino)}${ultimaHora ? '<div class="text-xs font-semibold" style="color:#c2410c;">⚠️ Última hora - agendada hoje para hoje</div>' : ''}</td>
+      <td>${escHtml(nomeSolicitante(s))}</td>
+      <td>${verTudo ? linhasEscalacaoCondutores(s).map(escHtml).join('<br>') : escHtml(papelOuEscalacao(s, verTudo))}</td>
+      <td>${escHtml(s.justificativa || '')}</td>
+      <td><span class="badge ${classeStatus(s.status)}">${escHtml(s.status)}</span></td>
     </tr>
   `;
   }).join('');
@@ -282,22 +282,22 @@ function renderizarAgendaCondutor(dados, verTudo) {
             <p class="trip-time">${formatarHoraBR(s.hora_saida)}${s.hora_retorno ? ` <span class="text-slate-300">–</span> ${formatarHoraBR(s.hora_retorno)}` : ''}</p>
             <p class="text-xs text-slate-500 mt-0.5">${formatarDataBR(s.data_viagem)}</p>
           </div>
-          <span class="badge ${classeStatus(s.status)} shrink-0">${s.status}</span>
+          <span class="badge ${classeStatus(s.status)} shrink-0">${escHtml(s.status)}</span>
         </div>
         ${avisoUltimaHoraHTML}
-        <span class="trip-tag mt-2 inline-block">${verTudo ? 'Agenda Geral' : papelOuEscalacao(s, verTudo)}</span>
+        <span class="trip-tag mt-2 inline-block">${verTudo ? 'Agenda Geral' : escHtml(papelOuEscalacao(s, verTudo))}</span>
         <div class="trip-route">
           <div class="trip-route-point origem">
-            <span class="trip-route-label">Origem</span>${s.origem || '—'}${htmlVerMapa(s.origem_mapa)}
+            <span class="trip-route-label">Origem</span>${escHtml(s.origem || '—')}${htmlVerMapa(s.origem_mapa)}
           </div>
           <div class="trip-route-point destino">
-            <span class="trip-route-label">Destino</span>${s.destino || '—'}${htmlVerMapa(s.destino_mapa)}
+            <span class="trip-route-label">Destino</span>${escHtml(s.destino || '—')}${htmlVerMapa(s.destino_mapa)}
           </div>
         </div>
-        ${verTudo ? linhasEscalacaoCondutores(s).map(linha => `<div class="trip-meta-row">${IconesViagem.carro}<span>${linha}</span></div>`).join('') : ''}
-        <div class="trip-meta-row">${IconesViagem.usuario}<span>${nomeSolicitante(s)}${telefoneSolicitante(s) ? ` · ${telefoneSolicitante(s)}` : ''}</span></div>
+        ${verTudo ? linhasEscalacaoCondutores(s).map(linha => `<div class="trip-meta-row">${IconesViagem.carro}<span>${escHtml(linha)}</span></div>`).join('') : ''}
+        <div class="trip-meta-row">${IconesViagem.usuario}<span>${escHtml(nomeSolicitante(s))}${telefoneSolicitante(s) ? ` · ${escHtml(telefoneSolicitante(s))}` : ''}</span></div>
         <div class="trip-meta-row">${IconesViagem.passageiros}<span>${s.qtd_pessoas || 1} passageiro${(s.qtd_pessoas || 1) === 1 ? '' : 's'}</span></div>
-        ${s.justificativa ? `<div class="trip-meta-row"><span class="italic">${s.justificativa}</span></div>` : ''}
+        ${s.justificativa ? `<div class="trip-meta-row"><span class="italic">${escHtml(s.justificativa)}</span></div>` : ''}
       </div>
     `;
     }).join('');
