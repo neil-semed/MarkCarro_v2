@@ -2,6 +2,32 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
+  <!-- ============================================================
+       SEGURANÇA (GitHub Pages não deixa configurar cabeçalhos HTTP, então
+       as proteções possíveis ficam aqui, no próprio HTML):
+       1) CSP: o navegador só fala com o MarkCarro, os 2 projetos Supabase e
+          o GitHub (checagem de atualização do APK). Mesmo que algum dia um
+          script malicioso rode, ele não consegue ENVIAR dados (token, nomes)
+          para outro site - connect-src, img-src, form-action e base-uri
+          bloqueiam. object-src 'none' desliga plugins/embeds.
+          'unsafe-inline'/'unsafe-eval' continuam porque o app usa onclick="..."
+          e o Tailwind CDN; o ganho vem das demais diretivas.
+       2) Clickjacking: a página não abre dentro de iframe de outro site.
+       3) Referrer: não vaza o endereço completo para sites externos.
+       ============================================================ -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdn.tailwindcss.com https://cdn.sheetjs.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://gvtgtdhfciqegnjqcqlf.supabase.co wss://gvtgtdhfciqegnjqcqlf.supabase.co https://rjuzhscynuleypaewgak.supabase.co https://api.github.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <style id="mc-anti-clickjacking">html{display:none !important}</style>
+  <script>
+    (function () {
+      if (window.self === window.top) {
+        var el = document.getElementById('mc-anti-clickjacking');
+        if (el) el.parentNode.removeChild(el);
+      } else {
+        try { window.top.location = window.self.location; } catch (e) { /* mantém a página oculta dentro de iframe */ }
+      }
+    })();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f172a">
   <meta name="mobile-web-app-capable" content="yes">
@@ -20,7 +46,7 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   
   <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   
   <!-- Supabase JS SDK -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -134,9 +160,9 @@
     }
   </script>
   
-  <link rel="icon" type="image/png" sizes="16x16" href="favicon.png?v=20261217b">
-  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png?v=20261217b">
-  <link rel="icon" href="favicon.png?v=20261217b">
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon.png?v=20261218a">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png?v=20261218a">
+  <link rel="icon" href="favicon.png?v=20261218a">
 
   <style type="text/tailwindcss">
     /* Visual atualizado (pedido do usuário: reskin baseado no modelo
@@ -965,7 +991,7 @@
     .perfil-tipo-opt:has(input:disabled) { opacity:.6; cursor:default; }
   </style>
   <script>try{var C=window.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform())document.documentElement.classList.add('app-nativo');}catch(e){}</script>
-  <link rel="stylesheet" href="estilo-sinalizacao.css?v=20261217b">
+  <link rel="stylesheet" href="estilo-sinalizacao.css?v=20261218a">
 </head>
 <body class="min-h-screen">
   <!-- PEDIDO DO USUÁRIO: tela de login 20% menor no navegador, e 15% MAIOR
@@ -4626,51 +4652,51 @@
       <button type="button" class="aj-btn" onclick="fecharAjudaPublica()">Fechar</button></div>
     <div class="aj-corpo"><div id="ajuda-publica-conteudo"></div></div>
   </div>
-  <script src="config.js?v=20261217b"></script>
-  <script src="Supabase/supabase-client.js?v=20261217b"></script>
-  <script src="api.js?v=20261217b"></script>
-  <script src="utils.js?v=20261217b"></script>
-  <script src="components.js?v=20261217b"></script>
-  <script src="pages/carregamento.js?v=20261217b"></script>
-  <script src="pages/login.js?v=20261217b"></script>
-  <script src="pages/avisos-tempo-real.js?v=20261217b"></script>
-  <script src="pages/cadastro.js?v=20261217b"></script>
-  <script src="pages/nova-solicitacao.js?v=20261217b"></script>
-  <script src="pages/minhas-solicitacoes.js?v=20261217b"></script>
-  <script src="pages/dashboard-solicitante.js?v=20261217b"></script>
-  <script src="pages/viagens-do-dia.js?v=20261217b"></script>
-  <script src="pages/notificacoes.js?v=20261217b"></script>
-  <script src="pages/dashboard-condutor.js?v=20261217b"></script>
-  <script src="pages/painel-dia.js?v=20261217b"></script>
-  <script src="pages/proximas-agendas.js?v=20261217b"></script>
-  <script src="pages/agenda.js?v=20261217b"></script>
-  <script src="pages/agenda-combinada.js?v=20261217b"></script>
-  <script src="pages/agenda-condutor.js?v=20261217b"></script>
-  <script src="pages/registro-km.js?v=20261217b"></script>
-  <script src="pages/gestor.js?v=20261217b"></script>
-  <script src="pages/gerenciamento-solicitacoes.js?v=20261217b"></script>
-  <script src="pages/gerenciar-motoboy-documentos.js?v=20261217b"></script>
-  <script src="pages/gerenciar-condutores.js?v=20261217b"></script>
-  <script src="pages/gerenciar-km.js?v=20261217b"></script>
-  <script src="pages/gerenciar-usuarios.js?v=20261217b"></script>
-  <script src="pages/gerenciar-unidades.js?v=20261217b"></script>
-  <script src="pages/gerenciar-cooperativas.js?v=20261217b"></script>
-  <script src="pages/gerenciar-locais.js?v=20261217b"></script>
-  <script src="pages/gerenciar-veiculos.js?v=20261217b"></script>
-  <script src="pages/gerenciar-frota.js?v=20261217b"></script>
-  <script src="pages/painel-frota.js?v=20261217b"></script>
-  <script src="pages/frota-oficial.js?v=20261217b"></script>
-  <script src="pages/gerenciar-secretarias.js?v=20261217b"></script>
-  <script src="pages/gerenciar-perfis-acesso.js?v=20261217b"></script>
-  <script src="pages/relatorios.js?v=20261217b"></script>
-  <script src="pages/avisos.js?v=20261217b"></script>
-  <script src="pages/atualizacao-apk.js?v=20261217b"></script>
-  <script src="pages/treinamento.js?v=20261217b"></script>
-  <script src="pages/ajuda.js?v=20261217b"></script>
-  <script src="pages/alterar-senha.js?v=20261217b"></script>
-  <script src="pages/menu-topo.js?v=20261217b"></script>
-  <script src="ui-layout.js?v=20261217b"></script>
-  <script src="app.js?v=20261217b"></script>
+  <script src="config.js?v=20261218a"></script>
+  <script src="Supabase/supabase-client.js?v=20261218a"></script>
+  <script src="api.js?v=20261218a"></script>
+  <script src="utils.js?v=20261218a"></script>
+  <script src="components.js?v=20261218a"></script>
+  <script src="pages/carregamento.js?v=20261218a"></script>
+  <script src="pages/login.js?v=20261218a"></script>
+  <script src="pages/avisos-tempo-real.js?v=20261218a"></script>
+  <script src="pages/cadastro.js?v=20261218a"></script>
+  <script src="pages/nova-solicitacao.js?v=20261218a"></script>
+  <script src="pages/minhas-solicitacoes.js?v=20261218a"></script>
+  <script src="pages/dashboard-solicitante.js?v=20261218a"></script>
+  <script src="pages/viagens-do-dia.js?v=20261218a"></script>
+  <script src="pages/notificacoes.js?v=20261218a"></script>
+  <script src="pages/dashboard-condutor.js?v=20261218a"></script>
+  <script src="pages/painel-dia.js?v=20261218a"></script>
+  <script src="pages/proximas-agendas.js?v=20261218a"></script>
+  <script src="pages/agenda.js?v=20261218a"></script>
+  <script src="pages/agenda-combinada.js?v=20261218a"></script>
+  <script src="pages/agenda-condutor.js?v=20261218a"></script>
+  <script src="pages/registro-km.js?v=20261218a"></script>
+  <script src="pages/gestor.js?v=20261218a"></script>
+  <script src="pages/gerenciamento-solicitacoes.js?v=20261218a"></script>
+  <script src="pages/gerenciar-motoboy-documentos.js?v=20261218a"></script>
+  <script src="pages/gerenciar-condutores.js?v=20261218a"></script>
+  <script src="pages/gerenciar-km.js?v=20261218a"></script>
+  <script src="pages/gerenciar-usuarios.js?v=20261218a"></script>
+  <script src="pages/gerenciar-unidades.js?v=20261218a"></script>
+  <script src="pages/gerenciar-cooperativas.js?v=20261218a"></script>
+  <script src="pages/gerenciar-locais.js?v=20261218a"></script>
+  <script src="pages/gerenciar-veiculos.js?v=20261218a"></script>
+  <script src="pages/gerenciar-frota.js?v=20261218a"></script>
+  <script src="pages/painel-frota.js?v=20261218a"></script>
+  <script src="pages/frota-oficial.js?v=20261218a"></script>
+  <script src="pages/gerenciar-secretarias.js?v=20261218a"></script>
+  <script src="pages/gerenciar-perfis-acesso.js?v=20261218a"></script>
+  <script src="pages/relatorios.js?v=20261218a"></script>
+  <script src="pages/avisos.js?v=20261218a"></script>
+  <script src="pages/atualizacao-apk.js?v=20261218a"></script>
+  <script src="pages/treinamento.js?v=20261218a"></script>
+  <script src="pages/ajuda.js?v=20261218a"></script>
+  <script src="pages/alterar-senha.js?v=20261218a"></script>
+  <script src="pages/menu-topo.js?v=20261218a"></script>
+  <script src="ui-layout.js?v=20261218a"></script>
+  <script src="app.js?v=20261218a"></script>
 
   <!-- Proteção contra erro fatal de JavaScript:
        se um arquivo externo falhar, o usuário ainda consegue visualizar o login. -->

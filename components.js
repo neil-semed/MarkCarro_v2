@@ -35,7 +35,7 @@ window.Components.Toast = {
     toast.className = `toast ${colors[type] || colors.info} animate-slide-up flex items-center gap-3 px-4 py-3 rounded-lg shadow-lg min-w-[280px] max-w-md`;
     toast.innerHTML = `
       ${icons[type] || icons.info}
-      <span class="flex-1 text-sm">${message}</span>
+      <span class="flex-1 text-sm">${escHtml(message)}</span>
       <button onclick="this.parentElement.remove()" class="text-white/70 hover:text-white transition-colors">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
       </button>
@@ -76,7 +76,7 @@ window.Components.Loading = {
   show(container, message = 'Carregando...') {
     const el = document.createElement('div');
     el.className = 'flex items-center justify-center p-8';
-    el.innerHTML = `<div class="flex flex-col items-center gap-2"><div class="w-8 h-8 border-3 border-mc-azul/20 border-t-mc-azul rounded-full animate-spin"></div><p class="text-slate-600 text-sm">${message}</p></div>`;
+    el.innerHTML = `<div class="flex flex-col items-center gap-2"><div class="w-8 h-8 border-3 border-mc-azul/20 border-t-mc-azul rounded-full animate-spin"></div><p class="text-slate-600 text-sm">${escHtml(message)}</p></div>`;
     container.innerHTML = '';
     container.appendChild(el);
     return el;

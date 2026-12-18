@@ -1,0 +1,12 @@
+# Cabeçalhos de segurança - valem se o site sair do GitHub Pages para Netlify / Cloudflare Pages
+# (no GitHub Pages este arquivo é ignorado; lá a proteção vem da meta CSP no index.html).
+/*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdn.tailwindcss.com https://cdn.sheetjs.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://gvtgtdhfciqegnjqcqlf.supabase.co wss://gvtgtdhfciqegnjqcqlf.supabase.co https://rjuzhscynuleypaewgak.supabase.co https://api.github.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+/service-worker.js
+  Cache-Control: no-cache

@@ -66,7 +66,7 @@ async function carregarDropdownsApoio() {
 
 
     const datalistUnidades = document.getElementById('lista-unidades-existentes');
-    if (datalistUnidades) datalistUnidades.innerHTML = cacheUnidades.map(u => `<option value="${u}"></option>`).join('');
+    if (datalistUnidades) datalistUnidades.innerHTML = cacheUnidades.map(u => `<option value="${escHtml(u)}"></option>`).join('');
 
     preencherDropdownLocais(document.getElementById('sol-origem'));
     preencherDropdownLocais(document.getElementById('sol-destino'));
@@ -89,7 +89,7 @@ async function carregarDropdownsApoio() {
 function preencherDropdownUnidades(selectElem, comOpcaoOutro) {
   if (!selectElem) return;
   selectElem.innerHTML = '<option value="">Selecione a Unidade...</option>';
-  cacheUnidades.forEach(u => selectElem.innerHTML += `<option value="${u}">${u}</option>`);
+  cacheUnidades.forEach(u => selectElem.innerHTML += `<option value="${escHtml(u)}">${escHtml(u)}</option>`);
   if (comOpcaoOutro) selectElem.innerHTML += '<option value="Outro">Outra Unidade</option>';
 }
 
@@ -110,7 +110,7 @@ function preencherDropdownLocais(selectElem) {
   cacheLocais.forEach(loc => {
     const nome = (typeof loc === 'string') ? loc : (loc?.nome || '');
     if (!nome) return;
-    selectElem.innerHTML += `<option value="${nome}">${nome}</option>`;
+    selectElem.innerHTML += `<option value="${escHtml(nome)}">${escHtml(nome)}</option>`;
   });
   selectElem.innerHTML += '<option value="Outro">Outro local</option>';
 }

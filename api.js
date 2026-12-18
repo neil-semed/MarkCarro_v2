@@ -252,6 +252,12 @@ async function supabaseUsuarioAtual() {
   return user;
 }
 
+// SEGURANÇA: valor entre aspas em filtro do PostgREST (.or/.filter). Sem isso, um texto
+// com vírgula ou ponto poderia virar um filtro a mais (injeção de filtro).
+function _pgrstValor(v) {
+  return '"' + String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
+}
+
 // ============================================================
 // PROFILES
 // ============================================================
@@ -525,7 +531,7 @@ async function buscarSolicitacoesPorCondutor(emailCondutor) {
   const { data, error } = await _sb
     .from('solicitacoes')
     .select('*')
-    .or(`condutor_ida.eq.${emailCondutor},condutor_volta.eq.${emailCondutor}`)
+    .or(`condutor_ida.eq.${_pgrstValor(emailCondutor)},condutor_volta.eq.${_pgrstValor(emailCondutor)}`)
     .order('data_viagem', { ascending: false });
   if (error) throw error;
   return data;

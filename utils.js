@@ -2,6 +2,39 @@
 // MARKCARRO - Utilitários
 // ============================================================
 
+// ============================================================
+// SEGURANÇA - escape central de HTML (anti-XSS)
+// ------------------------------------------------------------
+// Todo texto que vem do banco (nome, origem, destino, justificativa,
+// setor, unidade, e-mail...) e é colocado dentro de HTML montado em
+// string (innerHTML / template literal) DEVE passar por escHtml().
+// Sem isso, quem digitar <img src=x onerror=...> num campo executa
+// script no navegador de quem abrir a tela (inclusive do Admin).
+// Seguro em texto, em atributos entre aspas ("..." ou '...') - NÃO é
+// seguro dentro de onclick="..." / href="javascript:" (não use dado
+// livre nesses lugares; passe só o id numérico).
+// ============================================================
+function escHtml(v) {
+  return String(v == null ? '' : v).replace(/[&<>"'`]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' }[c]));
+}
+window.escHtml = escHtml;
+
+// SEGURANÇA - política de senha (mesma regra no cadastro, na troca de senha e
+// na criação de usuário pelo Admin). Devolve o texto do erro, ou '' se estiver ok.
+const _SENHAS_FRACAS = ['12345678','123456789','1234567890','senha123','senha1234','trocar-123','trocar123','mudar123','mudar-123',
+  'password','password1','qwerty123','abc12345','11111111','00000000','semed123','markcarro','markcarro1','novalima1','novalima123'];
+function validarForcaSenha(senha, email) {
+  const s = String(senha == null ? '' : senha);
+  if (s.length < 8) return 'A senha deve ter pelo menos 8 caracteres.';
+  if (s.length > 72) return 'A senha pode ter no máximo 72 caracteres.';
+  if (!/[A-Za-z]/.test(s) || !/[0-9]/.test(s)) return 'A senha deve misturar letras e números.';
+  if (_SENHAS_FRACAS.includes(s.toLowerCase())) return 'Essa senha é muito comum. Escolha outra.';
+  const usuario = String(email || '').split('@')[0].toLowerCase();
+  if (usuario.length >= 4 && s.toLowerCase().includes(usuario)) return 'A senha não pode conter o seu e-mail.';
+  return '';
+}
+window.validarForcaSenha = validarForcaSenha;
+
 function formatarDataBR(valor) {
   if (!valor) return "";
   if (valor instanceof Date) {
@@ -220,9 +253,9 @@ function renderizarAvisoCnh(containerId, condutores) {
     if (isNaN(validade.getTime())) return;
     const diffDias = Math.round((validade - hoje) / 86400000);
     if (diffDias < 0) {
-      avisos.push(`<strong>${c.nome}</strong>: CNH vencida há ${Math.abs(diffDias)} dia(s)`);
+      avisos.push(`<strong>${escHtml(c.nome)}</strong>: CNH vencida há ${Math.abs(diffDias)} dia(s)`);
     } else if (diffDias <= 30) {
-      avisos.push(`<strong>${c.nome}</strong>: CNH vence em ${diffDias} dia(s)`);
+      avisos.push(`<strong>${escHtml(c.nome)}</strong>: CNH vence em ${diffDias} dia(s)`);
     }
   });
 
