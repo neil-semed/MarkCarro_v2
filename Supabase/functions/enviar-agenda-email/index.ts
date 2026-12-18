@@ -34,18 +34,53 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
-const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-
-function resposta(corpo: unknown, status = 200): Response {
-  return new Response(JSON.stringify(corpo), {
-    status,
-    headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
-  });
+// ============================================================
+// SEGURANÇA (bloco igual em todas as funções do MarkCarro)
+//  - CORS: só as origens do app respondem (GitHub Pages + APK). Para mudar,
+//    crie o secret ALLOWED_ORIGINS (lista separada por vírgula).
+//  - Cabeçalhos: nosniff, sem cache, sem referrer, sem iframe.
+//  - Limite de requisições por usuário/IP (memória do servidor: segura contra
+//    cliques repetidos e abuso simples; para algo mais forte use o rate limit
+//    do próprio Supabase).
+// ============================================================
+const ORIGENS_PADRAO = ['https://neil-semed.github.io', 'https://localhost', 'http://localhost', 'capacitor://localhost', 'ionic://localhost'];
+function origensPermitidas(): string[] {
+  const env = (Deno.env.get('ALLOWED_ORIGINS') || '').split(',').map((s) => s.trim()).filter(Boolean);
+  return env.length ? env : ORIGENS_PADRAO;
 }
+function corsPara(req: Request): Record<string, string> {
+  const lista = origensPermitidas();
+  const origem = req.headers.get('Origin') || '';
+  const liberado = lista.includes('*') ? '*' : (lista.includes(origem) ? origem : lista[0]);
+  return {
+    'Access-Control-Allow-Origin': liberado,
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Max-Age': '600',
+    'Vary': 'Origin',
+    'X-Content-Type-Options': 'nosniff',
+    'Cache-Control': 'no-store',
+    'Referrer-Policy': 'no-referrer',
+    'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
+  };
+}
+const _JANELAS = new Map<string, { n: number; ate: number }>();
+function excedeuLimite(chave: string, max: number, janelaMs: number): boolean {
+  const agora = Date.now();
+  if (_JANELAS.size > 5000) for (const [k, v] of _JANELAS) if (v.ate < agora) _JANELAS.delete(k);
+  const j = _JANELAS.get(chave);
+  if (!j || j.ate < agora) { _JANELAS.set(chave, { n: 1, ate: agora + janelaMs }); return false; }
+  j.n += 1;
+  return j.n > max;
+}
+function ipDe(req: Request): string {
+  return (req.headers.get('x-forwarded-for') || req.headers.get('cf-connecting-ip') || 'sem-ip').split(',')[0].trim();
+}
+function montarResposta(corpo: unknown, status: number, cors: Record<string, string>): Response {
+  return new Response(JSON.stringify(corpo), { status, headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8' } });
+}
+const MSG_LIMITE = 'Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente de novo.';
+
 
 function formatarDataBR(iso: string | null | undefined): string {
   if (!iso) return '';
@@ -80,6 +115,8 @@ interface Destinatario {
 }
 
 Deno.serve(async (req: Request) => {
+  const CORS_HEADERS = corsPara(req);
+  const resposta = (corpo: unknown, status = 200): Response => montarResposta(corpo, status, CORS_HEADERS);
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS_HEADERS });
   if (req.method !== 'POST') return resposta({ error: 'Método não permitido' }, 405);
 
@@ -99,10 +136,8 @@ Deno.serve(async (req: Request) => {
     if (!BREVO_API_KEY || !REMETENTE_EMAIL) {
       return resposta({ error: 'E-mail não configurado no servidor (faltam BREVO_API_KEY / AGENDA_EMAIL_REMETENTE). Veja INSTRUCOES_EMAIL_AGENDA.txt.' }, 500);
     }
-    // Diagnóstico SEGURO (não revela a chave inteira) - só pra confirmar,
-    // num eventual erro do Brevo, se o secret chegou com o tamanho e o
-    // prefixo certos ("xkeysib-..."), sem expor o valor de verdade.
-    const _diagChave = `tamanho=${BREVO_API_KEY.length}, começa_com="${BREVO_API_KEY.slice(0, 9)}", termina_com="${BREVO_API_KEY.slice(-4)}"`;
+    // (o diagnóstico que mostrava início/fim da chave da Brevo na resposta foi REMOVIDO:
+    //  qualquer trecho da chave não deve sair do servidor. Detalhes vão só para o log.)
 
     const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       global: { headers: { Authorization: authHeader } },
@@ -113,6 +148,7 @@ Deno.serve(async (req: Request) => {
     // vazias por causa do RLS, sem entender o motivo.
     const { data: userData, error: erroUser } = await supabase.auth.getUser();
     if (erroUser || !userData?.user) return resposta({ error: 'Sessão inválida.' }, 401);
+    if (excedeuLimite('agenda:' + userData.user.id, 8, 10 * 60 * 1000)) return resposta({ error: MSG_LIMITE }, 429);
 
     const { data: perfil, error: erroPerfil } = await supabase
       .from('profiles')
@@ -149,7 +185,7 @@ Deno.serve(async (req: Request) => {
     const { data: solicitacoes, error: erroSolic } = await qSolic
       .order('data_viagem')
       .order('hora_saida');
-    if (erroSolic) return resposta({ error: 'Erro ao buscar a agenda: ' + erroSolic.message }, 500);
+    if (erroSolic) { console.error('agenda:', erroSolic.message); return resposta({ error: 'Erro ao buscar a agenda.' }, 500); }
 
     const lista = (solicitacoes || []) as Solicitacao[];
     if (!lista.length) {
@@ -167,7 +203,7 @@ Deno.serve(async (req: Request) => {
       .select('email, nome');
     if (secId) qDest = qDest.eq('secretaria_id', secId);
     const { data: destinatarios, error: erroDestin } = await qDest;
-    if (erroDestin) return resposta({ error: 'Erro ao buscar destinatários: ' + erroDestin.message }, 500);
+    if (erroDestin) { console.error('destinatarios:', erroDestin.message); return resposta({ error: 'Erro ao buscar destinatários.' }, 500); }
 
     const listaDestinatarios = (destinatarios || []) as Destinatario[];
     if (!listaDestinatarios.length) {
@@ -223,7 +259,7 @@ Deno.serve(async (req: Request) => {
     // detector do Gmail não reconhece mais o padrão de telefone/endereço.
     const ZWSP = '​';
     const semAutoDeteccao = (texto: string) => texto.split('').join(ZWSP);
-    const semLink = (texto: string) => `<span style="color:inherit;text-decoration:none;">${texto}</span>`;
+    const semLink = (texto: string) => `<span style="color:inherit;text-decoration:none;">${escHtml(texto)}</span>`;
 
     // CORREÇÃO (pedido do usuário, "tirar todos os hiperlinks"): Solicitante
     // e Condutor não passavam por semLink()/semAutoDeteccao() como Origem/
@@ -240,7 +276,7 @@ Deno.serve(async (req: Request) => {
         <td style="padding:4px 7px;border:1px solid #e2e8f0;">${semLink(semAutoDeteccao(s.telefone_ext || '-'))}</td>
         <td style="padding:4px 7px;border:1px solid #e2e8f0;text-align:center;">${s.qtd_pessoas ?? '-'}</td>
         <td style="padding:4px 7px;border:1px solid #e2e8f0;">${semLink(semAutoDeteccao(celulaCondutor(s)))}</td>
-        <td style="padding:4px 7px;border:1px solid #e2e8f0;">${s.status || 'Pendente'}</td>
+        <td style="padding:4px 7px;border:1px solid #e2e8f0;">${escHtml(s.status || 'Pendente')}</td>
       </tr>`).join('');
 
     // Ícone do app (favicon.png, publicado no GitHub Pages junto do resto
@@ -335,11 +371,13 @@ ${htmlEmail}
 
     if (!respostaBrevo.ok) {
       const motivo = (corpoResp?.message as string) || textoBruto || `HTTP ${respostaBrevo.status}`;
-      return resposta({ error: `Erro ao enviar e-mail (Brevo): ${motivo} [diagnóstico: ${_diagChave}]` }, 502);
+      console.error('Brevo recusou o envio:', respostaBrevo.status, motivo);
+      return resposta({ error: 'Não foi possível enviar o e-mail agora. Avise o administrador do sistema.' }, 502);
     }
 
     return resposta({ success: true, enviados: listaDestinatarios.length, corridas: lista.length });
   } catch (e) {
-    return resposta({ error: 'Erro interno: ' + ((e as Error)?.message || String(e)) }, 500);
+    console.error('Erro interno:', e);
+    return resposta({ error: 'Erro interno. Tente novamente em instantes.' }, 500);
   }
 });

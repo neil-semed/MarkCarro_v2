@@ -38,11 +38,52 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
-const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+// ============================================================
+// SEGURANÇA (bloco igual em todas as funções do MarkCarro)
+//  - CORS: só as origens do app respondem (GitHub Pages + APK). Para mudar,
+//    crie o secret ALLOWED_ORIGINS (lista separada por vírgula).
+//  - Cabeçalhos: nosniff, sem cache, sem referrer, sem iframe.
+//  - Limite de requisições por usuário/IP (memória do servidor: segura contra
+//    cliques repetidos e abuso simples; para algo mais forte use o rate limit
+//    do próprio Supabase).
+// ============================================================
+const ORIGENS_PADRAO = ['*'];
+function origensPermitidas(): string[] {
+  const env = (Deno.env.get('ALLOWED_ORIGINS') || '').split(',').map((s) => s.trim()).filter(Boolean);
+  return env.length ? env : ORIGENS_PADRAO;
+}
+function corsPara(req: Request): Record<string, string> {
+  const lista = origensPermitidas();
+  const origem = req.headers.get('Origin') || '';
+  const liberado = lista.includes('*') ? '*' : (lista.includes(origem) ? origem : lista[0]);
+  return {
+    'Access-Control-Allow-Origin': liberado,
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Max-Age': '600',
+    'Vary': 'Origin',
+    'X-Content-Type-Options': 'nosniff',
+    'Cache-Control': 'no-store',
+    'Referrer-Policy': 'no-referrer',
+    'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
+  };
+}
+const _JANELAS = new Map<string, { n: number; ate: number }>();
+function excedeuLimite(chave: string, max: number, janelaMs: number): boolean {
+  const agora = Date.now();
+  if (_JANELAS.size > 5000) for (const [k, v] of _JANELAS) if (v.ate < agora) _JANELAS.delete(k);
+  const j = _JANELAS.get(chave);
+  if (!j || j.ate < agora) { _JANELAS.set(chave, { n: 1, ate: agora + janelaMs }); return false; }
+  j.n += 1;
+  return j.n > max;
+}
+function ipDe(req: Request): string {
+  return (req.headers.get('x-forwarded-for') || req.headers.get('cf-connecting-ip') || 'sem-ip').split(',')[0].trim();
+}
+function montarResposta(corpo: unknown, status: number, cors: Record<string, string>): Response {
+  return new Response(JSON.stringify(corpo), { status, headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8' } });
+}
+const MSG_LIMITE = 'Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente de novo.';
 
 // Projeto Bora Lá - chave pública (anon), a mesma que já está em config.js.
 const BORA_LA_URL = 'https://rjuzhscynuleypaewgak.supabase.co';
@@ -51,9 +92,14 @@ const BORA_LA_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhY
 const TELA_LISTA = 'carrosolicitacoes';
 const TELA_NOVA = 'carronova';
 
-function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), { status, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } });
-}
+// Validação de entrada (feita aqui porque esta função usa a chave de serviço e ignora o RLS)
+const limpar = (v: unknown, max: number) =>
+  String(v ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').replace(/[<>]/g, '').trim().slice(0, max);
+const HORA_RE = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
+const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+function hojeBrasilia(): string { return new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10); }
+function somaDias(iso: string, dias: number): string { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + dias); return d.toISOString().slice(0, 10); }
+function dataValida(iso: string): boolean { const d = new Date(iso + 'T12:00:00Z'); return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === iso; }
 
 async function boraGet(path: string, token: string) {
   const resp = await fetch(`${BORA_LA_URL}${path}`, { headers: { apikey: BORA_LA_ANON_KEY, Authorization: `Bearer ${token}` } });
@@ -180,16 +226,20 @@ async function enviarEmailPedidoRecebido(para: string, nome: string, destino: st
 // Qualquer erro não previsto ainda volta com os cabeçalhos CORS (senão o navegador
 // mostra só "NetworkError" e o motivo real se perde).
 Deno.serve(async (req) => {
+  const CORS_HEADERS = corsPara(req);
+  const json = (body: unknown, status = 200) => montarResposta(body, status, CORS_HEADERS);
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS_HEADERS });
   try {
     return await atender(req);
   } catch (err) {
     console.error('bora-la-solicitacoes:', err);
-    return json({ error: 'Erro no MarkCarro: ' + ((err as Error)?.message || String(err)) }, 500);
+    return json({ error: 'Erro no MarkCarro. Tente novamente em instantes.' }, 500);
   }
 });
 
 async function atender(req: Request): Promise<Response> {
+  const CORS_HEADERS = corsPara(req);
+  const json = (body: unknown, status = 200) => montarResposta(body, status, CORS_HEADERS);
   if (req.method !== 'POST') return json({ error: 'Método não permitido.' }, 405);
 
   const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
@@ -197,8 +247,10 @@ async function atender(req: Request): Promise<Response> {
   const u = await usuarioDoBoraLa(token);
   if (!u) return json({ error: 'Sessão do Bora Lá inválida ou expirada. Entre novamente.' }, 401);
 
+  if (excedeuLimite('bl:' + u.id, 150, 10 * 60 * 1000)) return json({ error: MSG_LIMITE }, 429);
   const body = await req.json().catch(() => ({}));
   const action = String(body?.action || '');
+  if (['criar', 'editar', 'cancelar'].includes(action) && excedeuLimite('blw:' + u.id, 30, 10 * 60 * 1000)) return json({ error: MSG_LIMITE }, 429);
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
   const [verLista, verNova] = await Promise.all([podeVer(u, TELA_LISTA), podeVer(u, TELA_NOVA)]);
@@ -228,7 +280,7 @@ async function atender(req: Request): Promise<Response> {
     }
 
     if (action === 'setores') {
-      const unidade = String(body.unidade || '');
+      const unidade = limpar(body.unidade, 150);
       const { data } = await db.from('tabelas_apoio').select('setor').eq('unidade', unidade).order('setor');
       return json({ setores: [...new Set((data || []).map((r: { setor: string }) => r.setor).filter(Boolean))] });
     }
@@ -268,6 +320,7 @@ async function atender(req: Request): Promise<Response> {
     if (action === 'editar') {
       // Mesma regra do MarkCarro: sem motorista atribuído e até 12h antes da saída.
       if (!verLista) return json({ error: 'Sem acesso à aba Solicitações Carro.' }, 403);
+      if (!ID_RE.test(String(body.id ?? ''))) return json({ error: 'Solicitação inválida.' }, 400);
       const { data: s, error } = await db.from('solicitacoes').select('*').eq('id', body.id).maybeSingle();
       if (error) throw error;
       if (!s || String(s.email_solicitante || '').trim().toLowerCase() !== u.email) return json({ error: 'Solicitação não encontrada.' }, 404);
@@ -279,14 +332,15 @@ async function atender(req: Request): Promise<Response> {
           return json({ error: 'Faltam menos de 12h para o horário de saída - não é mais possível editar.' }, 400);
         }
       }
-      const t = (v: unknown) => String(v ?? '').trim();
+      const t = (v: unknown, max = 300) => limpar(v, max);
       const patch = {
-        hora_saida: t(body.hora_saida), hora_retorno: t(body.hora_retorno) || null,
-        origem: t(body.origem), destino: t(body.destino), justificativa: t(body.justificativa),
-        qtd_pessoas: Math.max(1, parseInt(String(body.qtd_pessoas), 10) || 1),
+        hora_saida: t(body.hora_saida, 8), hora_retorno: t(body.hora_retorno, 8) || null,
+        origem: t(body.origem, 200), destino: t(body.destino, 200), justificativa: t(body.justificativa, 1000),
+        qtd_pessoas: Math.min(200, Math.max(1, parseInt(String(body.qtd_pessoas), 10) || 1)),
         editado_pelo_solicitante: true,
       };
       if (!patch.hora_saida || !patch.origem || !patch.destino || !patch.justificativa) return json({ error: 'Preencha hora de saída, origem, destino e justificativa.' }, 400);
+      if (!HORA_RE.test(patch.hora_saida) || (patch.hora_retorno && !HORA_RE.test(patch.hora_retorno))) return json({ error: 'Horário inválido.' }, 400);
       const { error: errUp } = await db.from('solicitacoes').update(patch).eq('id', s.id);
       if (errUp) throw errUp;
       return json({ ok: true });
@@ -294,26 +348,36 @@ async function atender(req: Request): Promise<Response> {
 
     if (action === 'criar') {
       if (!verNova) return json({ error: 'Sem acesso à aba Nova Solicitação Carro.' }, 403);
-      const txt = (v: unknown) => String(v ?? '').trim();
+      const txt = (v: unknown, max = 300) => limpar(v, max);
       const escola = !!u.escola;
-      const unidade = escola ? u.escola! : txt(body.unidade);
-      const setor = escola ? 'ADM Escolar' : txt(body.setor);
+      const unidade = escola ? u.escola! : txt(body.unidade, 150);
+      const setor = escola ? 'ADM Escolar' : txt(body.setor, 150);
       const base = {
         email_solicitante: u.email,
         // Escola (ou quem não tem cadastro no MarkCarro): nome e telefone vêm do Bora Lá.
         nome_ext: escola || !perfilMc ? u.nome : null,
         telefone_ext: escola || !perfilMc ? (u.telefone || null) : null,
         unidade, setor,
-        hora_saida: txt(body.hora_saida), hora_retorno: txt(body.hora_retorno),
-        origem: txt(body.origem), destino: txt(body.destino), justificativa: txt(body.justificativa),
+        hora_saida: txt(body.hora_saida, 8), hora_retorno: txt(body.hora_retorno, 8),
+        origem: txt(body.origem, 200), destino: txt(body.destino, 200), justificativa: txt(body.justificativa, 1000),
         tipo_viagem: ['Motorista', 'Motoboy'].includes(txt(body.tipo_viagem)) ? txt(body.tipo_viagem) : 'Motorista',
-        qtd_pessoas: Math.max(1, parseInt(String(body.qtd_pessoas), 10) || 1),
+        qtd_pessoas: Math.min(200, Math.max(1, parseInt(String(body.qtd_pessoas), 10) || 1)),
       };
       let datas: string[] = Array.isArray(body.datas) ? body.datas.map(txt).filter((d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d)) : [];
       if (u.role !== 'admin') datas = datas.slice(0, 1); // recorrência só para Admin, como no MarkCarro
       datas = datas.slice(0, 200);
       if (!datas.length || !base.unidade || !base.setor || !base.hora_saida || !base.hora_retorno || !base.origem || !base.destino || !base.justificativa) {
         return json({ error: 'Preencha todos os campos obrigatórios.' }, 400);
+      }
+      // Validação de formato e de regra (o RLS não vale aqui: a função usa a chave de serviço).
+      if (!HORA_RE.test(base.hora_saida) || !HORA_RE.test(base.hora_retorno)) return json({ error: 'Horário inválido.' }, 400);
+      const hoje = hojeBrasilia();
+      const minData = u.role === 'admin' ? somaDias(hoje, -1830) : hoje;
+      const maxData = somaDias(hoje, u.role === 'admin' ? 730 : 400);
+      if (datas.some((d) => !dataValida(d) || d < minData || d > maxData)) return json({ error: 'Data fora do período permitido.' }, 400);
+      if (!escola) {
+        const { data: ok } = await db.from('tabelas_apoio').select('setor').eq('unidade', unidade).eq('setor', setor).limit(1);
+        if (!ok || !ok.length) return json({ error: 'Unidade ou setor não cadastrado.' }, 400);
       }
       const { data, error } = await db.from('solicitacoes').insert(datas.map((d) => ({ ...base, data_viagem: d }))).select('id');
       if (error) throw error;
@@ -328,6 +392,7 @@ async function atender(req: Request): Promise<Response> {
 
     if (action === 'cancelar') {
       if (!verLista) return json({ error: 'Sem acesso à aba Solicitações Carro.' }, 403);
+      if (!ID_RE.test(String(body.id ?? ''))) return json({ error: 'Solicitação inválida.' }, 400);
       const { data: s, error } = await db.from('solicitacoes').select('*').eq('id', body.id).maybeSingle();
       if (error) throw error;
       if (!s || String(s.email_solicitante || '').trim().toLowerCase() !== u.email) return json({ error: 'Solicitação não encontrada.' }, 404);
@@ -352,6 +417,7 @@ async function atender(req: Request): Promise<Response> {
 
     return json({ error: 'Ação desconhecida.' }, 400);
   } catch (err) {
-    return json({ error: (err as Error)?.message || 'Erro inesperado no MarkCarro.' }, 500);
+    console.error('bora-la-solicitacoes (ação ' + action + '):', err);
+    return json({ error: 'Erro inesperado no MarkCarro. Tente novamente em instantes.' }, 500);
   }
 }

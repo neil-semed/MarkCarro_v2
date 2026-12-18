@@ -16,14 +16,53 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
-const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+// ============================================================
+// SEGURANÇA (bloco igual em todas as funções do MarkCarro)
+//  - CORS: só as origens do app respondem (GitHub Pages + APK). Para mudar,
+//    crie o secret ALLOWED_ORIGINS (lista separada por vírgula).
+//  - Cabeçalhos: nosniff, sem cache, sem referrer, sem iframe.
+//  - Limite de requisições por usuário/IP (memória do servidor: segura contra
+//    cliques repetidos e abuso simples; para algo mais forte use o rate limit
+//    do próprio Supabase).
+// ============================================================
+const ORIGENS_PADRAO = ['https://neil-semed.github.io', 'https://localhost', 'http://localhost', 'capacitor://localhost', 'ionic://localhost'];
+function origensPermitidas(): string[] {
+  const env = (Deno.env.get('ALLOWED_ORIGINS') || '').split(',').map((s) => s.trim()).filter(Boolean);
+  return env.length ? env : ORIGENS_PADRAO;
+}
+function corsPara(req: Request): Record<string, string> {
+  const lista = origensPermitidas();
+  const origem = req.headers.get('Origin') || '';
+  const liberado = lista.includes('*') ? '*' : (lista.includes(origem) ? origem : lista[0]);
+  return {
+    'Access-Control-Allow-Origin': liberado,
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Max-Age': '600',
+    'Vary': 'Origin',
+    'X-Content-Type-Options': 'nosniff',
+    'Cache-Control': 'no-store',
+    'Referrer-Policy': 'no-referrer',
+    'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
+  };
+}
+const _JANELAS = new Map<string, { n: number; ate: number }>();
+function excedeuLimite(chave: string, max: number, janelaMs: number): boolean {
+  const agora = Date.now();
+  if (_JANELAS.size > 5000) for (const [k, v] of _JANELAS) if (v.ate < agora) _JANELAS.delete(k);
+  const j = _JANELAS.get(chave);
+  if (!j || j.ate < agora) { _JANELAS.set(chave, { n: 1, ate: agora + janelaMs }); return false; }
+  j.n += 1;
+  return j.n > max;
+}
+function ipDe(req: Request): string {
+  return (req.headers.get('x-forwarded-for') || req.headers.get('cf-connecting-ip') || 'sem-ip').split(',')[0].trim();
+}
+function montarResposta(corpo: unknown, status: number, cors: Record<string, string>): Response {
+  return new Response(JSON.stringify(corpo), { status, headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8' } });
+}
+const MSG_LIMITE = 'Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente de novo.';
 const MODELO = 'v20261207a';
-const resposta = (corpo: unknown, status = 200) =>
-  new Response(JSON.stringify(corpo), { status, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } });
 const esc = (t: unknown) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const ZWSP = '​';
 const semLink = (t: string) => `<span style="color:inherit;text-decoration:none;">${esc(String(t).split('').join(ZWSP))}</span>`;
@@ -55,6 +94,8 @@ function montarHtml(titulo: string, sigla: string, nomeSec: string, corpo: strin
 const L = (k: string, v: string) => `<p style="font-size:12px;margin:0 0 5px;"><strong>${k}:</strong> ${v}</p>`;
 
 Deno.serve(async (req: Request) => {
+  const CORS_HEADERS = corsPara(req);
+  const resposta = (corpo: unknown, status = 200): Response => montarResposta(corpo, status, CORS_HEADERS);
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS_HEADERS });
   if (req.method !== 'POST') return resposta({ error: 'Método não permitido' }, 405);
   try {
@@ -68,6 +109,8 @@ Deno.serve(async (req: Request) => {
     if (!BREVO_API_KEY || !REMETENTE_EMAIL || !SERVICE) return resposta({ error: 'E-mail não configurado no servidor.' }, 500);
 
     const { evento, email, id } = await req.json().catch(() => ({}));
+    // Aviso de novo cadastro é público (a pessoa ainda não tem sessão): limita por IP.
+    if (evento === 'novo' && excedeuLimite('cad-novo:' + ipDe(req), 10, 10 * 60 * 1000)) return resposta({ error: MSG_LIMITE }, 429);
     const db = createClient(SUPABASE_URL, SERVICE);
 
     const enviar = async (sigla: string, para: { email: string; name: string }[], assunto: string, html: string, replyTo?: string) => {
@@ -122,6 +165,7 @@ Deno.serve(async (req: Request) => {
       const userClient = createClient(SUPABASE_URL, ANON, { global: { headers: { Authorization: authHeader } } });
       const { data: ud, error: eu } = await userClient.auth.getUser();
       if (eu || !ud?.user) return resposta({ error: 'Sessão inválida.' }, 401);
+      if (excedeuLimite('cad-decisao:' + ud.user.id, 60, 10 * 60 * 1000)) return resposta({ error: MSG_LIMITE }, 429);
       const { data: op } = await db.from('profiles').select('id, tipo, ativo, superadmin, secretaria_id').eq('id', ud.user.id).maybeSingle();
       if (!op || op.tipo !== 'admin' || op.ativo === false) return resposta({ error: 'Só administradores.' }, 403);
       const { data: alvo } = await db.from('profiles')
@@ -158,6 +202,7 @@ Deno.serve(async (req: Request) => {
 
     return resposta({ error: 'Parâmetros inválidos.' }, 400);
   } catch (e) {
-    return resposta({ error: 'Erro interno: ' + ((e as Error)?.message || String(e)) }, 500);
+    console.error('Erro interno:', e);
+    return resposta({ error: 'Erro interno. Tente novamente em instantes.' }, 500);
   }
 });
