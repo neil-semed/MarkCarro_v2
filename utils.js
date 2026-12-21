@@ -374,3 +374,14 @@ function htmlVerMapa(texto) {
   return `<a class="btn-ver-mapa" href="${url}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" aria-label="Ver no mapa">` +
     '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg> Ver mapa</a>';
 }
+
+// Endereço do local abaixo do nome, nos cards de viagem. Usa o texto gravado na própria
+// viagem (origem_mapa/destino_mapa). Some quando não há endereço ou quando o texto é igual
+// ao nome (Outro local digitado), para não repetir a mesma linha.
+function htmlEnderecoPonto(nome, mapa) {
+  const e = String(mapa == null ? '' : mapa).trim();
+  if (!e) return '';
+  const chave = (t) => String(t == null ? '' : t).trim().replace(/\s+/g, ' ').toLowerCase();
+  if (chave(e) === chave(nome)) return '';
+  return `<span class="trip-route-end">${escHtml(e)}</span>`;
+}
