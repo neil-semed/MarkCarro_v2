@@ -439,10 +439,15 @@ async function listarUsuarios() {
 
 async function criarSolicitacao(dados) {
   _checarClient();
-  const { data, error } = await _sb
+  let { data, error } = await _sb
     .from('solicitacoes')
     .insert(dados)
     .select();
+  // Endereço de "Outro" local precisa do SQL 16; sem ele, salva a solicitação sem o endereço em vez de falhar.
+  if (error && /endereco_outro/.test(String(error.message || '')) && ('origem_endereco_outro' in dados || 'destino_endereco_outro' in dados)) {
+    const { origem_endereco_outro, destino_endereco_outro, ...semEndereco } = dados;
+    ({ data, error } = await _sb.from('solicitacoes').insert(semEndereco).select());
+  }
   if (error) throw error;
   return data[0];
 }
