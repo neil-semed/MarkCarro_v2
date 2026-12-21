@@ -4,7 +4,27 @@
 
 let _chartHistoricoKm = null;
 
-async function carregarRegistroKm() {
+let _kmDataSel = null;
+
+// Escolha do dia (hoje e até 3 dias atrás) - o motorista pode lançar km de
+// dias recentes; passado esse prazo só o admin lança (Km pendentes).
+function _kmDatasRecentes() {
+  const hoje = dataLocalISO();
+  const base = new Date(hoje + 'T12:00:00');
+  const rot = ['Hoje', 'Ontem', 'Anteontem'];
+  const out = [];
+  for (let k = 0; k <= 3; k++) {
+    const d = new Date(base); d.setDate(d.getDate() - k);
+    out.push({ iso: dataLocalISO(d), rot: k < 3 ? rot[k] : formatarDataBR(dataLocalISO(d)) });
+  }
+  return out;
+}
+
+function selecionarDataRegistroKm(iso) {
+  carregarRegistroKm(iso);
+}
+
+async function carregarRegistroKm(dataEscolhida) {
   // BUG ENCONTRADO ("registro de km não está carregando os registros de km
   // anteriores, nem gerando gráficos"): comparação com case sensível
   // (=== 'condutor') - o resto do app (ex.: pages/login.js) já compara com
@@ -13,53 +33,80 @@ async function carregarRegistroKm() {
   // ANTES até de chamar carregarHistoricoKm() - por isso nada carregava.
   const _ehCondutor = usuarioAtual?.tipo?.toLowerCase() === 'condutor';
   if (!usuarioAtual || (!_ehCondutor && !window._foSolicitanteComCarro)) return;
-  
+
   const conteudo = document.getElementById('km-conteudo');
   if (typeof foCarregarAtalhoCondutor === 'function') foCarregarAtalhoCondutor();
   conteudo.innerHTML = '<div class="p-4 text-center">Carregando status...</div>';
-  
+
   try {
     const hoje = dataLocalISO();
-    const registro = await buscarKM_porData(usuarioAtual.email, hoje);
-    
+    const datas = _kmDatasRecentes();
+    _kmDataSel = (typeof dataEscolhida === 'string' && datas.some(d => d.iso === dataEscolhida)) ? dataEscolhida : hoje;
+    const ehHoje = _kmDataSel === hoje;
+    const registro = await buscarKM_porData(usuarioAtual.email, _kmDataSel);
+    const rotDia = escHtml((datas.find(d => d.iso === _kmDataSel) || {}).rot || '');
+
+    const chips = `<div class="flex flex-wrap gap-2 mb-3" role="group" aria-label="Dia do registro">${datas.map(d =>
+      `<button type="button" class="kma-aba ${d.iso === _kmDataSel ? 'kma-on' : ''}" aria-pressed="${d.iso === _kmDataSel}" onclick="selecionarDataRegistroKm('${d.iso}')">${escHtml(d.rot)}</button>`).join('')}</div>`;
+
     // Antes usava classes do Bootstrap (alert/form-control/form-label/
     // "btn btn-x"/w-100) que não existem neste app (só Tailwind) - a tela
     // inteira aparecia sem nenhum estilo (caixa branca crua, botão sem cor).
     // Trocado pelas classes reais da aplicação (.alert-box+.alert-*,
     // .input-field, .btn-*).
     if (registro && registro.km_final) {
-      conteudo.innerHTML = `
+      // Km salvo não se edita: a correção é um pedido ao admin (até 2 dias).
+      const dentroPrazo = _kmaDiasAtrasRegistro(_kmDataSel) <= 2;
+      conteudo.innerHTML = chips + `
         <div class="alert-box alert-success mb-3">
-          <h6 class="font-semibold mb-1">✅ Registro de hoje completo</h6>
+          <h6 class="font-semibold mb-1">✅ Registro de ${rotDia.toLowerCase()} completo</h6>
           <p>Inicial: ${registro.km_inicial} km | Final: ${registro.km_final} km | Rodado: ${registro.km_final - registro.km_inicial} km</p>
         </div>
-        <button class="btn-outline w-full" onclick="registrarKmFinalUI()">Registrar KM Final (correção)</button>
+        ${dentroPrazo
+          ? '<button class="btn-outline w-full" onclick="pedirCorrecaoKmDia()">Pedir correção ao admin</button>'
+          : '<p class="text-sm text-slate-500">O prazo de 2 dias para pedir correção acabou. Fale com o admin.</p>'}
       `;
+      window._kmRegistroAtual = registro;
     } else if (registro) {
-      conteudo.innerHTML = `
+      conteudo.innerHTML = chips + `
         <div class="alert-box alert-warning mb-3">
           <h6 class="font-semibold mb-1">⏳ Aguardando KM Final</h6>
           <p>KM Inicial: ${registro.km_inicial} km</p>
         </div>
         <div class="mb-3">
-          <label class="block text-sm font-medium text-slate-700 mb-1">KM Final</label>
-          <input type="number" id="km-final-input" class="input-field" placeholder="Ex: 12500">
+          <label class="block text-sm font-medium text-slate-700 mb-1" for="km-final-input">KM Final</label>
+          <input type="number" inputmode="numeric" id="km-final-input" class="input-field" placeholder="Ex: 12500">
         </div>
         <button class="btn-success w-full" onclick="registrarKmFinalUI()">Salvar KM Final</button>
       `;
-    } else {
-      conteudo.innerHTML = `
+    } else if (ehHoje) {
+      conteudo.innerHTML = chips + `
         <div class="alert-box alert-info mb-3">
           <h6 class="font-semibold mb-1">📝 Registrar KM Inicial</h6>
         </div>
         <div class="mb-3">
-          <label class="block text-sm font-medium text-slate-700 mb-1">KM Inicial</label>
-          <input type="number" id="km-inicial-input" class="input-field" placeholder="Ex: 12350">
+          <label class="block text-sm font-medium text-slate-700 mb-1" for="km-inicial-input">KM Inicial</label>
+          <input type="number" inputmode="numeric" id="km-inicial-input" class="input-field" placeholder="Ex: 12350">
         </div>
         <button class="btn-primary w-full" onclick="registrarKmInicialUI()">Salvar KM Inicial</button>
       `;
+    } else {
+      // Dia recente sem registro: lança entrada e encerramento juntos.
+      conteudo.innerHTML = chips + `
+        <div class="alert-box alert-info mb-3">
+          <h6 class="font-semibold mb-1">📝 Lançar o km de ${rotDia.toLowerCase()}</h6>
+          <p class="text-sm">Prazo de 3 dias. Depois disso, só o admin lança.</p>
+        </div>
+        <div class="grid grid-cols-2 gap-2 mb-3">
+          <div><label class="block text-sm font-medium text-slate-700 mb-1" for="km-inicial-input">KM Inicial</label>
+            <input type="number" inputmode="numeric" id="km-inicial-input" class="input-field" placeholder="Ex: 12350"></div>
+          <div><label class="block text-sm font-medium text-slate-700 mb-1" for="km-final-input">KM Final</label>
+            <input type="number" inputmode="numeric" id="km-final-input" class="input-field" placeholder="Ex: 12500"></div>
+        </div>
+        <button class="btn-primary w-full" onclick="registrarKmDiaCompletoUI()">Salvar km do dia</button>
+      `;
     }
-    
+
     carregarHistoricoKm();
   } catch (e) {
     // Secretário sem motorista: se o registro diário de KM ainda não está liberado para o perfil dele, o abastecimento (acima) continua valendo.
@@ -68,14 +115,26 @@ async function carregarRegistroKm() {
   }
 }
 
+function _kmaDiasAtrasRegistro(iso) {
+  const a = new Date(dataLocalISO() + 'T12:00:00');
+  const b = new Date(String(iso).slice(0, 10) + 'T12:00:00');
+  return Math.round((a - b) / 86400000);
+}
+
+function pedirCorrecaoKmDia() {
+  const r = window._kmRegistroAtual;
+  if (!r || typeof kmaPedirCorrecaoDia !== 'function') return;
+  kmaPedirCorrecaoDia({ id: r.id, data: _kmDataSel }, r.km_inicial, r.km_final, () => carregarRegistroKm(_kmDataSel));
+}
+
 async function registrarKmInicialUI() {
   const km = parseInt(document.getElementById('km-inicial-input').value);
   if (!km) return Components.Toast.error('Informe o KM inicial');
-  
+
   try {
-    await registrarKM({ email_condutor: usuarioAtual.email, data: dataLocalISO(), km_inicial: km });
+    await registrarKM({ email_condutor: usuarioAtual.email, data: _kmDataSel || dataLocalISO(), km_inicial: km });
     Components.Toast.success('KM Inicial registrado!');
-    carregarRegistroKm();
+    carregarRegistroKm(_kmDataSel);
   } catch (e) {
     Components.Toast.error('Erro: ' + e.message);
   }
@@ -84,17 +143,37 @@ async function registrarKmInicialUI() {
 async function registrarKmFinalUI() {
   const km = parseInt(document.getElementById('km-final-input').value);
   if (!km) return Components.Toast.error('Informe o KM final');
-  
-  const hoje = dataLocalISO();
-  const registro = await buscarKM_porData(usuarioAtual.email, hoje);
-  
-  if (!registro) return Components.Toast.error('Nenhum KM inicial hoje');
+
+  const dia = _kmDataSel || dataLocalISO();
+  const registro = await buscarKM_porData(usuarioAtual.email, dia);
+
+  if (!registro) return Components.Toast.error('Nenhum KM inicial neste dia');
   if (km < registro.km_inicial) return Components.Toast.error('KM final não pode ser menor que o inicial');
-  
+  // km final já salvo não se altera aqui: vira pedido de correção
+  if (registro.km_final) return Components.Toast.error('O dia já foi encerrado. Peça a correção ao admin.');
+
   try {
     await atualizarKM(registro.id, { km_final: km });
     Components.Toast.success(`KM Final salvo! Total: ${km - registro.km_inicial} km`);
-    carregarRegistroKm();
+    carregarRegistroKm(_kmDataSel);
+  } catch (e) {
+    Components.Toast.error('Erro: ' + e.message);
+  }
+}
+
+async function registrarKmDiaCompletoUI() {
+  const ki = parseInt(document.getElementById('km-inicial-input').value);
+  const kf = parseInt(document.getElementById('km-final-input').value);
+  if (!ki || !kf) return Components.Toast.error('Informe o KM inicial e o final');
+  if (kf < ki) return Components.Toast.error('KM final não pode ser menor que o inicial');
+  const dia = _kmDataSel || dataLocalISO();
+  if (_kmaDiasAtrasRegistro(dia) > 3) return Components.Toast.error('Prazo de 3 dias encerrado. Peça ao admin.');
+  try {
+    const existente = await buscarKM_porData(usuarioAtual.email, dia);
+    if (existente) return Components.Toast.error('Este dia já tem registro.');
+    await registrarKM({ email_condutor: usuarioAtual.email, data: dia, km_inicial: ki, km_final: kf });
+    Components.Toast.success(`Km do dia salvo! Total: ${kf - ki} km`);
+    carregarRegistroKm(dia);
   } catch (e) {
     Components.Toast.error('Erro: ' + e.message);
   }
@@ -240,4 +319,8 @@ function _renderizarGraficoHistoricoKm(registros) {
 window.carregarRegistroKm = carregarRegistroKm;
 window.definirPeriodoGraficoKm = definirPeriodoGraficoKm;
 window.registrarKmInicialUI = registrarKmInicialUI;
+window.registrarKmFinalUI = registrarKmFinalUI;
+window.registrarKmDiaCompletoUI = registrarKmDiaCompletoUI;
+window.selecionarDataRegistroKm = selecionarDataRegistroKm;
+window.pedirCorrecaoKmDia = pedirCorrecaoKmDia;
 window.registrarKmFinalUI = registrarKmFinalUI;

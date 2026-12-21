@@ -54,6 +54,7 @@ async function carregarPainelDoDia() {
       const doMotoboy = (todasHoje || []).filter(s => s.tipo_viagem === 'Motoboy');
       doMotoboy.sort((a, b) => (a.hora_saida || '').localeCompare(b.hora_saida || ''));
       cachePainelDiaHoje = doMotoboy;
+      if (typeof kmaCarregarEstadoPainel === 'function') await kmaCarregarEstadoPainel(hojeISO);
       renderizarPainelDoDia(doMotoboy);
       await atualizarResumoKmHoje(hojeISO);
       return;
@@ -88,6 +89,7 @@ async function carregarPainelDoDia() {
     combinadas.sort((a, b) => (a.hora_saida || '').localeCompare(b.hora_saida || ''));
     cachePainelDiaHoje = minhas; // pane mecânica só avisa solicitantes do MarkCarro
 
+    if (typeof kmaCarregarEstadoPainel === 'function') await kmaCarregarEstadoPainel(hojeISO);
     renderizarPainelDoDia(combinadas);
     await atualizarResumoKmHoje(hojeISO);
   } catch (e) {
@@ -225,9 +227,11 @@ function renderizarPainelDoDia(lista) {
         ${numeroViagensHTML}
         ${atfHTML}
         ${s.justificativa ? `<div class="trip-meta-row"><span class="italic">${escHtml(s.justificativa)}</span></div>` : ''}
+        ${doBoraLa ? '' : `<div class="kma-slot" data-sol="${escHtml(String(s.id))}"></div>`}
       </div>
     `;
   }).join('');
+  if (typeof kmaRenderizarSlotsPainel === 'function') kmaRenderizarSlotsPainel();
 }
 
 // Mostra rapidamente se o condutor já lançou o KM inicial/final de hoje,
@@ -235,6 +239,9 @@ function renderizarPainelDoDia(lista) {
 async function atualizarResumoKmHoje(hojeISO) {
   const el = document.getElementById('painel-dia-km-status');
   if (!el || !usuarioAtual) return;
+  // Km por viagem (módulo km-avaliacoes.js): mostra o resumo do dia com os
+  // botões de entrada, encerramento e pedido de correção.
+  if (typeof kmaAtualizarResumoDia === 'function') { await kmaAtualizarResumoDia(hojeISO); return; }
   try {
     const registro = await buscarKM_porData(usuarioAtual.email, hojeISO);
     if (!registro) {

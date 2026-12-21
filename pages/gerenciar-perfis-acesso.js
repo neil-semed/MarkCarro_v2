@@ -34,6 +34,7 @@ const TELAS_PERFIL_POR_TIPO = {
     { id: 'nova-solicitacao', label: 'Nova Solicitação', nivel: 'acao' },
     { id: 'gerenciar-condutores', label: 'Condutores', nivel: 'editavel' },
     { id: 'gerenciar-km', label: 'Gerenciar Km', nivel: 'editavel' },
+    { id: 'km-avaliacoes', label: 'Km e avaliações', nivel: 'editavel' },
     { id: 'gerenciar-usuarios', label: 'Usuários', nivel: 'editavel' },
     { id: 'gerenciar-unidades', label: 'Unidades', nivel: 'editavel' },
     { id: 'gerenciar-cooperativas', label: 'Cooperativas', nivel: 'editavel' },

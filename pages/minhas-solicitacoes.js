@@ -33,6 +33,7 @@ async function carregarMinhasSolicitacoes() {
     ]);
     cacheMinhasSolicitacoes = dados || [];
     cacheCondutoresParaExibicao = condutores || [];
+    if (typeof kmaCarregarEstadoSolicitante === 'function') await kmaCarregarEstadoSolicitante(cacheMinhasSolicitacoes);
     aplicarFiltroMinhasSolicitacoes();
   } catch (e) {
     Components.Toast.error('Erro ao carregar solicitações');
@@ -315,6 +316,7 @@ function _linhaTabelaMinhasSolic(s) {
           ${podeEditarSolicitacao(s) ? `<button class="btn-azul-claro text-xs py-1.5 px-2.5 flex-1" onclick="abrirEdicaoSolicitacao('${s.id}')">Editar</button>` : ''}
           ${podeCancelarSolicitacao(s) ? `<button class="btn-danger text-xs py-1.5 px-2.5 flex-1" onclick="cancelarSolicitacao('${s.id}')">Cancelar</button>` : ''}
         </div>
+        ${typeof kmaHtmlSolicitante === 'function' ? kmaHtmlSolicitante(s) : ''}
       </td>
     </tr>
   `;
@@ -363,6 +365,7 @@ function _cardMinhasSolic(s) {
           ${podeCancelarSolicitacao(s) ? `<button class="btn-danger text-xs py-2 flex-1" onclick="cancelarSolicitacao('${s.id}')">Cancelar</button>` : ''}
         </div>` : ''}
         ${motivoEdicao ? `<div class="trip-meta-row text-slate-400"><span class="italic text-xs">${motivoEdicao}</span></div>` : ''}
+        ${typeof kmaHtmlSolicitante === 'function' ? kmaHtmlSolicitante(s) : ''}
       </div>
   `;
 }

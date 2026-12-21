@@ -47,6 +47,7 @@ function abrirDashboardCondutor() {
 
 async function carregarDashboardCondutor() {
   if (!usuarioAtual) return;
+  if (typeof kmaAtualizarBotoesAvaliacoes === 'function') kmaAtualizarBotoesAvaliacoes();
   try {
     const hojeISO = dataLocalISO();
     const [viagens, km, unidades] = await Promise.all([

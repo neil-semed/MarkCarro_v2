@@ -26,6 +26,7 @@ function abrirDashboardSolicitante() {
 
 async function carregarDashboardSolicitante() {
   if (!usuarioAtual) return;
+  if (typeof kmaAtualizarBotoesAvaliacoes === 'function') kmaAtualizarBotoesAvaliacoes();
 
   // PEDIDO DO USUÁRIO ("retirar unidade e setor da tela"): o rótulo que
   // mostrava "Setor: X · Unidade: Y" (elemento "dashsol-setor-label") foi

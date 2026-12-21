@@ -24,6 +24,8 @@ async function carregarTelaNotificacoes() {
   try {
     const notifs = await buscarNotificacoes(usuarioAtual.email);
     renderizarTelaNotificacoes(notifs || []);
+    // avaliações a fazer, km a lançar e pedidos de correção (módulo km-avaliacoes.js)
+    if (typeof kmaCarregarAlertas === 'function') kmaCarregarAlertas().catch(() => {});
   } catch (e) {
     console.error('Erro ao carregar tela de notificações:', e);
     if (lista) lista.innerHTML = '<div class="text-center text-red-500 py-8 text-sm">Erro ao carregar. <button class="btn-outline text-xs py-1.5 px-2.5 ml-2" onclick="carregarTelaNotificacoes()">Tentar de novo</button></div>';

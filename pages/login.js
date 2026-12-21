@@ -303,6 +303,7 @@ const _BOTAO_NAV_POR_TELA_ADMIN = {
   'nova-solicitacao': 'btn-nova-solicitacao-gestor',
   'gerenciar-condutores': 'btn-gerenciar-condutores',
   'gerenciar-km': 'btn-gerenciar-km',
+  'km-avaliacoes': 'btn-km-avaliacoes',
   'gerenciar-usuarios': 'btn-gerenciar-usuarios',
   'gerenciar-unidades': 'btn-gerenciar-unidades',
   'gerenciar-cooperativas': 'btn-gerenciar-cooperativas',
@@ -324,6 +325,7 @@ const _ABRIR_TELA_POR_TELA_ADMIN = {
   'nova-solicitacao': 'abrirNovaSolicitacaoGestor',
   'gerenciar-condutores': 'abrirGerenciarCondutores',
   'gerenciar-km': 'abrirGerenciarKm',
+  'km-avaliacoes': 'abrirKmAvaliacoesAdmin',
   'gerenciar-usuarios': 'abrirGerenciarUsuarios',
   'gerenciar-unidades': 'abrirGerenciarUnidades',
   'gerenciar-cooperativas': 'abrirGerenciarCooperativas',
@@ -355,7 +357,7 @@ function ajustarNavGestoraFrota() {
   document.getElementById('btn-painel-frota')?.classList.toggle('hidden', !(dvti || (String(usuarioAtual?.tipo || '').toLowerCase() === 'admin' && !!usuarioAtual?.superadmin)));
   if (!dvti) return;
   ['btn-painel-gestor', 'btn-gerenciamento-solicitacoes', 'btn-gerenciar-motoboy-documentos', 'btn-ir-agenda', 'btn-agenda-combinada',
-   'btn-nova-solicitacao-gestor', 'btn-gerenciar-km', 'btn-gerenciar-unidades', 'btn-gerenciar-locais', 'btn-relatorios']
+   'btn-nova-solicitacao-gestor', 'btn-gerenciar-km', 'btn-km-avaliacoes', 'btn-gerenciar-unidades', 'btn-gerenciar-locais', 'btn-relatorios']
     .forEach(id => document.getElementById(id)?.classList.add('hidden'));
 }
 
@@ -578,8 +580,10 @@ async function _carregarPainelPorPerfilReal() {
     document.getElementById('btn-nova-solicitacao-gestor').classList.remove('hidden');
     document.getElementById('btn-gerenciar-condutores').classList.remove('hidden');
     document.getElementById('btn-gerenciar-km').classList.remove('hidden');
+    document.getElementById('btn-km-avaliacoes')?.classList.remove('hidden');
     document.getElementById('btn-gerenciar-usuarios').classList.remove('hidden');
     if (typeof atualizarContadorCadastrosPendentes === 'function') atualizarContadorCadastrosPendentes();
+    if (typeof kmadmAtualizarBadge === 'function') kmadmAtualizarBadge();
     document.getElementById('btn-gerenciar-unidades')?.classList.remove('hidden');
     document.getElementById('btn-gerenciar-cooperativas')?.classList.remove('hidden');
     document.getElementById('btn-gerenciar-locais')?.classList.remove('hidden');
