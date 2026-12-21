@@ -17,7 +17,7 @@
 // stale-while-revalidate nunca convergia, porque o navegador nem
 // verificava se havia um Service Worker novo). Mantenha em sincronia com
 // o "?v=" usado nos <script> do index.html.
-const CACHE_VERSION = 'markcarro-v20261221a';
+const CACHE_VERSION = 'markcarro-v20261222a';
 
 const ARQUIVOS_APP_SHELL = [
   './',
@@ -65,6 +65,8 @@ const ARQUIVOS_APP_SHELL = [
   './pages/menu-topo.js',
   './pages/carregamento.js',
   './pages/notificacoes.js',
+  './pages/km-avaliacoes.js',
+  './pages/admin-km-avaliacoes.js',
   './pages/agenda-combinada.js',
   './estilo-sinalizacao.css',
   './fonts/barlow-400.woff2',

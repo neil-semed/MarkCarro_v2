@@ -160,9 +160,9 @@
     }
   </script>
   
-  <link rel="icon" type="image/png" sizes="16x16" href="favicon.png?v=20261221a">
-  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png?v=20261221a">
-  <link rel="icon" href="favicon.png?v=20261221a">
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon.png?v=20261222a">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png?v=20261222a">
+  <link rel="icon" href="favicon.png?v=20261222a">
 
   <style type="text/tailwindcss">
     /* Visual atualizado (pedido do usuário: reskin baseado no modelo
@@ -296,6 +296,34 @@
     /* Etapa 3: botão "Ver mapa" nas viagens e menu "Cadastros" */
     .btn-ver-mapa { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 2px 8px; min-height: 24px; font-size: 11px; font-weight: 600; line-height: 1.2; color: #1e40af; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; text-decoration: none; vertical-align: middle; white-space: nowrap; }
     .trip-route-end { display: block; margin-top: 1px; font-size: 12px; font-weight: 400; line-height: 1.35; color: #64748b; overflow-wrap: anywhere; }
+    /* Km por viagem, correção e avaliações (pages/km-avaliacoes.js) */
+    .kma-slot:empty { display: none; }
+    .kma-slot { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .kma-bloco { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc; }
+    .kma-bloco.kma-ok { background: #f0fdf4; border-color: #bbf7d0; }
+    .kma-rot { font-size: 12px; font-weight: 600; color: #044AAA; }
+    .kma-txt { font-size: 13px; color: #334155; flex: 1 1 140px; }
+    .kma-link { font-size: 13px; color: #044AAA; text-decoration: underline; background: none; border: 0; padding: 10px 4px; min-height: 44px; cursor: pointer; }
+    .kma-resumo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .kma-solic { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .kma-estrelas { color: #f59e0b; letter-spacing: 1px; }
+    .kma-estrela-vazia { color: #cbd5e1; }
+    .kma-estrelas-linha { display: flex; gap: 4px; }
+    .kma-estrela-btn { font-size: 32px; line-height: 1; min-width: 44px; min-height: 44px; background: none; border: 0; color: #cbd5e1; cursor: pointer; }
+    .kma-estrela-btn.kma-on { color: #f59e0b; }
+    .kma-tag { font-size: 13px; padding: 8px 12px; min-height: 44px; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; color: #334155; cursor: pointer; }
+    .kma-tag.kma-on { background: #044AAA; border-color: #044AAA; color: #fff; }
+    .kma-tag-ro { min-height: 0; padding: 2px 8px; font-size: 12px; cursor: default; background: #f1f5f9; }
+    .kma-aba { font-size: 13px; padding: 8px 14px; min-height: 44px; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; color: #334155; cursor: pointer; }
+    .kma-aba.kma-on { background: #044AAA; border-color: #044AAA; color: #fff; }
+    .kma-item { padding: 10px 0; border-bottom: 1px solid #e2e8f0; }
+    .kma-caixa { border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; padding: 10px 12px; margin-bottom: 10px; }
+    .kma-caixa-t { font-size: 13px; font-weight: 600; color: #0f172a; margin-bottom: 6px; }
+    .kma-linha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid #f1f5f9; }
+    .kma-selo { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #e0ecff; color: #044AAA; }
+    .kma-selo-ur { background: #ffedd5; color: #c2410c; }
+    .kma-contador { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 999px; background: #D85736; color: #fff; font-size: 12px; text-align: center; }
+
     .btn-ver-mapa:hover { background: #dbeafe; }
     .btn-ver-mapa:focus-visible { outline: 2px solid #1e40af; outline-offset: 2px; }
     @media (pointer: coarse) { .btn-ver-mapa { min-height: 32px; padding: 4px 10px; font-size: 12px; } }
@@ -992,7 +1020,7 @@
     .perfil-tipo-opt:has(input:disabled) { opacity:.6; cursor:default; }
   </style>
   <script>try{var C=window.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform())document.documentElement.classList.add('app-nativo');}catch(e){}</script>
-  <link rel="stylesheet" href="estilo-sinalizacao.css?v=20261221a">
+  <link rel="stylesheet" href="estilo-sinalizacao.css?v=20261222a">
 </head>
 <body class="min-h-screen">
   <!-- PEDIDO DO USUÁRIO: tela de login 20% menor no navegador, e 15% MAIOR
@@ -1389,6 +1417,10 @@
               </button>
               <button id="btn-gerenciar-km" data-aba="gerenciar-km" onclick="abrirGerenciarKm()" class="nav-pill nav-pill-laranja hidden">
                 <span aria-hidden="true">🚗</span> Gerenciar Km
+              </button>
+              <button id="btn-km-avaliacoes" data-aba="km-avaliacoes" onclick="abrirKmAvaliacoesAdmin()" class="nav-pill nav-pill-laranja hidden">
+                <span aria-hidden="true">⭐</span> Km e avaliações
+                <span id="badge-correcoes-km" class="hidden ml-1 rounded-full bg-red-600 text-white text-xs font-semibold px-1.5" title="Pedidos de correção de km aguardando"></span>
               </button>
               <button id="btn-gerenciar-usuarios" data-aba="gerenciar-usuarios" onclick="abrirGerenciarUsuarios()" class="nav-pill nav-pill-amarelo hidden">
                 <span aria-hidden="true">📁</span> Usuários
@@ -1999,6 +2031,7 @@
           <div class="card p-4 sm:p-6 mb-6">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
               <h2 class="text-base font-semibold text-slate-900 flex items-center gap-2"><span aria-hidden="true">📊</span> Dashboard</h2>
+              <button type="button" class="btn-outline text-sm py-2 px-3 ml-auto mr-2" data-kma="minhas">Minhas avaliações <span data-kma-contador class="kma-contador hidden" aria-label="avaliações pendentes"></span></button>
               <div>
                 <label for="dashsol-filtro-periodo" class="sr-only">Período</label>
                 <select id="dashsol-filtro-periodo" class="input-field w-auto text-sm" onchange="aplicarFiltroDashboardSolicitante()">
@@ -2137,6 +2170,7 @@
                 </button>
               </div>
             </div>
+            <div id="kma-alertas" class="mb-3"></div>
             <div id="lista-tela-notificacoes" class="mt-1">
               <div class="text-center text-slate-500 py-8 text-sm">Carregando...</div>
             </div>
@@ -2746,6 +2780,7 @@
           <div class="card p-4 sm:p-6 mb-6">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
               <h2 class="text-lg font-semibold text-slate-900 flex items-center gap-2"><span aria-hidden="true">📊</span> Dashboard</h2>
+              <button type="button" class="btn-outline text-sm py-2 px-3 ml-auto mr-2" data-kma="minhas">Minhas avaliações <span data-kma-contador class="kma-contador hidden" aria-label="avaliações pendentes"></span></button>
               <div>
                 <label for="dashcond-filtro-periodo" class="sr-only">Período</label>
                 <select id="dashcond-filtro-periodo" class="input-field w-auto text-sm" onchange="aplicarFiltroDashboardCondutor()">
@@ -3140,6 +3175,14 @@
         <!-- ============================================================
              TELA: Gerenciar KM (Gestor)
              ============================================================ -->
+        <div id="tela-km-avaliacoes-admin" class="hidden animate-fade-in max-w-5xl mx-auto w-full">
+          <div class="card p-4 sm:p-6">
+            <h2 class="text-lg font-semibold text-slate-900 mb-3">Km e avaliações</h2>
+            <div id="kmadm-abas" class="flex flex-wrap gap-2 mb-4" role="tablist"></div>
+            <div id="kmadm-conteudo"></div>
+          </div>
+        </div>
+
         <div id="tela-gerenciar-km" class="hidden animate-fade-in">
           <div class="flex items-center justify-between gap-3 mb-4">
             <h2 class="text-lg font-semibold text-slate-900 flex items-center gap-2"><span aria-hidden="true">📊</span> Gerenciar KM</h2>
@@ -4653,51 +4696,53 @@
       <button type="button" class="aj-btn" onclick="fecharAjudaPublica()">Fechar</button></div>
     <div class="aj-corpo"><div id="ajuda-publica-conteudo"></div></div>
   </div>
-  <script src="config.js?v=20261221a"></script>
-  <script src="Supabase/supabase-client.js?v=20261221a"></script>
-  <script src="api.js?v=20261221a"></script>
-  <script src="utils.js?v=20261221a"></script>
-  <script src="components.js?v=20261221a"></script>
-  <script src="pages/carregamento.js?v=20261221a"></script>
-  <script src="pages/login.js?v=20261221a"></script>
-  <script src="pages/avisos-tempo-real.js?v=20261221a"></script>
-  <script src="pages/cadastro.js?v=20261221a"></script>
-  <script src="pages/nova-solicitacao.js?v=20261221a"></script>
-  <script src="pages/minhas-solicitacoes.js?v=20261221a"></script>
-  <script src="pages/dashboard-solicitante.js?v=20261221a"></script>
-  <script src="pages/viagens-do-dia.js?v=20261221a"></script>
-  <script src="pages/notificacoes.js?v=20261221a"></script>
-  <script src="pages/dashboard-condutor.js?v=20261221a"></script>
-  <script src="pages/painel-dia.js?v=20261221a"></script>
-  <script src="pages/proximas-agendas.js?v=20261221a"></script>
-  <script src="pages/agenda.js?v=20261221a"></script>
-  <script src="pages/agenda-combinada.js?v=20261221a"></script>
-  <script src="pages/agenda-condutor.js?v=20261221a"></script>
-  <script src="pages/registro-km.js?v=20261221a"></script>
-  <script src="pages/gestor.js?v=20261221a"></script>
-  <script src="pages/gerenciamento-solicitacoes.js?v=20261221a"></script>
-  <script src="pages/gerenciar-motoboy-documentos.js?v=20261221a"></script>
-  <script src="pages/gerenciar-condutores.js?v=20261221a"></script>
-  <script src="pages/gerenciar-km.js?v=20261221a"></script>
-  <script src="pages/gerenciar-usuarios.js?v=20261221a"></script>
-  <script src="pages/gerenciar-unidades.js?v=20261221a"></script>
-  <script src="pages/gerenciar-cooperativas.js?v=20261221a"></script>
-  <script src="pages/gerenciar-locais.js?v=20261221a"></script>
-  <script src="pages/gerenciar-veiculos.js?v=20261221a"></script>
-  <script src="pages/gerenciar-frota.js?v=20261221a"></script>
-  <script src="pages/painel-frota.js?v=20261221a"></script>
-  <script src="pages/frota-oficial.js?v=20261221a"></script>
-  <script src="pages/gerenciar-secretarias.js?v=20261221a"></script>
-  <script src="pages/gerenciar-perfis-acesso.js?v=20261221a"></script>
-  <script src="pages/relatorios.js?v=20261221a"></script>
-  <script src="pages/avisos.js?v=20261221a"></script>
-  <script src="pages/atualizacao-apk.js?v=20261221a"></script>
-  <script src="pages/treinamento.js?v=20261221a"></script>
-  <script src="pages/ajuda.js?v=20261221a"></script>
-  <script src="pages/alterar-senha.js?v=20261221a"></script>
-  <script src="pages/menu-topo.js?v=20261221a"></script>
-  <script src="ui-layout.js?v=20261221a"></script>
-  <script src="app.js?v=20261221a"></script>
+  <script src="config.js?v=20261222a"></script>
+  <script src="Supabase/supabase-client.js?v=20261222a"></script>
+  <script src="api.js?v=20261222a"></script>
+  <script src="utils.js?v=20261222a"></script>
+  <script src="components.js?v=20261222a"></script>
+  <script src="pages/carregamento.js?v=20261222a"></script>
+  <script src="pages/login.js?v=20261222a"></script>
+  <script src="pages/avisos-tempo-real.js?v=20261222a"></script>
+  <script src="pages/cadastro.js?v=20261222a"></script>
+  <script src="pages/nova-solicitacao.js?v=20261222a"></script>
+  <script src="pages/minhas-solicitacoes.js?v=20261222a"></script>
+  <script src="pages/dashboard-solicitante.js?v=20261222a"></script>
+  <script src="pages/viagens-do-dia.js?v=20261222a"></script>
+  <script src="pages/notificacoes.js?v=20261222a"></script>
+  <script src="pages/km-avaliacoes.js?v=20261222a"></script>
+  <script src="pages/admin-km-avaliacoes.js?v=20261222a"></script>
+  <script src="pages/dashboard-condutor.js?v=20261222a"></script>
+  <script src="pages/painel-dia.js?v=20261222a"></script>
+  <script src="pages/proximas-agendas.js?v=20261222a"></script>
+  <script src="pages/agenda.js?v=20261222a"></script>
+  <script src="pages/agenda-combinada.js?v=20261222a"></script>
+  <script src="pages/agenda-condutor.js?v=20261222a"></script>
+  <script src="pages/registro-km.js?v=20261222a"></script>
+  <script src="pages/gestor.js?v=20261222a"></script>
+  <script src="pages/gerenciamento-solicitacoes.js?v=20261222a"></script>
+  <script src="pages/gerenciar-motoboy-documentos.js?v=20261222a"></script>
+  <script src="pages/gerenciar-condutores.js?v=20261222a"></script>
+  <script src="pages/gerenciar-km.js?v=20261222a"></script>
+  <script src="pages/gerenciar-usuarios.js?v=20261222a"></script>
+  <script src="pages/gerenciar-unidades.js?v=20261222a"></script>
+  <script src="pages/gerenciar-cooperativas.js?v=20261222a"></script>
+  <script src="pages/gerenciar-locais.js?v=20261222a"></script>
+  <script src="pages/gerenciar-veiculos.js?v=20261222a"></script>
+  <script src="pages/gerenciar-frota.js?v=20261222a"></script>
+  <script src="pages/painel-frota.js?v=20261222a"></script>
+  <script src="pages/frota-oficial.js?v=20261222a"></script>
+  <script src="pages/gerenciar-secretarias.js?v=20261222a"></script>
+  <script src="pages/gerenciar-perfis-acesso.js?v=20261222a"></script>
+  <script src="pages/relatorios.js?v=20261222a"></script>
+  <script src="pages/avisos.js?v=20261222a"></script>
+  <script src="pages/atualizacao-apk.js?v=20261222a"></script>
+  <script src="pages/treinamento.js?v=20261222a"></script>
+  <script src="pages/ajuda.js?v=20261222a"></script>
+  <script src="pages/alterar-senha.js?v=20261222a"></script>
+  <script src="pages/menu-topo.js?v=20261222a"></script>
+  <script src="ui-layout.js?v=20261222a"></script>
+  <script src="app.js?v=20261222a"></script>
 
   <!-- Proteção contra erro fatal de JavaScript:
        se um arquivo externo falhar, o usuário ainda consegue visualizar o login. -->
