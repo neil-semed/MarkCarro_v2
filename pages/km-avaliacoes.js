@@ -26,6 +26,15 @@ let _kmaCtx = null;          // contexto da folha aberta
 let _kmaOv = null;           // overlay da folha aberta
 let _kmaMinhas = null;       // cache de "Minhas avaliações"
 
+
+const KMA_ICO = {
+  vel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>',
+  relogio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  cadeado: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+  estrela: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6L12 16.7 6.6 19.6l1.1-6L3.2 9.4l6.1-.8z"/></svg>'
+};
+
 // ---------- utilidades ----------
 function _kmaNum(v) {
   const n = parseInt(String(v == null ? '' : v).replace(/\D/g, ''), 10);
@@ -45,14 +54,31 @@ function _kmaEstrelasTxt(n) {
 function _kmaMsg(e) { return (e && (e.message || e.error_description)) || 'Não foi possível concluir. Tente de novo.'; }
 function _kmaTrechoTxt(t) { return t === 'volta' ? 'Volta' : 'Ida'; }
 
-function _kmaFechar() { if (_kmaOv) { Components.Modal.close(_kmaOv); _kmaOv = null; } _kmaCtx = null; }
+function _kmaFechar() { if (_kmaOv) { _kmaOv.remove(); _kmaOv = null; } _kmaCtx = null; }
 
-function _kmaFolha(titulo, corpo, rodape, largura) {
-  if (_kmaOv) { Components.Modal.close(_kmaOv); _kmaOv = null; }
-  _kmaOv = Components.Modal.show(corpo, { title: escHtml(titulo), footer: rodape || '', maxWidth: largura || '26rem' });
-  const foco = _kmaOv.querySelector('input,textarea');
+// Folha de baixo (celular) / janela central (computador), no layout dos esboços.
+function kmaAbrirFolha(titulo, subtitulo, corpo, rodape, larga) {
+  if (_kmaOv) { _kmaOv.remove(); _kmaOv = null; }
+  const ov = document.createElement('div');
+  ov.className = 'kma-ov';
+  ov.innerHTML = `<div class="kma-sheet ${larga ? 'kma-sheet-larga' : ''}" role="dialog" aria-modal="true" aria-label="${escHtml(titulo)}">
+    <div class="kma-grab"></div>
+    <h3 class="kma-sheet-t">${escHtml(titulo)}</h3>
+    ${subtitulo ? `<p class="kma-sheet-s">${escHtml(subtitulo)}</p>` : '<div style="height:12px"></div>'}
+    <div class="kma-corpo">${corpo}</div>${rodape || ''}</div>`;
+  ov.addEventListener('click', (e) => { if (e.target === ov) _kmaFechar(); });
+  document.body.appendChild(ov);
+  _kmaOv = ov;
+  const foco = ov.querySelector('input,textarea');
   if (foco) setTimeout(() => foco.focus(), 50);
+  return ov;
 }
+window.kmaAbrirFolha = kmaAbrirFolha;
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && _kmaOv) _kmaFechar(); });
+
+const _kmaCampoKm = (id, valor, ph) => `<div class="kma-campo">${KMA_ICO.vel}<input id="${id}" type="number" inputmode="numeric" value="${valor != null ? escHtml(String(valor)) : ''}" placeholder="${ph || ''}"></div>`;
+const _kmaRodape1 = (rotuloOk, tipoCancel) => `<div class="kma-rodape"><button type="button" class="kma-btn kma-btn-p" data-kma="ok">${rotuloOk}</button><button type="button" class="kma-cancelar" data-kma="fechar">${tipoCancel || 'Cancelar'}</button></div>`;
+const _kmaFmtKm = (n) => (n == null || n === '' ? '' : Number(n).toLocaleString('pt-BR'));
 
 // ---------- RPCs ----------
 const kmaApi = {
@@ -112,37 +138,50 @@ function _kmaLinhaPainel(sol, trecho) {
   return _kmaPainel.linhas.find(k => String(k.solicitacao_id) === String(sol) && k.trecho === trecho);
 }
 
+// km inicial sugerido para iniciar uma viagem agora, com a origem do número
 function _kmaSugestaoInicial() {
   const concl = _kmaPainel.linhas.filter(k => k.concluido_em && k.km_final != null)
     .sort((a, b) => String(a.concluido_em).localeCompare(String(b.concluido_em)));
-  if (concl.length) return concl[concl.length - 1].km_final;
+  if (concl.length) return { km: concl[concl.length - 1].km_final, de: 'viagem' };
   const d = _kmaPainel.dia;
-  if (d) return d.km_final != null && d.km_final !== '' ? d.km_final : d.km_inicial;
+  if (d) {
+    if (d.km_final != null && d.km_final !== '') return { km: d.km_final, de: 'dia' };
+    return { km: d.km_inicial, de: 'entrada' };
+  }
   return null;
 }
+const _KMA_DE = { entrada: 'Da entrada de hoje', viagem: 'Km final da viagem anterior', dia: 'Km final do dia, encerrado' };
 
 function kmaRenderizarSlotsPainel() {
   if (!_kmaPainel.ok) return;
   document.querySelectorAll('#lista-painel-dia .kma-slot').forEach(slot => {
     const sol = slot.getAttribute('data-sol');
     const s = (typeof cachePainelDiaHoje !== 'undefined' ? cachePainelDiaHoje : []).find(x => String(x.id) === sol);
+    const card = slot.closest('.trip-card');
     if (!s || s.status !== 'Confirmada') { slot.innerHTML = ''; return; }
     const trechos = kmaTrechosDoMotorista(s, usuarioAtual.email);
     slot.innerHTML = trechos.map(t => _kmaHtmlTrechoMotorista(s, t, trechos.length > 1)).join('');
+    const todas = trechos.length && trechos.every(t => { const k = _kmaLinhaPainel(s.id, t); return k && k.concluido_em; });
+    if (card) card.classList.toggle('kma-card-ok', !!todas);
   });
 }
 
 function _kmaHtmlTrechoMotorista(s, trecho, rotular) {
   const k = _kmaLinhaPainel(s.id, trecho);
-  const rot = rotular ? `<span class="kma-rot">${_kmaTrechoTxt(trecho)}</span> ` : '';
-  const r = (extra) => _kmaRef(Object.assign({ sol: String(s.id), trecho }, extra || {}));
+  const rot = rotular ? `<span class="kma-rot ${trecho === 'volta' ? 'kma-rot-volta' : ''}">${_kmaTrechoTxt(trecho)}</span>` : '';
+  const desc = `${s.origem || ''} para ${s.destino || ''}, ${formatarHoraBR(s.hora_saida)}.`;
+  const r = (extra) => _kmaRef(Object.assign({ sol: String(s.id), trecho, desc }, extra || {}));
   if (!k) {
-    return `<div class="kma-bloco">${rot}<span class="kma-txt">Km da viagem não iniciado</span>
-      <button type="button" class="btn-primary text-xs py-2 px-3" data-kma="iniciar" data-r="${r()}">Iniciar viagem</button></div>`;
+    const sug = _kmaSugestaoInicial();
+    const box = sug ? `<div class="kma-km-box"><div><div class="kma-km-l">Km inicial</div>
+        <div class="kma-km-n">${KMA_ICO.vel}${escHtml(_kmaFmtKm(sug.km))}</div><div class="kma-km-s">${_KMA_DE[sug.de]}</div></div>
+        <button type="button" class="kma-link" data-kma="iniciar" data-r="${r()}">Alterar</button></div>` : '';
+    return `<div>${rot}${box}<button type="button" class="kma-btn kma-btn-p" style="margin-top:10px" data-kma="iniciar" data-r="${r()}">Iniciar viagem</button></div>`;
   }
   if (!k.concluido_em) {
-    return `<div class="kma-bloco">${rot}<span class="kma-txt">Em andamento, km inicial ${escHtml(String(k.km_inicial))}</span>
-      <button type="button" class="btn-success text-xs py-2 px-3" data-kma="concluir" data-r="${r({ ki: k.km_inicial })}">Concluir viagem</button></div>`;
+    return `<div>${rot}<div class="kma-km-box"><div><div class="kma-km-l">Em andamento</div>
+        <div class="kma-km-n">${KMA_ICO.vel}${escHtml(_kmaFmtKm(k.km_inicial))}</div><div class="kma-km-s">Km inicial</div></div></div>
+      <button type="button" class="kma-btn kma-btn-p" style="margin-top:10px" data-kma="concluir" data-r="${r({ ki: k.km_inicial })}">${KMA_ICO.vel} Concluir viagem</button></div>`;
   }
   const rodou = (k.km_final != null && k.km_inicial != null) ? k.km_final - k.km_inicial : null;
   const dentro = _kmaDiasAtras(k.data_viagem) <= 2;
@@ -151,63 +190,82 @@ function _kmaHtmlTrechoMotorista(s, trecho, rotular) {
   else if (k.prazo_avaliacao && new Date(k.prazo_avaliacao) > new Date()) {
     aval = `<button type="button" class="btn-outline text-xs py-2 px-3" data-kma="avaliar" data-r="${r({ papel: 'motorista', nome: s.nome_ext || nomeSolicitante(s) })}">Avaliar solicitante</button>`;
   } else aval = '<span class="kma-txt">Sem avaliação</span>';
-  return `<div class="kma-bloco kma-ok">${rot}<span class="kma-txt">Concluída, ${escHtml(String(k.km_inicial))} a ${escHtml(String(k.km_final))}${rodou != null ? ` (${rodou} km)` : ''}</span>
-      ${aval}
-      ${dentro ? `<button type="button" class="kma-link" data-kma="correcao" data-r="${r({ alvo: 'viagem', kmId: k.id, data: k.data_viagem, ki: k.km_inicial, kf: k.km_final })}">Pedir correção</button>` : ''}</div>`;
+  return `<div>${rot}<div class="kma-concl"><div><div class="kma-concl-t">Odômetro ${escHtml(_kmaFmtKm(k.km_inicial))} → ${escHtml(_kmaFmtKm(k.km_final))}</div>
+      <div class="kma-km-s">${KMA_ICO.check.replace('<svg', '<svg style="width:12px;height:12px;display:inline;color:#059669"')} Concluída</div></div>
+      <div class="kma-concl-n">${rodou != null ? rodou + ' km' : ''}</div></div>
+    <div class="kma-acoes">${aval}${dentro ? `<button type="button" class="kma-link" data-kma="correcao" data-r="${r({ alvo: 'viagem', kmId: k.id, data: k.data_viagem, ki: k.km_inicial, kf: k.km_final })}">Solicitar correção de km</button>` : ''}</div></div>`;
 }
 
-// Resumo do dia no topo do painel (substitui o texto simples de antes)
+// Resumo do dia no topo do painel: banner "Km do dia" e cartão de ação
 async function kmaAtualizarResumoDia(hojeISO) {
   const el = document.getElementById('painel-dia-km-status');
   if (!el || !usuarioAtual) return;
   let reg = null;
   try { reg = _kmaPainel.ok ? _kmaPainel.dia : await buscarKM_porData(usuarioAtual.email, hojeISO); }
   catch (e) { el.classList.add('hidden'); return; }
-  const emAndamento = _kmaPainel.linhas.some(k => !k.concluido_em);
+  const linhas = _kmaPainel.linhas;
+  const emAndamento = linhas.some(k => !k.concluido_em);
+  const concl = linhas.filter(k => k.concluido_em && k.km_final != null);
+  const somaViag = concl.reduce((a, k) => a + (k.km_final - k.km_inicial), 0);
+  const fechado = reg && reg.km_final != null && reg.km_final !== '';
+  const kmDia = fechado ? reg.km_final - reg.km_inicial : somaViag;
+  let chip;
+  if (!reg) chip = 'Sem km inicial';
+  else if (fechado) chip = 'Dia encerrado';
+  else if (emAndamento) chip = 'Em viagem';
+  else if (linhas.length >= 1) chip = `${concl.length} de ${linhas.length} viagem${linhas.length > 1 ? 's' : ''}`;
+  else chip = 'Km inicial ' + _kmaFmtKm(reg.km_inicial);
   const r = (extra) => _kmaRef(Object.assign({ data: hojeISO }, extra || {}));
-  let html, cls;
+  let abaixo = '';
   if (!reg) {
-    cls = 'text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-3';
-    html = `<div class="kma-resumo"><span>Km do dia: sem entrada registrada.</span>
-      <button type="button" class="btn-primary text-xs py-2 px-3" data-kma="dia-inicio" data-r="${r()}">Registrar km inicial</button></div>`;
-  } else if (reg.km_final == null || reg.km_final === '') {
-    cls = 'text-sm text-blue-800 bg-blue-50 border border-blue-200 rounded-lg px-3 py-2 mb-3';
-    html = `<div class="kma-resumo"><span>Km do dia: entrada ${escHtml(String(reg.km_inicial))}. Falta o km final.</span>
-      <button type="button" class="btn-success text-xs py-2 px-3" data-kma="dia-fim" data-r="${r({ reg, aberta: emAndamento })}">Encerrar o dia</button></div>`;
-  } else {
-    cls = 'text-sm text-green-800 bg-green-50 border border-green-200 rounded-lg px-3 py-2 mb-3';
-    html = `<div class="kma-resumo"><span>Dia encerrado: ${escHtml(String(reg.km_inicial))} a ${escHtml(String(reg.km_final))} (${reg.km_final - reg.km_inicial} km).</span>
-      <button type="button" class="kma-link" data-kma="correcao" data-r="${r({ alvo: 'dia', reg, ki: reg.km_inicial, kf: reg.km_final })}">Pedir correção</button></div>`;
+    abaixo = `<div class="kma-dash"><div class="kma-dash-t">Km inicial do dia</div>
+      <p class="kma-dash-p">Registre o odômetro ao sair. Se surgir uma viagem hoje, esse km é o km inicial dela.</p>
+      <button type="button" class="kma-btn kma-btn-p" data-kma="dia-inicio" data-r="${r()}">${KMA_ICO.vel} Registrar km inicial</button></div>`;
+  } else if (!fechado && !emAndamento) {
+    abaixo = `<div class="kma-dash"><div class="kma-dash-t">Entrada · km inicial ${escHtml(_kmaFmtKm(reg.km_inicial))}</div>
+      <p class="kma-dash-p">${linhas.length ? 'Sem viagem em andamento. Informe o km final se o dia terminou.' : 'Sem viagem durante o dia? Informe o km final ao terminar.'}</p>
+      <button type="button" class="kma-btn kma-btn-o" data-kma="dia-fim" data-r="${r({ reg })}">Informar km final</button></div>`;
+  } else if (fechado) {
+    abaixo = `<div class="kma-cartao"><div class="kma-ico kma-ico-cz">${KMA_ICO.cadeado}</div><div style="flex:1">
+      <div class="kma-cartao-t">Dia encerrado</div><div class="kma-cartao-p">Km inicial ${escHtml(_kmaFmtKm(reg.km_inicial))}, km final ${escHtml(_kmaFmtKm(reg.km_final))}.</div></div></div>
+      <div style="text-align:center;margin-bottom:8px"><button type="button" class="kma-link" data-kma="correcao" data-r="${r({ alvo: 'dia', reg, ki: reg.km_inicial, kf: reg.km_final })}">Solicitar correção de km</button></div>`;
   }
-  el.className = cls;
-  el.innerHTML = html;
+  el.className = '';
+  el.innerHTML = `<div class="kma-banner"><div><div class="kma-banner-l">Km do dia</div><div class="kma-banner-n">${escHtml(_kmaFmtKm(kmDia))} km</div></div>
+    <span class="kma-banner-chip">${escHtml(chip)}</span></div>${abaixo}`;
 }
 
 // ---------- folhas: iniciar / concluir ----------
 function _kmaAbrirIniciar(c) {
   const sug = _kmaSugestaoInicial();
   _kmaCtx = { tipo: 'iniciar', sol: c.sol, trecho: c.trecho };
-  _kmaFolha(`Iniciar viagem (${_kmaTrechoTxt(c.trecho).toLowerCase()})`,
-    `<label class="block text-sm font-medium text-slate-700 mb-1" for="kma-ki">Km inicial do veículo</label>
-     <input id="kma-ki" type="number" inputmode="numeric" class="input-field" value="${sug != null ? escHtml(String(sug)) : ''}" placeholder="Ex: 12350">
-     <p class="text-xs text-slate-500 mt-2">${sug != null ? `Sugestão: ${escHtml(String(sug))}. Altere se o painel marcar outro valor. ` : ''}Conte o trajeto até o embarque.</p>`,
-    `<button type="button" class="btn-outline" data-kma="fechar">Cancelar</button><button type="button" class="btn-primary" data-kma="ok">Iniciar viagem</button>`);
+  const dica = sug
+    ? (sug.de === 'dia' ? `Km final do dia, encerrado. Iniciar esta viagem reabre o dia.`
+      : sug.de === 'viagem' ? 'Km final da viagem anterior. Corrija se o odômetro marcar outro valor.'
+        : 'Vem da entrada de hoje. Corrija se o odômetro marcar outro valor.')
+    : '';
+  kmaAbrirFolha(`Iniciar viagem · ${_kmaTrechoTxt(c.trecho)}`, c.desc || '',
+    `<label class="kma-lab" for="kma-ki">Km inicial</label>${_kmaCampoKm('kma-ki', sug ? sug.km : null, 'odômetro agora')}
+     ${sug ? `<p class="kma-dica">${escHtml(dica)}</p>` : '<div class="kma-aviso">Você não registrou o km inicial de hoje. Este número passa a ser a entrada do dia.</div>'}`,
+    _kmaRodape1('Iniciar viagem'));
 }
 
 function _kmaAbrirConcluir(c) {
   _kmaCtx = { tipo: 'concluir', sol: c.sol, trecho: c.trecho, ki: c.ki };
-  _kmaFolha(`Concluir viagem (${_kmaTrechoTxt(c.trecho).toLowerCase()})`,
-    `<p class="text-sm text-slate-600 mb-2">Km inicial: ${escHtml(String(c.ki))}</p>
-     <label class="block text-sm font-medium text-slate-700 mb-1" for="kma-kf">Km final do veículo</label>
-     <input id="kma-kf" type="number" inputmode="numeric" class="input-field" placeholder="Ex: 12390">`,
-    `<button type="button" class="btn-outline" data-kma="fechar">Cancelar</button><button type="button" class="btn-success" data-kma="ok">Concluir viagem</button>`);
+  kmaAbrirFolha(`Concluir viagem · ${_kmaTrechoTxt(c.trecho)}`, c.desc || '',
+    `<label class="kma-lab" for="kma-kf">Km final</label>${_kmaCampoKm('kma-kf', null, 'odômetro agora')}
+     <div class="kma-par"><span>Km inicial</span><b>${escHtml(_kmaFmtKm(c.ki))}</b></div>
+     <div class="kma-par"><span>Percorrido na viagem</span><b id="kma-perc">—</b></div>
+     <p class="kma-dica">O trajeto da entrada até o embarque conta nesta viagem.</p>`,
+    _kmaRodape1('Concluir viagem'));
 }
 
-function _kmaAbrirUltima(ki, kf) {
+function _kmaAbrirUltima(ki, kf, trecho) {
   _kmaCtx = { tipo: 'ultima', ki, kf };
-  _kmaFolha('Última viagem do dia?',
-    `<p class="text-sm text-slate-700">Se for a última, o km final ${escHtml(String(kf))} também encerra o dia.</p>`,
-    `<button type="button" class="btn-outline" data-kma="ultima-nao">Não</button><button type="button" class="btn-primary" data-kma="ultima-sim">Sim, encerrar o dia</button>`);
+  kmaAbrirFolha('Última viagem do dia?', `${_kmaTrechoTxt(trecho)} concluída com km final ${_kmaFmtKm(kf)} (${kf - ki} km).`,
+    `<div class="kma-par"><span>Km final desta viagem</span><b>${escHtml(_kmaFmtKm(kf))}</b></div>
+     <p class="kma-dica">Se for a última, ${escHtml(_kmaFmtKm(kf))} também será o km final do dia.</p>`,
+    `<div class="kma-rodape"><button type="button" class="kma-btn kma-btn-p" data-kma="ultima-sim">Sim, encerrar o dia</button><button type="button" class="kma-btn kma-btn-o" data-kma="ultima-nao">Não, ainda há viagens</button></div>`);
 }
 
 async function _kmaAplicarFimDia(kf, kiViagem) {
@@ -224,19 +282,20 @@ async function _kmaAplicarFimDia(kf, kiViagem) {
 // ---------- folhas: dia ----------
 function _kmaAbrirDiaInicio() {
   _kmaCtx = { tipo: 'dia-inicio' };
-  _kmaFolha('Km inicial do dia',
-    `<label class="block text-sm font-medium text-slate-700 mb-1" for="kma-ki">Km inicial do veículo</label>
-     <input id="kma-ki" type="number" inputmode="numeric" class="input-field" placeholder="Ex: 12350">`,
-    `<button type="button" class="btn-outline" data-kma="fechar">Cancelar</button><button type="button" class="btn-primary" data-kma="ok">Salvar</button>`);
+  kmaAbrirFolha('Km inicial do dia', 'Registre o odômetro ao sair.',
+    `<label class="kma-lab" for="kma-ki">Km inicial</label>${_kmaCampoKm('kma-ki', null, 'odômetro agora')}
+     <div class="kma-info">Se uma viagem for atribuída hoje, este km passa a ser o km inicial dela. Sem viagens, você informa o km final no fim do dia.</div>`,
+    _kmaRodape1('Salvar km inicial'));
 }
 function _kmaAbrirDiaFim(c) {
   if (c.aberta) { Components.Toast.error('Conclua a viagem em andamento antes de encerrar o dia.'); return; }
   _kmaCtx = { tipo: 'dia-fim', reg: c.reg };
-  _kmaFolha('Encerrar o dia',
-    `<p class="text-sm text-slate-600 mb-2">Km inicial do dia: ${escHtml(String(c.reg.km_inicial))}</p>
-     <label class="block text-sm font-medium text-slate-700 mb-1" for="kma-kf">Km final do veículo</label>
-     <input id="kma-kf" type="number" inputmode="numeric" class="input-field" placeholder="Ex: 12480">`,
-    `<button type="button" class="btn-outline" data-kma="fechar">Cancelar</button><button type="button" class="btn-success" data-kma="ok">Encerrar o dia</button>`);
+  kmaAbrirFolha('Km final do dia', `Km inicial ${_kmaFmtKm(c.reg.km_inicial)}.`,
+    `<label class="kma-lab" for="kma-kf">Km final</label>${_kmaCampoKm('kma-kf', null, 'odômetro agora')}
+     <div class="kma-par"><span>Percorrido hoje</span><b id="kma-perc">—</b></div>
+     <div class="kma-aviso">Se uma viagem for atribuída depois, ela parte deste km final.</div>`,
+    _kmaRodape1('Salvar km final'));
+  _kmaCtx.ki = c.reg.km_inicial;
 }
 
 // ---------- folha: pedido de correção ----------
@@ -244,36 +303,34 @@ function _kmaAbrirCorrecao(c) {
   const dia = c.alvo === 'dia';
   const data = dia ? c.reg.data || _kmaPainel.data || dataLocalISO() : c.data;
   _kmaCtx = { tipo: 'correcao', alvo: c.alvo, kmId: c.kmId, regId: dia ? c.reg.id : null, data: String(data).slice(0, 10), ki0: c.ki, kf0: c.kf, depois: c.depois };
-  _kmaFolha(dia ? 'Pedir correção do km do dia' : 'Pedir correção do km da viagem',
-    `<p class="text-sm text-slate-600 mb-3">Salvo: ${escHtml(String(c.ki))} a ${escHtml(String(c.kf))}. O admin analisa o pedido e você recebe o resultado em Alertas.</p>
-     <div class="grid grid-cols-2 gap-2 mb-3">
-       <div><label class="block text-sm font-medium text-slate-700 mb-1" for="kma-ki">Km inicial correto</label>
-         <input id="kma-ki" type="number" inputmode="numeric" class="input-field" value="${escHtml(String(c.ki))}"></div>
-       <div><label class="block text-sm font-medium text-slate-700 mb-1" for="kma-kf">Km final correto</label>
-         <input id="kma-kf" type="number" inputmode="numeric" class="input-field" value="${escHtml(String(c.kf))}"></div>
+  kmaAbrirFolha('Solicitar correção de km', `${dia ? 'Km do dia' : 'Viagem'} de ${formatarDataBR(String(data).slice(0, 10))}. Salvo: ${_kmaFmtKm(c.ki)} → ${_kmaFmtKm(c.kf)}.`,
+    `<div class="kma-aviso">${KMA_ICO.cadeado.replace('<svg', '<svg style="width:14px;height:14px;display:inline;vertical-align:-2px"')} O km salvo não pode ser editado. Para corrigir, envie um pedido ao admin.</div>
+     <div class="grid grid-cols-2 gap-2">
+       <div><label class="kma-lab" for="kma-ki">Km inicial</label>${_kmaCampoKm('kma-ki', c.ki)}</div>
+       <div><label class="kma-lab" for="kma-kf">Km final correto</label>${_kmaCampoKm('kma-kf', c.kf)}</div>
      </div>
-     <label class="block text-sm font-medium text-slate-700 mb-1" for="kma-motivo">Motivo</label>
-     <textarea id="kma-motivo" rows="3" maxlength="300" class="input-field" placeholder="O que foi digitado errado"></textarea>`,
-    `<button type="button" class="btn-outline" data-kma="fechar">Cancelar</button><button type="button" class="btn-primary" data-kma="ok">Enviar pedido</button>`);
+     <label class="kma-lab" for="kma-motivo">Motivo</label>
+     <textarea id="kma-motivo" rows="3" maxlength="300" class="kma-area" placeholder="O que foi digitado errado"></textarea>
+     <p class="kma-dica">O pedido vai para o admin. Até a decisão, o km salvo continua valendo.</p>`,
+    _kmaRodape1('Enviar pedido'));
 }
 
 // ---------- folha: avaliação ----------
 function _kmaAbrirAvaliar(c) {
   const papel = c.papel === 'motorista' ? 'motorista' : 'solicitante';
   _kmaCtx = { tipo: 'avaliar', sol: c.sol, trecho: c.trecho, papel, estrelas: 0, tags: new Set(), depois: c.depois };
-  const alvo = papel === 'solicitante' ? 'o motorista' : 'o solicitante';
+  const alvo = papel === 'solicitante' ? 'motorista' : 'solicitante';
   const estrelas = [1, 2, 3, 4, 5].map(n =>
     `<button type="button" class="kma-estrela-btn" data-kma="estrela" data-n="${n}" aria-label="${n} estrela${n > 1 ? 's' : ''}" aria-pressed="false">★</button>`).join('');
   const tags = KMA_TAGS[papel].map((t, i) =>
     `<button type="button" class="kma-tag" data-kma="tag" data-i="${i}" aria-pressed="false">${escHtml(t)}</button>`).join('');
-  _kmaFolha(`Avaliar ${alvo}`,
-    `<p class="text-sm text-slate-700 mb-1">${escHtml(c.nome || '')}</p>
-     <p class="text-xs text-slate-500 mb-3">${_kmaTrechoTxt(c.trecho)}. A avaliação mostra seu nome e não pode ser editada nem apagada.</p>
-     <div class="kma-estrelas-linha mb-3" role="group" aria-label="Nota">${estrelas}</div>
-     <div class="flex flex-wrap gap-2 mb-3">${tags}</div>
-     <label class="block text-sm font-medium text-slate-700 mb-1" for="kma-com">Comentário (opcional)</label>
-     <textarea id="kma-com" rows="3" maxlength="500" class="input-field"></textarea>`,
-    `<button type="button" class="btn-outline" data-kma="fechar">Avaliar depois</button><button type="button" class="btn-primary" data-kma="ok">Enviar avaliação</button>`);
+  kmaAbrirFolha(`Avaliar ${alvo}`, `${c.nome || ''} · ${_kmaTrechoTxt(c.trecho)}`,
+    `<div class="kma-estrelas-linha" role="group" aria-label="Nota">${estrelas}</div>
+     <div class="flex flex-wrap gap-2" style="margin:12px 0">${tags}</div>
+     <label class="kma-lab" for="kma-com">Comentário <span style="font-weight:400;color:#64748b">(opcional)</span></label>
+     <textarea id="kma-com" rows="3" maxlength="500" class="kma-area"></textarea>
+     <div class="kma-info">A avaliação mostra seu nome e não pode ser editada nem apagada. Prazo de 3 dias depois da viagem.</div>`,
+    _kmaRodape1('Enviar avaliação', 'Avaliar depois'));
 }
 
 // ---------- confirmar (dispatcher das folhas) ----------
@@ -306,7 +363,7 @@ async function _kmaConfirmar() {
       await kmaApi.concluir(c.sol, c.trecho, kf);
       Components.Toast.success('Viagem concluída');
       carregarPainelDoDia();
-      _kmaAbrirUltima(c.ki, kf);
+      _kmaAbrirUltima(c.ki, kf, c.trecho);
     } else if (c.tipo === 'dia-inicio') {
       const ki = _kmaNum(val('kma-ki'));
       if (ki == null) { Components.Toast.error('Informe o km inicial.'); return reabilita(); }
@@ -356,7 +413,16 @@ function _kmaRecarregarTela() {
   else if (vis('tela-notificacoes') && typeof carregarTelaNotificacoes === 'function') carregarTelaNotificacoes();
   else if (vis('tela-minhas-solicitacoes') && typeof carregarMinhasSolicitacoes === 'function') carregarMinhasSolicitacoes();
   else if (vis('tela-registro-km') && typeof carregarRegistroKm === 'function') carregarRegistroKm();
+  else if (vis('tela-dashboard-solicitante') || vis('tela-dashboard-condutor')) kmaAtualizarBotoesAvaliacoes();
 }
+
+// "Percorrido" ao vivo enquanto digita o km final
+document.addEventListener('input', (ev) => {
+  const t = ev.target;
+  if (!t || t.id !== 'kma-kf' || !_kmaCtx || _kmaCtx.ki == null) return;
+  const kf = _kmaNum(t.value), el = document.getElementById('kma-perc');
+  if (el) el.textContent = (kf != null && kf >= _kmaCtx.ki) ? `${kf - _kmaCtx.ki} km` : '—';
+});
 
 // ---------- ouvinte único de clique ----------
 document.addEventListener('click', (ev) => {
@@ -401,6 +467,11 @@ document.addEventListener('click', (ev) => {
     }
     case 'minhas': kmaAbrirMinhasAvaliacoes(); break;
     case 'aba-minhas': _kmaRenderMinhas(el.getAttribute('data-a')); break;
+    case 'avaliar-primeira': {
+      const p = Object.values(_kmaEstadoSol).filter(k => _kmaPodeAvaliarSol(k))[0];
+      if (p) _kmaAbrirAvaliar({ sol: String(p.solicitacao_id), trecho: p.trecho, papel: 'solicitante', nome: _kmaNomeCondutor(p.email_condutor) });
+      break;
+    }
     default: break;
   }
 });
@@ -411,19 +482,22 @@ document.addEventListener('click', (ev) => {
 function _kmaAbrirRetro(c) {
   _kmaCtx = { tipo: 'retro', sol: c.sol, trecho: c.trecho, ki: c.ki != null ? c.ki : null };
   const campoKi = c.ki != null
-    ? `<p class="text-sm text-slate-600 mb-2">Km inicial: ${escHtml(String(c.ki))}</p>`
-    : `<label class="block text-sm font-medium text-slate-700 mb-1" for="kma-ki">Km inicial do veículo</label>
-       <input id="kma-ki" type="number" inputmode="numeric" class="input-field mb-3" placeholder="Ex: 12350">`;
-  _kmaFolha(`Lançar km (${_kmaTrechoTxt(c.trecho).toLowerCase()}, ${formatarDataBR(c.data)})`,
-    `${campoKi}<label class="block text-sm font-medium text-slate-700 mb-1" for="kma-kf">Km final do veículo</label>
-     <input id="kma-kf" type="number" inputmode="numeric" class="input-field" placeholder="Ex: 12390">
-     <p class="text-xs text-slate-500 mt-2">Prazo de 3 dias depois da viagem. Depois disso, só o admin lança.</p>`,
-    `<button type="button" class="btn-outline" data-kma="fechar">Cancelar</button><button type="button" class="btn-primary" data-kma="ok">Salvar km</button>`);
+    ? `<div class="kma-par"><span>Km inicial</span><b>${escHtml(_kmaFmtKm(c.ki))}</b></div>`
+    : `<label class="kma-lab" for="kma-ki">Km inicial</label>${_kmaCampoKm('kma-ki', null, 'odômetro')}`;
+  kmaAbrirFolha(`Lançar km · ${_kmaTrechoTxt(c.trecho)}`, `Viagem de ${formatarDataBR(c.data)}. Prazo de 3 dias; depois, só o admin lança.`,
+    `${campoKi}<label class="kma-lab" for="kma-kf">Km final</label>${_kmaCampoKm('kma-kf', null, 'odômetro')}`,
+    _kmaRodape1('Salvar km'));
 }
 
 // ============================================================
 // ALERTAS (avaliações a fazer, km a lançar, pedidos de correção)
 // ============================================================
+function _kmaCartao(icone, classeIco, titulo, texto, hora, acao, urgente) {
+  return `<div class="kma-cartao ${urgente ? 'kma-ur' : ''}" style="${acao ? 'flex-wrap:wrap' : ''}"><div class="kma-ico ${classeIco}">${icone}</div>
+    <div style="flex:1;min-width:0"><div class="kma-cartao-t">${titulo}</div><div class="kma-cartao-p">${texto}</div>${hora ? `<div class="kma-cartao-h">${hora}</div>` : ''}</div>
+    ${acao ? `<div style="flex:1 1 100%">${acao}</div>` : ''}</div>`;
+}
+
 async function kmaCarregarAlertas() {
   const box = document.getElementById('kma-alertas');
   if (!box || !usuarioAtual) return;
@@ -434,33 +508,38 @@ async function kmaCarregarAlertas() {
   ]);
   const partes = [];
   const lp = pend.status === 'fulfilled' ? (pend.value || []) : [];
-  if (lp.length) {
-    partes.push(`<div class="kma-caixa"><p class="kma-caixa-t">Avaliações para fazer (${lp.length})</p>` + lp.map(p => {
-      const rot = p.aviso === 3 ? 'Último dia' : p.aviso === 2 ? 'Lembrete' : 'Nova';
-      const i = _kmaRef({ sol: String(p.solicitacao_id), trecho: p.trecho, papel: p.papel, nome: p.avaliado_nome });
-      return `<div class="kma-linha"><div><p class="text-sm text-slate-900">${p.papel === 'solicitante' ? 'Motorista' : 'Solicitante'}: ${escHtml(p.avaliado_nome || '')}</p>
-        <p class="text-xs text-slate-500">${_kmaTrechoTxt(p.trecho)} de ${escHtml(formatarDataBR(p.data_viagem))}, até ${escHtml(formatarDataBR(String(p.prazo).slice(0, 10)))}</p></div>
-        <div class="flex items-center gap-2"><span class="kma-selo ${p.aviso === 3 ? 'kma-selo-ur' : ''}">${rot}</span>
-        <button type="button" class="btn-outline text-xs py-2 px-3" data-kma="avaliar" data-r="${i}">Avaliar</button></div></div>`;
-    }).join('') + '</div>');
-  }
+  lp.forEach(p => {
+    const i = _kmaRef({ sol: String(p.solicitacao_id), trecho: p.trecho, papel: p.papel, nome: p.avaliado_nome });
+    const quem = p.papel === 'solicitante' ? 'motorista' : 'solicitante';
+    const prazo = formatarDataBR(String(p.prazo).slice(0, 10));
+    const hoje = p.aviso === 3;
+    partes.push(_kmaCartao(KMA_ICO.estrela, 'kma-ico-am',
+      hoje ? `Última chance: avalie o ${quem}` : `Avalie o ${quem} da viagem`,
+      `${escHtml(p.avaliado_nome || '')} · ${_kmaTrechoTxt(p.trecho)} de ${escHtml(formatarDataBR(p.data_viagem))}. ${hoje ? 'O prazo encerra hoje' : 'Prazo até ' + escHtml(prazo)}.`,
+      p.aviso === 2 ? 'Lembrete' : p.aviso === 3 ? 'Último aviso' : 'Nova',
+      `<button type="button" class="kma-btn kma-btn-p" data-kma="avaliar" data-r="${i}">Avaliar viagem</button>`, hoje));
+  });
   const lk = kmPend.status === 'fulfilled' ? (kmPend.value || []) : [];
-  if (lk.length) {
-    partes.push(`<div class="kma-caixa"><p class="kma-caixa-t">Km de viagens para lançar (${lk.length})</p>` + lk.map(k => {
-      const i = _kmaRef({ sol: String(k.solicitacao_id), trecho: k.trecho, data: k.data_viagem, ki: k.km_inicial != null ? k.km_inicial : null });
-      const falta = Math.max(0, 3 - _kmaDiasAtras(k.data_viagem));
-      return `<div class="kma-linha"><div><p class="text-sm text-slate-900">${_kmaTrechoTxt(k.trecho)}: ${escHtml(k.origem || '')} para ${escHtml(k.destino || '')}</p>
-        <p class="text-xs text-slate-500">${escHtml(formatarDataBR(k.data_viagem))}, ${falta > 0 ? `prazo termina em ${falta} dia${falta > 1 ? 's' : ''}` : 'último dia do prazo'}</p></div>
-        <button type="button" class="btn-primary text-xs py-2 px-3" data-kma="retro" data-r="${i}">Lançar km</button></div>`;
-    }).join('') + '</div>');
-  }
-  const lc = (corr.status === 'fulfilled' ? (corr.value || []) : []).filter(c => c.status === 'pendente');
-  if (lc.length) {
-    partes.push(`<div class="kma-caixa"><p class="kma-caixa-t">Pedidos de correção aguardando o admin (${lc.length})</p>` + lc.map(c =>
-      `<div class="kma-linha"><div><p class="text-sm text-slate-900">${c.tipo === 'dia' ? 'Km do dia' : 'Km da viagem'} de ${escHtml(formatarDataBR(c.data_ref))}</p>
-       <p class="text-xs text-slate-500">${escHtml(String(c.km_inicial_antes))} a ${escHtml(String(c.km_final_antes))} para ${escHtml(String(c.km_inicial_novo))} a ${escHtml(String(c.km_final_novo))}</p></div>
-       <span class="kma-selo">Em análise</span></div>`).join('') + '</div>');
-  }
+  lk.forEach(k => {
+    const i = _kmaRef({ sol: String(k.solicitacao_id), trecho: k.trecho, data: k.data_viagem, ki: k.km_inicial != null ? k.km_inicial : null });
+    const lim = new Date(String(k.data_viagem).slice(0, 10) + 'T12:00:00'); lim.setDate(lim.getDate() + 3);
+    partes.push(_kmaCartao(KMA_ICO.relogio, 'kma-ico-am', `Km de ${escHtml(formatarDataBR(k.data_viagem))} sem registro`,
+      `${_kmaTrechoTxt(k.trecho)}: ${escHtml(k.origem || '')} para ${escHtml(k.destino || '')}. Prazo para informar: até ${escHtml(formatarDataBR(dataLocalISO(lim)))}, 23:59.`, '',
+      `<button type="button" class="kma-btn kma-btn-p" data-kma="retro" data-r="${i}">${k.km_inicial != null ? 'Informar km final' : 'Informar km'}</button>`, true));
+  });
+  const limite = Date.now() - 7 * 86400000;
+  (corr.status === 'fulfilled' ? (corr.value || []) : []).forEach(c => {
+    const dt = formatarDataBR(String(c.data_ref).slice(0, 10));
+    const ref = c.tipo === 'dia' ? 'dia' : 'viagem';
+    if (c.status === 'pendente') partes.push(_kmaCartao(KMA_ICO.relogio, 'kma-ico-am', `Pedido enviado · ${ref} de ${escHtml(dt)}`,
+      `${escHtml(_kmaFmtKm(c.km_final_antes))} → ${escHtml(_kmaFmtKm(c.km_final_novo))}. Aguardando o admin.`, ''));
+    else if (c.decidido_em && new Date(c.decidido_em).getTime() > limite) {
+      if (c.status === 'aprovada') partes.push(_kmaCartao(KMA_ICO.check, 'kma-ico-ok', `Correção aprovada · ${ref} de ${escHtml(dt)}`,
+        `Km final ${escHtml(_kmaFmtKm(c.km_final_antes))} → ${escHtml(_kmaFmtKm(c.km_final_novo))}.`, escHtml(formatarDataHoraBR(c.decidido_em))));
+      else partes.push(_kmaCartao(KMA_ICO.cadeado, 'kma-ico-er', `Pedido recusado · ${ref} de ${escHtml(dt)}`,
+        `Motivo do admin: ${escHtml(c.motivo_decisao || '')}`, escHtml(formatarDataHoraBR(c.decidido_em))));
+    }
+  });
   box.innerHTML = partes.join('');
 }
 
@@ -485,39 +564,41 @@ async function _kmaKmPendentesMotorista() {
   return out.sort((a, b) => String(a.data_viagem).localeCompare(String(b.data_viagem)));
 }
 
-// contador usado nos dashboards ("Minhas avaliações" + pendentes)
+// resumo do botão "Minhas avaliações" nos dashboards (média recebida e pendentes)
 async function kmaAtualizarBotoesAvaliacoes() {
   try {
-    const p = await kmaApi.pendentes();
+    const [p, m] = await Promise.all([kmaApi.pendentes(), kmaApi.minhas()]);
     const n = (p || []).length;
-    document.querySelectorAll('[data-kma-contador]').forEach(el => {
-      el.textContent = n ? String(n) : '';
-      el.classList.toggle('hidden', !n);
-    });
-  } catch (e) { /* recurso ainda não instalado: botão segue sem contador */ }
+    const rec = (m && m.recebidas) || [];
+    const media = rec.length ? (rec.reduce((a, x) => a + x.estrelas, 0) / rec.length) : null;
+    const txt = [media != null ? `Média recebida ${media.toFixed(1).replace('.', ',')}` : 'Nenhuma nota recebida', n ? `${n} para avaliar` : ''].filter(Boolean).join(' · ');
+    document.querySelectorAll('[data-kma-resumo]').forEach(el => { el.textContent = txt; });
+  } catch (e) { /* recurso ainda não instalado */ }
 }
 
 // ============================================================
 // MINHAS AVALIAÇÕES (folha sobre a tela)
 // ============================================================
 async function kmaAbrirMinhasAvaliacoes() {
-  _kmaFolha('Minhas avaliações', '<div class="text-sm text-slate-500 py-6 text-center">Carregando...</div>', '', '34rem');
+  _kmaCtx = null;
+  kmaAbrirFolha('Minhas avaliações', '', '<div class="kma-dica" style="text-align:center;padding:24px 0">Carregando...</div>',
+    '<div class="kma-rodape"><button type="button" class="kma-cancelar" data-kma="fechar">Fechar</button></div>', true);
   try {
     const [m, resp] = await Promise.all([kmaApi.minhas(), kmaApi.souResp().catch(() => false)]);
     _kmaMinhas = { recebidas: (m && m.recebidas) || [], enviadas: (m && m.enviadas) || [], resp: !!resp, setor: null };
     if (_kmaMinhas.resp) { try { _kmaMinhas.setor = await kmaApi.doSetor(); } catch (e) { _kmaMinhas.setor = []; } }
     _kmaRenderMinhas('recebidas');
   } catch (e) {
-    const corpo = _kmaOv && _kmaOv.querySelector('.p-4:not(.border-b)');
-    if (corpo) corpo.innerHTML = '<p class="text-sm text-red-600 py-6 text-center">Não foi possível carregar. Tente de novo.</p>';
+    const corpo = _kmaOv && _kmaOv.querySelector('.kma-corpo');
+    if (corpo) corpo.innerHTML = '<p class="kma-dica" style="text-align:center;color:#b91c1c">Não foi possível carregar. Tente de novo.</p>';
   }
 }
 
 function _kmaRenderMinhas(aba) {
   if (!_kmaOv || !_kmaMinhas) return;
-  const corpo = _kmaOv.querySelector('.p-4:not(.border-b)');
+  const corpo = _kmaOv.querySelector('.kma-corpo');
   if (!corpo) return;
-  const abas = [['recebidas', 'Recebidas'], ['enviadas', 'Enviadas']];
+  const abas = [['recebidas', `Recebidas · ${_kmaMinhas.recebidas.length}`], ['enviadas', `Enviadas · ${_kmaMinhas.enviadas.length}`]];
   if (_kmaMinhas.resp) abas.push(['setor', 'Do meu setor']);
   const lista = (aba === 'setor' ? _kmaMinhas.setor : _kmaMinhas[aba]) || [];
   const media = (aba === 'recebidas' && lista.length) ? (lista.reduce((a, x) => a + x.estrelas, 0) / lista.length) : null;
@@ -525,29 +606,41 @@ function _kmaRenderMinhas(aba) {
     const quem = aba === 'recebidas' ? a.avaliador_nome
       : aba === 'enviadas' ? a.avaliado_nome
         : `${a.avaliador_nome} avaliou ${a.avaliado_nome}`;
-    const tags = (a.tags || []).map(t => `<span class="kma-tag kma-tag-ro">${escHtml(t)}</span>`).join('');
-    return `<div class="kma-item"><div class="flex items-center justify-between gap-2"><p class="text-sm font-medium text-slate-900">${escHtml(quem || '')}</p>${_kmaEstrelasTxt(a.estrelas)}</div>
-      <p class="text-xs text-slate-500">${_kmaTrechoTxt(a.trecho)} de ${escHtml(formatarDataBR(a.data_viagem))}${aba === 'setor' && a.unidade ? `, ${escHtml(a.setor || '')} (${escHtml(a.unidade)})` : ''}</p>
-      ${tags ? `<div class="flex flex-wrap gap-1 mt-1">${tags}</div>` : ''}
-      ${a.comentario ? `<p class="text-sm text-slate-700 mt-1">${escHtml(a.comentario)}</p>` : ''}</div>`;
-  }).join('') || '<p class="text-sm text-slate-500 py-6 text-center">Nenhuma avaliação.</p>';
-  corpo.innerHTML = `<div class="flex gap-2 mb-3" role="tablist">${abas.map(([k, t]) =>
-    `<button type="button" role="tab" aria-selected="${k === aba}" class="kma-aba ${k === aba ? 'kma-on' : ''}" data-kma="aba-minhas" data-a="${k}">${t}</button>`).join('')}</div>
-    ${media != null ? `<p class="text-sm text-slate-700 mb-2">Média recebida: <b>${media.toFixed(1).replace('.', ',')}</b> em ${lista.length} avaliaç${lista.length === 1 ? 'ão' : 'ões'}</p>` : ''}
-    <div style="max-height:55vh;overflow:auto">${itens}</div>`;
+    const tags = (a.tags || []).join(' · ');
+    return `<div class="kma-item"><div class="kma-item-t"><span>${escHtml(quem || '')}</span><span class="kma-item-d">${escHtml(formatarDataBR(a.data_viagem))} · ${_kmaTrechoTxt(a.trecho)}</span></div>
+      <div>${_kmaEstrelasTxt(a.estrelas)}${aba === 'setor' && a.unidade ? ` <span class="kma-item-d">${escHtml(a.setor || '')} (${escHtml(a.unidade)})</span>` : ''}</div>
+      ${tags ? `<div class="kma-txt" style="margin-top:4px">${escHtml(tags)}</div>` : ''}
+      ${a.comentario ? `<p class="kma-txt" style="margin-top:4px;font-style:italic">“${escHtml(a.comentario)}”</p>` : ''}</div>`;
+  }).join('') || '<p class="kma-dica" style="text-align:center;padding:20px 0">Nenhuma avaliação.</p>';
+  corpo.innerHTML = `<div class="kma-seg" role="tablist">${abas.map(([k, t]) =>
+    `<button type="button" role="tab" aria-selected="${k === aba}" class="kma-aba ${k === aba ? 'kma-on' : ''}" data-kma="aba-minhas" data-a="${k}">${escHtml(t)}</button>`).join('')}</div>
+    ${media != null ? `<div class="kma-media"><span class="kma-media-n">${media.toFixed(1).replace('.', ',')}</span>${_kmaEstrelasTxt(Math.round(media))}<span class="kma-txt">Notas dadas pelos ${_kmaMinhasPapel()}</span></div>` : ''}
+    <div style="max-height:50vh;overflow:auto">${itens}</div>
+    <div class="kma-info">Estas notas aparecem para você, para o gestor do setor e para o admin.</div>`;
 }
+const _kmaMinhasPapel = () => ((usuarioAtual && (usuarioAtual.tipo || '').toLowerCase() === 'condutor') ? 'solicitantes' : 'motoristas');
 
 // ============================================================
 // SOLICITANTE: estado dos trechos nos cards e "Minhas solicitações"
 // ============================================================
+const _kmaNomeCondutor = (email) => (typeof cacheCondutoresParaExibicao !== 'undefined' && condutorPorEmail(cacheCondutoresParaExibicao, email)?.nome) || email || '';
+const _kmaPodeAvaliarSol = (k) => k && k.concluido_em && !k.minha_avaliacao && k.prazo_avaliacao && new Date(k.prazo_avaliacao) > new Date();
+
 async function kmaCarregarEstadoSolicitante(lista) {
   _kmaEstadoSol = {};
   try {
     const ids = (lista || []).filter(s => s.status === 'Confirmada' && s.data_viagem <= dataLocalISO()).map(s => String(s.id));
-    if (!ids.length) return;
-    const est = await kmaApi.estado(ids.slice(0, 300));
-    (est || []).forEach(k => { _kmaEstadoSol[k.solicitacao_id + '|' + k.trecho] = k; });
+    if (ids.length) {
+      const est = await kmaApi.estado(ids.slice(0, 300));
+      (est || []).forEach(k => { _kmaEstadoSol[k.solicitacao_id + '|' + k.trecho] = k; });
+    }
   } catch (e) { console.warn('Estado das viagens indisponível:', e); }
+  const f = document.getElementById('kma-faixa-solic');
+  if (f) {
+    const n = Object.values(_kmaEstadoSol).filter(_kmaPodeAvaliarSol).length;
+    f.innerHTML = n ? `<span style="display:flex;align-items:center;gap:8px"><span style="color:#f59e0b;font-size:20px" aria-hidden="true">★</span>${n} viagem${n > 1 ? 'ns' : ''} para avaliar</span>
+      <button type="button" class="btn-primary text-sm py-2 px-4" data-kma="avaliar-primeira">Avaliar</button>` : '';
+  }
 }
 
 function kmaHtmlSolicitante(s) {
@@ -556,17 +649,47 @@ function kmaHtmlSolicitante(s) {
     const k = _kmaEstadoSol[String(s.id) + '|' + t];
     if (!k || !k.concluido_em) return '';
     const km = (k.km_final != null && k.km_inicial != null) ? k.km_final - k.km_inicial : null;
-    const nomeCond = (typeof cacheCondutoresParaExibicao !== 'undefined' && condutorPorEmail(cacheCondutoresParaExibicao, k.email_condutor)?.nome) || k.email_condutor;
+    const nomeCond = _kmaNomeCondutor(k.email_condutor);
+    const ini = String(nomeCond).split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
     let acao;
     if (k.minha_avaliacao) acao = `<span class="kma-txt">Você avaliou ${_kmaEstrelasTxt(k.minha_avaliacao)}</span>`;
-    else if (k.prazo_avaliacao && new Date(k.prazo_avaliacao) > new Date()) {
+    else if (_kmaPodeAvaliarSol(k)) {
+      const dias = Math.max(0, Math.ceil((new Date(k.prazo_avaliacao) - new Date()) / 86400000));
       const i = _kmaRef({ sol: String(s.id), trecho: t, papel: 'solicitante', nome: nomeCond });
-      acao = `<button type="button" class="btn-outline text-xs py-2 px-3" data-kma="avaliar" data-r="${i}">Avaliar motorista</button>
-        <span class="kma-txt">até ${escHtml(formatarDataBR(String(k.prazo_avaliacao).slice(0, 10)))}</span>`;
+      acao = `<span class="kma-chip-prazo">${dias <= 1 ? 'Encerra hoje' : 'Encerra em ' + dias + ' dias'}</span>
+        <button type="button" class="btn-primary text-xs py-2 px-3" data-kma="avaliar" data-r="${i}">Avaliar viagem</button>`;
     } else acao = '<span class="kma-txt">Sem avaliação</span>';
-    return `<div class="kma-bloco kma-ok"><span class="kma-rot">${_kmaTrechoTxt(t)}</span> <span class="kma-txt">Concluída${km != null ? `, ${km} km` : ''}</span>${acao}</div>`;
+    return `<div class="kma-solic-l"><span style="display:flex;align-items:center;gap:8px"><span class="kma-avatar">${escHtml(ini)}</span>
+      <span class="kma-txt">${_kmaTrechoTxt(t)} · ${escHtml(nomeCond)}${km != null ? ` · ${km} km` : ''}</span></span><span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${acao}</span></div>`;
   }).join('');
   return blocos ? `<div class="kma-solic">${blocos}</div>` : '';
+}
+
+// ============================================================
+// REGISTRO DE KM: total e linha do dia (esboço v5, telas 8 e 9)
+// ============================================================
+async function kmaHtmlLinhaDoDia(dataISO, reg) {
+  let viagens = [];
+  try { viagens = (await kmaApi.doDia(dataISO)) || []; } catch (e) { return ''; }
+  const fechado = reg && reg.km_final != null && reg.km_final !== '';
+  if (!viagens.length && !reg) return '';
+  let sols = [];
+  if (viagens.length) { try { sols = (await buscarSolicitacoesPorData(dataISO, dataISO)) || []; } catch (e) { sols = []; } }
+  const soma = viagens.filter(k => k.km_final != null).reduce((a, k) => a + (k.km_final - k.km_inicial), 0);
+  const total = fechado ? reg.km_final - reg.km_inicial : soma;
+  const pontos = [];
+  if (reg) pontos.push(`<div class="kma-ponto"><div class="kma-ponto-t"><span>Entrada</span></div><div class="kma-txt">Km inicial ${escHtml(_kmaFmtKm(reg.km_inicial))}</div></div>`);
+  viagens.forEach(k => {
+    const s = sols.find(x => String(x.id) === String(k.solicitacao_id)) || {};
+    const km = k.km_final != null ? k.km_final - k.km_inicial : null;
+    pontos.push(`<div class="kma-ponto"><div class="kma-ponto-t"><span><span class="kma-rot ${k.trecho === 'volta' ? 'kma-rot-volta' : ''}">${_kmaTrechoTxt(k.trecho)}</span> <span class="kma-txt">${escHtml(formatarHoraBR(s.hora_saida) || '')}</span></span>
+      <span style="color:#044AAA">${km != null ? km + ' km' : 'Em andamento'}</span></div>
+      <div class="kma-txt">${escHtml(s.origem || '')} → ${escHtml(s.destino || '')} · ${escHtml(_kmaFmtKm(k.km_inicial))} → ${k.km_final != null ? escHtml(_kmaFmtKm(k.km_final)) : '...'}</div></div>`);
+  });
+  if (fechado) pontos.push(`<div class="kma-ponto kma-ponto-fim"><div class="kma-ponto-t"><span>Encerramento</span><span style="color:#044AAA">${total} km</span></div><div class="kma-txt">Km final ${escHtml(_kmaFmtKm(reg.km_final))}</div></div>`);
+  return `<div class="kma-total"><div><div class="kma-banner-l">Total percorrido${reg ? ` · ${escHtml(_kmaFmtKm(reg.km_inicial))}${fechado ? ' → ' + escHtml(_kmaFmtKm(reg.km_final)) : ''}` : ''}</div>
+      <div class="kma-banner-n">${escHtml(_kmaFmtKm(total))} km</div></div><span class="kma-banner-chip">${viagens.length ? viagens.length + (viagens.length > 1 ? ' viagens' : ' viagem') : 'Sem viagens'}</span></div>
+    <div class="kma-lab">Linha do dia</div><div class="kma-linha-dia">${pontos.join('')}</div>`;
 }
 
 // ---------- exportações ----------
@@ -578,5 +701,6 @@ window.kmaAbrirMinhasAvaliacoes = kmaAbrirMinhasAvaliacoes;
 window.kmaAtualizarBotoesAvaliacoes = kmaAtualizarBotoesAvaliacoes;
 window.kmaCarregarEstadoSolicitante = kmaCarregarEstadoSolicitante;
 window.kmaHtmlSolicitante = kmaHtmlSolicitante;
+window.kmaHtmlLinhaDoDia = kmaHtmlLinhaDoDia;
 window.kmaTrechosDoMotorista = kmaTrechosDoMotorista;
 window.kmaPedirCorrecaoDia = (reg, ki, kf, depois) => _kmaAbrirCorrecao({ alvo: 'dia', reg, ki, kf, depois });

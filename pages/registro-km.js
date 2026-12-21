@@ -46,8 +46,8 @@ async function carregarRegistroKm(dataEscolhida) {
     const registro = await buscarKM_porData(usuarioAtual.email, _kmDataSel);
     const rotDia = escHtml((datas.find(d => d.iso === _kmDataSel) || {}).rot || '');
 
-    const chips = `<div class="flex flex-wrap gap-2 mb-3" role="group" aria-label="Dia do registro">${datas.map(d =>
-      `<button type="button" class="kma-aba ${d.iso === _kmDataSel ? 'kma-on' : ''}" aria-pressed="${d.iso === _kmDataSel}" onclick="selecionarDataRegistroKm('${d.iso}')">${escHtml(d.rot)}</button>`).join('')}</div>`;
+    const chips = `<div class="kma-lab">Data <span style="font-weight:400;color:#64748b">(prazo de 3 dias)</span></div><div class="kma-pilulas" role="group" aria-label="Dia do registro">${datas.map(d =>
+      `<button type="button" class="kma-pilula ${d.iso === _kmDataSel ? 'kma-on' : ''}" aria-pressed="${d.iso === _kmDataSel}" onclick="selecionarDataRegistroKm('${d.iso}')">${escHtml(d.rot)}<br><small style="font-weight:400">${escHtml(formatarDataBR(d.iso).slice(0, 5))}</small></button>`).join('')}</div>`;
 
     // Antes usava classes do Bootstrap (alert/form-control/form-label/
     // "btn btn-x"/w-100) que não existem neste app (só Tailwind) - a tela
@@ -107,6 +107,10 @@ async function carregarRegistroKm(dataEscolhida) {
       `;
     }
 
+    // total e linha do dia (entrada, viagens, encerramento)
+    if (typeof kmaHtmlLinhaDoDia === 'function') {
+      try { const h = await kmaHtmlLinhaDoDia(_kmDataSel, registro); if (h) conteudo.insertAdjacentHTML('beforeend', '<div class="mt-4">' + h + '</div>'); } catch (e2) { /* sem linha do dia */ }
+    }
     carregarHistoricoKm();
   } catch (e) {
     // Secretário sem motorista: se o registro diário de KM ainda não está liberado para o perfil dele, o abastecimento (acima) continua valendo.

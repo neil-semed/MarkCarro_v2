@@ -283,6 +283,12 @@ async function enviarSolicitacao() {
     qtd_pessoas: parseInt(document.getElementById('sol-qtd').value) || 1
   });
 
+  // Endereço opcional de "Outro" local: o banco (SQL 16) usa como "Ver mapa" e linha de endereço do card.
+  const endOrigem = selOrigem === 'Outro' ? (document.getElementById('sol-origem-endereco')?.value || '').trim() : '';
+  const endDestino = selDestino === 'Outro' ? (document.getElementById('sol-destino-endereco')?.value || '').trim() : '';
+  if (endOrigem) dados.origem_endereco_outro = endOrigem.slice(0, 200);
+  if (endDestino) dados.destino_endereco_outro = endDestino.slice(0, 200);
+
   if (!dados.data_viagem || !dados.hora_saida || !origem || !destino || !dados.justificativa) {
     return Components.Toast.error('Preencha todos os campos obrigatórios');
   }
