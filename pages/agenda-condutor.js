@@ -288,10 +288,10 @@ function renderizarAgendaCondutor(dados, verTudo) {
         <span class="trip-tag mt-2 inline-block">${verTudo ? 'Agenda Geral' : escHtml(papelOuEscalacao(s, verTudo))}</span>
         <div class="trip-route">
           <div class="trip-route-point origem">
-            <span class="trip-route-label">Origem</span>${escHtml(s.origem || '—')}${htmlVerMapa(s.origem_mapa)}
+            <span class="trip-route-label">Origem</span>${escHtml(s.origem || '—')}${htmlVerMapa(s.origem_mapa)}${htmlEnderecoPonto(s.origem, s.origem_mapa)}
           </div>
           <div class="trip-route-point destino">
-            <span class="trip-route-label">Destino</span>${escHtml(s.destino || '—')}${htmlVerMapa(s.destino_mapa)}
+            <span class="trip-route-label">Destino</span>${escHtml(s.destino || '—')}${htmlVerMapa(s.destino_mapa)}${htmlEnderecoPonto(s.destino, s.destino_mapa)}
           </div>
         </div>
         ${verTudo ? linhasEscalacaoCondutores(s).map(linha => `<div class="trip-meta-row">${IconesViagem.carro}<span>${escHtml(linha)}</span></div>`).join('') : ''}

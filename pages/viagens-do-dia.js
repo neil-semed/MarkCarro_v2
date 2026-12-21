@@ -141,8 +141,8 @@ function renderizarViagensDoDia(dados) {
         <span class="badge ${classeStatus(s.status)} shrink-0">${escHtml(s.status)}</span>
       </div>
       <div class="trip-route">
-        <div class="trip-route-point origem"><span class="trip-route-label">Origem</span>${escHtml(s.origem || '—')}${htmlVerMapa(s.origem_mapa)}</div>
-        <div class="trip-route-point destino"><span class="trip-route-label">Destino</span>${escHtml(s.destino || '—')}${htmlVerMapa(s.destino_mapa)}</div>
+        <div class="trip-route-point origem"><span class="trip-route-label">Origem</span>${escHtml(s.origem || '—')}${htmlVerMapa(s.origem_mapa)}${htmlEnderecoPonto(s.origem, s.origem_mapa)}</div>
+        <div class="trip-route-point destino"><span class="trip-route-label">Destino</span>${escHtml(s.destino || '—')}${htmlVerMapa(s.destino_mapa)}${htmlEnderecoPonto(s.destino, s.destino_mapa)}</div>
       </div>
       <div class="trip-meta-row">${IconesViagem.usuario}<span>${escHtml(nomeSolicitante(s))}${telefoneSolicitante(s) ? ` · ${escHtml(telefoneSolicitante(s))}` : ''}</span></div>
       ${_linhasMotoristaViagensDoDia(s).map(linha => `<div class="trip-meta-row">${IconesViagem.carro}<span>${linha}</span></div>`).join('')}

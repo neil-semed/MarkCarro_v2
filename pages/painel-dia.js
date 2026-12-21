@@ -210,11 +210,11 @@ function renderizarPainelDoDia(lista) {
         ${situacaoBoraLaHTML}
         <div class="trip-route">
           <div class="trip-route-point origem">
-            <span class="trip-route-label">Origem</span>${escHtml(s.origem || '—')}${htmlVerMapa(s.origem_mapa)}
+            <span class="trip-route-label">Origem</span>${escHtml(s.origem || '—')}${htmlVerMapa(s.origem_mapa)}${htmlEnderecoPonto(s.origem, s.origem_mapa)}
             ${enderecoOrigemHTML}
           </div>
           <div class="trip-route-point destino">
-            <span class="trip-route-label">Destino</span>${escHtml(s.destino || '—')}${htmlVerMapa(s.destino_mapa)}
+            <span class="trip-route-label">Destino</span>${escHtml(s.destino || '—')}${htmlVerMapa(s.destino_mapa)}${htmlEnderecoPonto(s.destino, s.destino_mapa)}
             ${enderecoDestinoHTML}
           </div>
         </div>
