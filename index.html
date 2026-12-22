@@ -160,9 +160,9 @@
     }
   </script>
   
-  <link rel="icon" type="image/png" sizes="16x16" href="favicon.png?v=20261223a">
-  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png?v=20261223a">
-  <link rel="icon" href="favicon.png?v=20261223a">
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon.png?v=20261224a">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png?v=20261224a">
+  <link rel="icon" href="favicon.png?v=20261224a">
 
   <style type="text/tailwindcss">
     /* Visual atualizado (pedido do usuário: reskin baseado no modelo
@@ -419,6 +419,25 @@
     .kma-coluna { text-align: center; font-size: 13px; color: #64748b; display: flex; flex-direction: column; justify-content: flex-end; height: 140px; }
     .kma-coluna span { display: block; background: #044AAA; border-radius: 6px 6px 0 0; margin-top: 4px; min-height: 2px; }
     .kma-coluna b { font-weight: 600; color: #0f172a; }
+    /* Privacidade (pages/privacidade.js e admin-privacidade.js) */
+    .priv-aviso { font-size: 12px; line-height: 1.4; color: #1e3a8a; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 8px 10px; margin-top: 6px; }
+    .priv-aviso-am { color: #92400e; background: #fffbeb; border-color: #fcd34d; }
+    .priv-sec { border: 1px solid #e2e8f0; border-radius: 12px; margin-bottom: 8px; background: #fff; }
+    .priv-sec > summary { cursor: pointer; list-style: none; padding: 12px 14px; font-size: 15px; font-weight: 600; color: #0f172a; display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
+    .priv-sec > summary::-webkit-details-marker { display: none; }
+    .priv-sec > summary::after { content: "›"; font-size: 20px; color: #94a3b8; transition: transform .15s; }
+    .priv-sec[open] > summary::after { transform: rotate(90deg); }
+    .priv-sec .priv-txt { padding: 0 14px 12px; font-size: 14px; line-height: 1.5; color: #475569; }
+    .priv-sec .priv-txt p { margin: 0 0 8px; } .priv-sec .priv-txt ul { margin: 0 0 8px; padding-left: 18px; list-style: disc; }
+    .priv-linha { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid #f1f5f9; font-size: 14px; }
+    .priv-linha span:first-child { color: #475569; } .priv-linha span:last-child { color: #0f172a; text-align: right; overflow-wrap: anywhere; }
+    .priv-chip { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: #fef3c7; color: #92400e; white-space: nowrap; }
+    .priv-chip-ok { background: #d1fae5; color: #065f46; } .priv-chip-er { background: #fee2e2; color: #991b1b; }
+    .priv-opcao { display: flex; gap: 10px; align-items: flex-start; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; }
+    .priv-opcao input { margin-top: 3px; width: 18px; height: 18px; flex: none; accent-color: #044AAA; }
+    .priv-opcao b { display: block; font-size: 14px; color: #0f172a; } .priv-opcao small { font-size: 13px; color: #64748b; line-height: 1.4; }
+    .priv-opcao:has(input:checked) { border-color: #044AAA; background: #eff6ff; }
+    .priv-btn-perigo { background: #b91c1c !important; border-color: #b91c1c !important; color: #fff !important; }
     /* Layout dos esboços vale só no APK (html.app-nativo). No navegador o mesmo conteúdo fica compacto e neutro. */
     html:not(.app-nativo) .kma-banner { background: #f8fafc; color: #0f172a; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 14px; }
     html:not(.app-nativo) .kma-banner-n { font-size: 20px; }
@@ -1131,7 +1150,7 @@
     .perfil-tipo-opt:has(input:disabled) { opacity:.6; cursor:default; }
   </style>
   <script>try{var C=window.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform())document.documentElement.classList.add('app-nativo');}catch(e){}</script>
-  <link rel="stylesheet" href="estilo-sinalizacao.css?v=20261223a">
+  <link rel="stylesheet" href="estilo-sinalizacao.css?v=20261224a">
 </head>
 <body class="min-h-screen">
   <!-- PEDIDO DO USUÁRIO: tela de login 20% menor no navegador, e 15% MAIOR
@@ -1295,6 +1314,7 @@
             <p class="mt-3 sm:mt-5 text-center text-sm">
               <a href="#" id="link-cadastro" class="text-green-600 hover:underline font-semibold" onclick="event.preventDefault(); abrirCadastro();">Criar conta</a>
             </p>
+            <p class="mt-2 text-center text-xs"><a href="#" id="link-privacidade-login" class="text-slate-500 hover:underline" data-priv="politica">Política de privacidade</a></p>
 
             <div class="treino-acesso" id="treino-acesso">
               <button type="button" class="treino-alternar" id="treino-alternar" aria-expanded="false" aria-controls="treino-opcoes" onclick="alternarAcessoTreinamento()">
@@ -1432,6 +1452,11 @@
               </div>
             </div>
             
+            <div class="priv-aviso">Usamos nome, e-mail e telefone para identificar quem pede e quem conduz as viagens. Motoristas informam também CNH e validade. Unidade e setor vêm da lista cadastrada e a conta só é liberada depois da aprovação do administrador.</div>
+            <label class="flex items-start gap-2.5 text-sm text-slate-700 cursor-pointer">
+              <input type="checkbox" id="cad-privacidade" class="mt-1 w-5 h-5 flex-none" style="accent-color:#044AAA" required>
+              <span>Li a <a href="#" class="text-mc-azul underline" data-priv="politica">Política de Privacidade</a> e sei como meus dados são usados.</span>
+            </label>
             <div class="flex gap-3 pt-2">
               <button type="button" onclick="voltarLogin()" class="btn-secondary flex-1">Voltar</button>
               <button type="submit" class="btn-primary flex-1">Salvar Cadastro</button>
@@ -1532,6 +1557,10 @@
               <button id="btn-km-avaliacoes" data-aba="km-avaliacoes" onclick="abrirKmAvaliacoesAdmin()" class="nav-pill nav-pill-laranja hidden">
                 <span aria-hidden="true">⭐</span> Km e avaliações
                 <span id="badge-correcoes-km" class="hidden ml-1 rounded-full bg-red-600 text-white text-xs font-semibold px-1.5" title="Pedidos de correção de km aguardando"></span>
+              </button>
+              <button id="btn-privacidade" data-aba="privacidade" onclick="abrirPrivacidadeAdmin()" class="nav-pill nav-pill-roxo hidden">
+                <span aria-hidden="true">🔒</span> Privacidade
+                <span id="badge-pedidos-titular" class="hidden ml-1 rounded-full bg-red-600 text-white text-xs font-semibold px-1.5" title="Pedidos de titulares aguardando resposta"></span>
               </button>
               <button id="btn-gerenciar-usuarios" data-aba="gerenciar-usuarios" onclick="abrirGerenciarUsuarios()" class="nav-pill nav-pill-amarelo hidden">
                 <span aria-hidden="true">📁</span> Usuários
@@ -1773,12 +1802,16 @@
                   <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                 </button>
 
-                <div id="usuario-dropdown" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-xl border border-slate-200 py-1 z-50">
+                <div id="usuario-dropdown" class="hidden absolute right-0 mt-2 w-60 bg-white rounded-xl shadow-xl border border-slate-200 py-1 z-50">
                   <div class="px-3 py-2 border-b border-slate-100">
                     <p class="text-xs text-slate-500">Conectado como</p>
                     <p id="usuario-email" class="text-sm font-medium text-slate-900 truncate">usuario@email.com</p>
                     <p id="usuario-perfil" class="text-xs text-slate-500 capitalize">Solicitante</p>
                   </div>
+                  <button type="button" data-priv="meus-dados" class="w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2">
+                    <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.6-2A12 12 0 0112 3a12 12 0 01-8.6 3.9A12 12 0 003 12c0 5.6 3.8 10.3 9 11.6 5.2-1.3 9-6 9-11.6 0-1.4-.2-2.7-.6-4z"/></svg>
+                    Meus dados e privacidade
+                  </button>
                   <button onclick="abrirAlterarSenha()" class="w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2">
                     <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2h10"/></svg>
                     Alterar Senha
@@ -1868,6 +1901,7 @@
               <!-- Bloco usado quando um Gestor solicita em nome de outra pessoa
                    (externa à Secretaria, sem conta no sistema) -->
               <div id="bloco-solicitante-externo" class="hidden space-y-4 border border-slate-200 rounded-lg p-4 bg-slate-50">
+                <p class="priv-aviso priv-aviso-am">Preencha nome, telefone e e-mail só se a pessoa souber do registro. Os dados servem para contato sobre esta viagem.</p>
                 <!-- CORREÇÃO (pedido do usuário: "alinhar as 3 box do topo
                      da página"): as 3 caixas já ficavam lado a lado
                      (grid-cols-3) a partir do desktop, mas os textos das
@@ -1996,6 +2030,7 @@
                     <input type="text" id="sol-origem-outro" class="input-field" placeholder="Informe a origem">
                     <label for="sol-origem-endereco" class="block text-sm font-medium text-slate-700 mt-2 mb-1.5">Endereço da origem <span class="text-slate-400 font-normal">(opcional)</span></label>
                     <input type="text" id="sol-origem-endereco" class="input-field" maxlength="200" placeholder="Rua, número, bairro">
+                    <p class="priv-aviso">Informe só o endereço da viagem. Não use endereço residencial sem necessidade.</p>
                   </div>
                 </div>
                 <div>
@@ -2007,6 +2042,7 @@
                     <input type="text" id="sol-destino-outro" class="input-field" placeholder="Informe o destino">
                     <label for="sol-destino-endereco" class="block text-sm font-medium text-slate-700 mt-2 mb-1.5">Endereço do destino <span class="text-slate-400 font-normal">(opcional)</span></label>
                     <input type="text" id="sol-destino-endereco" class="input-field" maxlength="200" placeholder="Rua, número, bairro">
+                    <p class="priv-aviso">Informe só o endereço da viagem. Não use endereço residencial sem necessidade.</p>
                   </div>
                 </div>
               </div>
@@ -2014,6 +2050,7 @@
               <div>
                 <label for="sol-justificativa" class="block text-sm font-medium text-slate-700 mb-1.5">Justificativa *</label>
                 <textarea id="sol-justificativa" rows="3" class="input-field" required placeholder="Descreva o motivo da viagem"></textarea>
+                <p class="priv-aviso">Escreva só o motivo da viagem. Não inclua dados de saúde nem dados de outras pessoas.</p>
               </div>
 
               <button type="submit" class="btn-success w-full sm:w-auto sm:px-8 py-2 mt-2 text-sm mx-auto block">
@@ -3299,6 +3336,14 @@
           </div>
         </div>
 
+        <div id="tela-privacidade-admin" class="hidden animate-fade-in max-w-5xl mx-auto w-full">
+          <div class="card p-4 sm:p-6">
+            <h2 class="text-lg font-semibold text-slate-900 mb-3">Privacidade</h2>
+            <div id="privadm-abas" class="kma-pilulas" role="tablist"></div>
+            <div id="privadm-conteudo"></div>
+          </div>
+        </div>
+
         <div id="tela-gerenciar-km" class="hidden animate-fade-in">
           <div class="flex items-center justify-between gap-3 mb-4">
             <h2 class="text-lg font-semibold text-slate-900 flex items-center gap-2"><span aria-hidden="true">📊</span> Gerenciar KM</h2>
@@ -3810,6 +3855,11 @@
                     <label class="block text-sm font-medium text-slate-700 mb-1">E-mail</label>
                     <input type="email" id="setor-email" class="input-field">
                   </div>
+                  <div>
+                    <label for="setor-telefone" class="block text-sm font-medium text-slate-700 mb-1">Telefone do setor</label>
+                    <input type="tel" id="setor-telefone" class="input-field" maxlength="20" placeholder="(31) 3541-0000" oninput="aplicarMascaraTelefone(this)">
+                    <p class="text-xs text-slate-500 mt-1">Aparece no card da viagem quando a pessoa que pediu foi removida do sistema.</p>
+                  </div>
                   <button type="submit" class="btn-primary w-full">Salvar</button>
                 </form>
               </div>
@@ -3833,6 +3883,7 @@
                         <th class="table-th">Unidade</th>
                         <th class="table-th">Setor</th>
                         <th class="table-th">E-mail</th>
+                        <th class="table-th">Telefone</th>
                         <th class="table-th">Ações</th>
                       </tr>
                     </thead>
@@ -4812,53 +4863,55 @@
       <button type="button" class="aj-btn" onclick="fecharAjudaPublica()">Fechar</button></div>
     <div class="aj-corpo"><div id="ajuda-publica-conteudo"></div></div>
   </div>
-  <script src="config.js?v=20261223a"></script>
-  <script src="Supabase/supabase-client.js?v=20261223a"></script>
-  <script src="api.js?v=20261223a"></script>
-  <script src="utils.js?v=20261223a"></script>
-  <script src="components.js?v=20261223a"></script>
-  <script src="pages/carregamento.js?v=20261223a"></script>
-  <script src="pages/login.js?v=20261223a"></script>
-  <script src="pages/avisos-tempo-real.js?v=20261223a"></script>
-  <script src="pages/cadastro.js?v=20261223a"></script>
-  <script src="pages/nova-solicitacao.js?v=20261223a"></script>
-  <script src="pages/minhas-solicitacoes.js?v=20261223a"></script>
-  <script src="pages/dashboard-solicitante.js?v=20261223a"></script>
-  <script src="pages/viagens-do-dia.js?v=20261223a"></script>
-  <script src="pages/notificacoes.js?v=20261223a"></script>
-  <script src="pages/km-avaliacoes.js?v=20261223a"></script>
-  <script src="pages/admin-km-avaliacoes.js?v=20261223a"></script>
-  <script src="pages/dashboard-condutor.js?v=20261223a"></script>
-  <script src="pages/painel-dia.js?v=20261223a"></script>
-  <script src="pages/proximas-agendas.js?v=20261223a"></script>
-  <script src="pages/agenda.js?v=20261223a"></script>
-  <script src="pages/agenda-combinada.js?v=20261223a"></script>
-  <script src="pages/agenda-condutor.js?v=20261223a"></script>
-  <script src="pages/registro-km.js?v=20261223a"></script>
-  <script src="pages/gestor.js?v=20261223a"></script>
-  <script src="pages/gerenciamento-solicitacoes.js?v=20261223a"></script>
-  <script src="pages/gerenciar-motoboy-documentos.js?v=20261223a"></script>
-  <script src="pages/gerenciar-condutores.js?v=20261223a"></script>
-  <script src="pages/gerenciar-km.js?v=20261223a"></script>
-  <script src="pages/gerenciar-usuarios.js?v=20261223a"></script>
-  <script src="pages/gerenciar-unidades.js?v=20261223a"></script>
-  <script src="pages/gerenciar-cooperativas.js?v=20261223a"></script>
-  <script src="pages/gerenciar-locais.js?v=20261223a"></script>
-  <script src="pages/gerenciar-veiculos.js?v=20261223a"></script>
-  <script src="pages/gerenciar-frota.js?v=20261223a"></script>
-  <script src="pages/painel-frota.js?v=20261223a"></script>
-  <script src="pages/frota-oficial.js?v=20261223a"></script>
-  <script src="pages/gerenciar-secretarias.js?v=20261223a"></script>
-  <script src="pages/gerenciar-perfis-acesso.js?v=20261223a"></script>
-  <script src="pages/relatorios.js?v=20261223a"></script>
-  <script src="pages/avisos.js?v=20261223a"></script>
-  <script src="pages/atualizacao-apk.js?v=20261223a"></script>
-  <script src="pages/treinamento.js?v=20261223a"></script>
-  <script src="pages/ajuda.js?v=20261223a"></script>
-  <script src="pages/alterar-senha.js?v=20261223a"></script>
-  <script src="pages/menu-topo.js?v=20261223a"></script>
-  <script src="ui-layout.js?v=20261223a"></script>
-  <script src="app.js?v=20261223a"></script>
+  <script src="config.js?v=20261224a"></script>
+  <script src="Supabase/supabase-client.js?v=20261224a"></script>
+  <script src="api.js?v=20261224a"></script>
+  <script src="utils.js?v=20261224a"></script>
+  <script src="components.js?v=20261224a"></script>
+  <script src="pages/carregamento.js?v=20261224a"></script>
+  <script src="pages/login.js?v=20261224a"></script>
+  <script src="pages/avisos-tempo-real.js?v=20261224a"></script>
+  <script src="pages/cadastro.js?v=20261224a"></script>
+  <script src="pages/nova-solicitacao.js?v=20261224a"></script>
+  <script src="pages/minhas-solicitacoes.js?v=20261224a"></script>
+  <script src="pages/dashboard-solicitante.js?v=20261224a"></script>
+  <script src="pages/viagens-do-dia.js?v=20261224a"></script>
+  <script src="pages/notificacoes.js?v=20261224a"></script>
+  <script src="pages/km-avaliacoes.js?v=20261224a"></script>
+  <script src="pages/admin-km-avaliacoes.js?v=20261224a"></script>
+  <script src="pages/privacidade.js?v=20261224a"></script>
+  <script src="pages/admin-privacidade.js?v=20261224a"></script>
+  <script src="pages/dashboard-condutor.js?v=20261224a"></script>
+  <script src="pages/painel-dia.js?v=20261224a"></script>
+  <script src="pages/proximas-agendas.js?v=20261224a"></script>
+  <script src="pages/agenda.js?v=20261224a"></script>
+  <script src="pages/agenda-combinada.js?v=20261224a"></script>
+  <script src="pages/agenda-condutor.js?v=20261224a"></script>
+  <script src="pages/registro-km.js?v=20261224a"></script>
+  <script src="pages/gestor.js?v=20261224a"></script>
+  <script src="pages/gerenciamento-solicitacoes.js?v=20261224a"></script>
+  <script src="pages/gerenciar-motoboy-documentos.js?v=20261224a"></script>
+  <script src="pages/gerenciar-condutores.js?v=20261224a"></script>
+  <script src="pages/gerenciar-km.js?v=20261224a"></script>
+  <script src="pages/gerenciar-usuarios.js?v=20261224a"></script>
+  <script src="pages/gerenciar-unidades.js?v=20261224a"></script>
+  <script src="pages/gerenciar-cooperativas.js?v=20261224a"></script>
+  <script src="pages/gerenciar-locais.js?v=20261224a"></script>
+  <script src="pages/gerenciar-veiculos.js?v=20261224a"></script>
+  <script src="pages/gerenciar-frota.js?v=20261224a"></script>
+  <script src="pages/painel-frota.js?v=20261224a"></script>
+  <script src="pages/frota-oficial.js?v=20261224a"></script>
+  <script src="pages/gerenciar-secretarias.js?v=20261224a"></script>
+  <script src="pages/gerenciar-perfis-acesso.js?v=20261224a"></script>
+  <script src="pages/relatorios.js?v=20261224a"></script>
+  <script src="pages/avisos.js?v=20261224a"></script>
+  <script src="pages/atualizacao-apk.js?v=20261224a"></script>
+  <script src="pages/treinamento.js?v=20261224a"></script>
+  <script src="pages/ajuda.js?v=20261224a"></script>
+  <script src="pages/alterar-senha.js?v=20261224a"></script>
+  <script src="pages/menu-topo.js?v=20261224a"></script>
+  <script src="ui-layout.js?v=20261224a"></script>
+  <script src="app.js?v=20261224a"></script>
 
   <!-- Proteção contra erro fatal de JavaScript:
        se um arquivo externo falhar, o usuário ainda consegue visualizar o login. -->
