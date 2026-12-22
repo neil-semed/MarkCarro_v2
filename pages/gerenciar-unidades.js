@@ -216,6 +216,7 @@ function editarSetor(id) {
   document.getElementById('setor-id-edicao').value = s.id;
   document.getElementById('setor-nome').value = s.setor;
   document.getElementById('setor-email').value = s.email || '';
+  document.getElementById('setor-telefone').value = s.telefone || '';
 
   // Editando uma linha já existente, o "Aplicar em" não faz sentido (é
   // só essa Unidade+Setor específicos) - some com o seletor e mostra só
@@ -238,13 +239,14 @@ async function salvarSetor() {
   const idEdicao = document.getElementById('setor-id-edicao').value;
   const setor = document.getElementById('setor-nome').value.trim();
   const email = document.getElementById('setor-email').value.trim() || null;
+  const telefone = document.getElementById('setor-telefone').value.trim() || null;
 
   if (!setor) return Components.Toast.error('Informe o nome do Setor');
 
   try {
     if (idEdicao) {
       // Edição: só essa linha (Unidade não muda).
-      await atualizarTabelaApoio(idEdicao, { setor, email });
+      await atualizarTabelaApoio(idEdicao, { setor, email, telefone });
       Components.Toast.success('Setor atualizado!');
     } else {
       const modo = document.getElementById('setor-aplicar-em').value;
@@ -264,7 +266,7 @@ async function salvarSetor() {
         if (!unidadesAlvo.length) return Components.Toast.error('Nenhuma Unidade ativa cadastrada');
       }
 
-      const linhas = unidadesAlvo.map(unidade => ({ unidade, setor, email }));
+      const linhas = unidadesAlvo.map(unidade => (telefone ? { unidade, setor, email, telefone } : { unidade, setor, email }));
       if (linhas.length === 1) {
         await adicionarTabelaApoio(linhas[0]);
       } else {
@@ -301,7 +303,7 @@ function renderizarTabelaSetores(lista) {
   try { preencherFiltrosSetores(); } catch (e) { console.warn('Filtros de setores:', e); }
   const tbody = document.getElementById('tb-setores');
   if (!lista.length) {
-    tbody.innerHTML = '<tr><td colspan="4" class="text-center text-slate-500 py-8">Nenhum setor cadastrado</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-slate-500 py-8">Nenhum setor cadastrado</td></tr>';
     return;
   }
 
@@ -310,6 +312,7 @@ function renderizarTabelaSetores(lista) {
       <td class="table-td">${escHtml(s.unidade)}</td>
       <td class="table-td">${escHtml(s.setor)}</td>
       <td class="table-td">${escHtml(s.email || '')}</td>
+      <td class="table-td">${escHtml(s.telefone || '')}</td>
       <td class="table-td">
         <div class="flex gap-2">
           <button class="btn-azul-claro text-xs py-1.5 px-2.5" onclick="editarSetor(${s.id})">Editar</button>

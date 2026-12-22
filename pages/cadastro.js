@@ -86,6 +86,11 @@ async function salvarCadastro() {
     return;
   }
   
+  if (!document.getElementById('cad-privacidade')?.checked) {
+    Components.Toast.error('Marque a caixa "Li a Política de Privacidade" para continuar');
+    return;
+  }
+
   const erroSenha = validarForcaSenha(senha, email);
   if (erroSenha) {
     Components.Toast.error(erroSenha);
@@ -98,6 +103,8 @@ async function salvarCadastro() {
     telefone,
     secretaria_id: Number(secretariaId)
   };
+  // versão da política que a pessoa leu: o primeiro acesso grava a ciência no perfil (privacidade.js)
+  try { const infoPriv = await privInfo(); metaDados.privacidade_versao = Number(infoPriv.versao_politica) || 1; } catch (e) { /* sem versão: o primeiro acesso pede a ciência */ }
   
   if (tipo === 'solicitante') {
     metaDados.unidade = document.getElementById('cad-unidade').value;

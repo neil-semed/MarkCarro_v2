@@ -329,6 +329,7 @@ function _kmaAbrirAvaliar(c) {
      <div class="flex flex-wrap gap-2" style="margin:12px 0">${tags}</div>
      <label class="kma-lab" for="kma-com">Comentário <span style="font-weight:400;color:#64748b">(opcional)</span></label>
      <textarea id="kma-com" rows="3" maxlength="500" class="kma-area"></textarea>
+     <div class="priv-aviso">Descreva a viagem, sem dados pessoais.</div>
      <div class="kma-info">A avaliação mostra seu nome e não pode ser editada nem apagada. Prazo de 3 dias depois da viagem.</div>`,
     _kmaRodape1('Enviar avaliação', 'Avaliar depois'));
 }

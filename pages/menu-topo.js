@@ -28,6 +28,7 @@ const MENU_ADMIN_GRUPOS = [
     ['btn-gerenciar-veiculos', 'Veículos']] },
   { rotulo: 'Acesso', badge: true, itens: [
     ['btn-gerenciar-usuarios', 'Usuários'],
+    ['btn-privacidade', 'Privacidade'],
     ['btn-gerenciar-perfis-acesso', 'Perfis de Acesso'],
     ['btn-gerenciar-secretarias', 'Secretarias']] },
   { rotulo: 'Relatórios', botao: 'btn-relatorios' },
@@ -44,6 +45,7 @@ const MA_ICONES = {
   'btn-agenda-combinada': ['#0E7490', '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'],
   'btn-gerenciar-condutores': ['#E4242B', '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M5.5 16c.6-1.6 2-2.3 3.5-2.3s2.9.7 3.5 2.3M15 10h3M15 14h3"/>'],
   'btn-gerenciar-frota': ['#0E8F63', '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/>'],
+  'btn-privacidade': ['#7C3AED', '<path d="M12 3l8 3v6c0 4.5-3.2 8.2-8 9-4.8-.8-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>'],
   'btn-km-avaliacoes': ['#0E8F63', '<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6L12 16.7 6.6 19.6l1.1-6L3.2 9.4l6.1-.8z"/>'],
   'btn-gerenciar-km': ['#D97706', '<path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/>'],
   'btn-gerenciar-unidades': ['#2563EB', '<path d="M4 21V5l8-2 8 2v16M2 21h20"/><path d="M9 9h2M13 9h2M9 13h2M13 13h2M10 21v-4h4v4"/>'],
