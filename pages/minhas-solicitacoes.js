@@ -530,6 +530,9 @@ async function abrirEdicaoSolicitacao(id, opcoes) {
         </select>
         <div id="edit-box-outro-origem" class="hidden mt-2">
           <input type="text" id="edit-origem-outro" class="input-field" placeholder="Informe a origem">
+          <label for="edit-origem-endereco" class="block text-xs font-medium text-slate-700 mt-2 mb-1">Endereço <span class="text-slate-400 font-normal">(opcional)</span></label>
+          <input type="text" id="edit-origem-endereco" class="input-field" maxlength="200" placeholder="Rua, número, bairro" value="${esc(s.origem_endereco_outro || '')}">
+          <div class="priv-aviso">Use endereço residencial só quando a viagem exigir.</div>
         </div>
       </div>
       <div>
@@ -539,6 +542,9 @@ async function abrirEdicaoSolicitacao(id, opcoes) {
         </select>
         <div id="edit-box-outro-destino" class="hidden mt-2">
           <input type="text" id="edit-destino-outro" class="input-field" placeholder="Informe o destino">
+          <label for="edit-destino-endereco" class="block text-xs font-medium text-slate-700 mt-2 mb-1">Endereço <span class="text-slate-400 font-normal">(opcional)</span></label>
+          <input type="text" id="edit-destino-endereco" class="input-field" maxlength="200" placeholder="Rua, número, bairro" value="${esc(s.destino_endereco_outro || '')}">
+          <div class="priv-aviso">Use endereço residencial só quando a viagem exigir.</div>
         </div>
       </div>
       <div>
@@ -583,6 +589,8 @@ async function abrirEdicaoSolicitacao(id, opcoes) {
     const origem = selOrigem === 'Outro' ? (overlay.querySelector('#edit-origem-outro').value || '').trim() : selOrigem;
     const selDestino = overlay.querySelector('#edit-destino').value;
     const destino = selDestino === 'Outro' ? (overlay.querySelector('#edit-destino-outro').value || '').trim() : selDestino;
+    const endOrigem = selOrigem === 'Outro' ? (overlay.querySelector('#edit-origem-endereco').value || '').trim().slice(0, 200) : '';
+    const endDestino = selDestino === 'Outro' ? (overlay.querySelector('#edit-destino-endereco').value || '').trim().slice(0, 200) : '';
     const qtd = parseInt(overlay.querySelector('#edit-qtd').value, 10) || 1;
     const justificativa = overlay.querySelector('#edit-justificativa').value.trim();
 
@@ -602,6 +610,8 @@ async function abrirEdicaoSolicitacao(id, opcoes) {
         hora_retorno: horaRetorno || null,
         origem,
         destino,
+        origem_endereco_outro: endOrigem || null,
+        destino_endereco_outro: endDestino || null,
         qtd_pessoas: qtd,
         justificativa,
         editado_pelo_solicitante: true

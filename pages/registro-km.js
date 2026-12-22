@@ -186,13 +186,6 @@ async function registrarKmDiaCompletoUI() {
 async function carregarHistoricoKm() {
   try {
     const dados = await buscarKM_porPeriodo(usuarioAtual.email, '2020-01-01', dataLocalISO());
-    const tbody = document.getElementById('tb-historico-km');
-    tbody.innerHTML = (dados || []).map(r => `
-      <tr>
-        <td>${formatarDataBR(r.data)}</td>
-        <td>${r.km_final ? r.km_final - r.km_inicial : '—'} km</td>
-      </tr>
-    `).join('') || '<tr><td colspan="2" class="text-center text-slate-500">Nenhum registro</td></tr>';
     _renderizarGraficoHistoricoKm(dados || []);
   } catch (e) {
     console.warn('Erro ao carregar histórico:', e);
@@ -203,7 +196,7 @@ async function carregarHistoricoKm() {
 // gráfico (só a tabela acima) - km rodado por dia, só os registros já com
 // KM final lançado, mesmo padrão do gráfico de Km do Dashboard do Condutor
 // (pages/dashboard-condutor.js: _renderizarGraficoKmDashCond).
-let _kmPeriodoGrafico = 30;      // 7, 30 ou 0 (= tudo)
+let _kmPeriodoGrafico = 7;       // 7 (Semana), 30 (Mês) ou 0 (= tudo)
 let _kmRegistrosGrafico = [];
 
 function definirPeriodoGraficoKm(n) {
@@ -211,13 +204,34 @@ function definirPeriodoGraficoKm(n) {
   _renderizarGraficoHistoricoKm(_kmRegistrosGrafico);
 }
 
+// Tabela do histórico segue o mesmo período escolhido nos botões
+// (Semana = últimos 7 dias, Mês = últimos 30 dias, Tudo).
+function _renderTabelaHistoricoKm(registros) {
+  const tbody = document.getElementById('tb-historico-km');
+  if (!tbody) return;
+  let lista = (registros || []).slice().sort((a, b) => String(b.data).localeCompare(String(a.data)));
+  if (_kmPeriodoGrafico > 0) {
+    const [ay, am, ad] = dataLocalISO().split('-').map(Number);
+    const ini = new Date(ay, am - 1, ad - (_kmPeriodoGrafico - 1), 12, 0, 0, 0);
+    const iniISO = `${ini.getFullYear()}-${String(ini.getMonth() + 1).padStart(2, '0')}-${String(ini.getDate()).padStart(2, '0')}`;
+    lista = lista.filter(r => String(r.data) >= iniISO);
+  }
+  tbody.innerHTML = lista.map(r => `
+    <tr>
+      <td>${escHtml(formatarDataBR(r.data))}</td>
+      <td>${r.km_final ? escHtml(String(Math.round(r.km_final - r.km_inicial))) : '—'} km</td>
+    </tr>
+  `).join('') || '<tr><td colspan="2" class="text-center text-slate-500">Nenhum registro neste período</td></tr>';
+}
+
 function _renderizarGraficoHistoricoKm(registros) {
   _kmRegistrosGrafico = registros || [];
+  _renderTabelaHistoricoKm(_kmRegistrosGrafico);
   const canvas = document.getElementById('km-historico-canvas');
   const elChips = document.getElementById('km-chips');
   const elTiles = document.getElementById('km-tiles');
   if (elChips) {
-    elChips.innerHTML = [[7, '7 dias'], [30, '30 dias'], [0, 'Tudo']].map(([n, t]) =>
+    elChips.innerHTML = [[7, 'Semana'], [30, 'Mês'], [0, 'Tudo']].map(([n, t]) =>
       `<button type="button" onclick="definirPeriodoGraficoKm(${n})" style="padding:6px 14px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid ${n === _kmPeriodoGrafico ? '#1e40af' : '#cbd5e1'};background:${n === _kmPeriodoGrafico ? '#1e40af' : '#fff'};color:${n === _kmPeriodoGrafico ? '#fff' : '#475569'}">${t}</button>`
     ).join('');
   }
