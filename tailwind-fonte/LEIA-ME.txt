@@ -1,0 +1,9 @@
+Estilos do MarkCarro (Tailwind compilado)
+
+O arquivo vendor/tailwind.css e gerado a partir daqui. O site nao carrega mais nada de CDN.
+Para mudar um estilo ou usar uma classe Tailwind nova, edite estilos.css ou as telas e gere de novo:
+
+  cd tailwind-fonte
+  npx tailwindcss@3.4.17 -c tailwind.config.js -i estilos.css -o ../vendor/tailwind.css --minify
+
+Sem refazer esse passo, classes novas nao aparecem. Na duvida, peca para recompilar.
