@@ -20,7 +20,7 @@ REVOKE ALL ON public.mc13_revogados FROM anon, authenticated;
 DO $$
 DECLARE
   f record; n integer := 0; politicas text;
-  permitidas text[] := ARRAY['listar_secretarias_publicas', 'ajuda_guias_publicas', 'agenda_publica_veiculos', 'completar_cadastro_proprio'];
+  permitidas text[] := ARRAY['listar_secretarias_publicas', 'ajuda_guias_publicas', 'agenda_publica_veiculos', 'completar_cadastro_proprio', 'privacidade_info'];
 BEGIN
   -- texto de todas as políticas que valem para anon/PUBLIC (para não quebrar função usada em RLS)
   SELECT COALESCE(string_agg(COALESCE(pg_get_expr(p.polqual, p.polrelid), '') || ' ' || COALESCE(pg_get_expr(p.polwithcheck, p.polrelid), ''), ' '), '')

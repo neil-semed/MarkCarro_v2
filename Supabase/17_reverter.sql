@@ -1,0 +1,2 @@
+-- Reverter o 17: rode de novo Supabase/MARKCARRO_supabase_agenda_publica_veiculos.sql (versao anterior, com nome, telefone e justificativa).
+-- So faca isso se o Bora Lá parar de funcionar e depois de falar com o encarregado: a versao antiga expoe dados pessoais.

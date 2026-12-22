@@ -34,7 +34,7 @@ UPDATE auth.users
 SET
   encrypted_password = crypt('NOVA_SENHA_AQUI', gen_salt('bf')),
   updated_at = now()
-WHERE email = 'neildalan@gmail.com';
+WHERE email = 'COLOQUE_O_EMAIL_DO_USUARIO_AQUI';
 
 -- O SQL Editor mostra quantas linhas foram afetadas ao rodar o UPDATE
 -- acima: se aparecer "0 rows affected", o e-mail está errado ou a
