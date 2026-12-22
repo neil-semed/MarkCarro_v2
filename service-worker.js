@@ -17,11 +17,25 @@
 // stale-while-revalidate nunca convergia, porque o navegador nem
 // verificava se havia um Service Worker novo). Mantenha em sincronia com
 // o "?v=" usado nos <script> do index.html.
-const CACHE_VERSION = 'markcarro-v20261224a';
+const CACHE_VERSION = 'markcarro-v20261225a';
 
 const ARQUIVOS_APP_SHELL = [
   './',
   './index.html',
+  './vendor/tailwind.css',
+  './vendor/bootstrap.min.css',
+  './vendor/fonts.css',
+  './vendor/supabase.js',
+  './vendor/chart.umd.min.js',
+  './vendor/chartjs-plugin-datalabels.min.js',
+  './vendor/xlsx.full.min.js',
+  './vendor/jspdf.umd.min.js',
+  './vendor/jspdf.plugin.autotable.min.js',
+  './fonts/plus-jakarta-sans-400.woff2',
+  './fonts/plus-jakarta-sans-500.woff2',
+  './fonts/plus-jakarta-sans-600.woff2',
+  './fonts/plus-jakarta-sans-700.woff2',
+  './fonts/plus-jakarta-sans-800.woff2',
   './config.js',
   './Supabase/supabase-client.js',
   './api.js',
@@ -102,8 +116,9 @@ self.addEventListener('activate', (evento) => {
 });
 
 function ehChamadaExterna(url) {
-  // Supabase (dados/auth) e qualquer CDN (Tailwind, Chart.js, SheetJS,
-  // Supabase JS, Bootstrap, fontes) - tudo isso sempre direto da rede.
+  // Supabase (dados/auth) e qualquer outro site: sempre direto da rede.
+  // As bibliotecas (Tailwind, Chart.js, SheetJS, Supabase JS, Bootstrap,
+  // fontes) agora ficam em vendor/ e fonts/, no próprio site.
   return url.hostname.includes('supabase.co')
     || url.origin !== self.location.origin;
 }

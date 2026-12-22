@@ -15,7 +15,7 @@
        2) Clickjacking: a página não abre dentro de iframe de outro site.
        3) Referrer: não vaza o endereço completo para sites externos.
        ============================================================ -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdn.tailwindcss.com https://cdn.sheetjs.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://gvtgtdhfciqegnjqcqlf.supabase.co wss://gvtgtdhfciqegnjqcqlf.supabase.co https://rjuzhscynuleypaewgak.supabase.co https://api.github.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://gvtgtdhfciqegnjqcqlf.supabase.co wss://gvtgtdhfciqegnjqcqlf.supabase.co https://rjuzhscynuleypaewgak.supabase.co https://api.github.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <style id="mc-anti-clickjacking">html{display:none !important}</style>
   <script>
@@ -43,66 +43,36 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
 
   <!-- Bootstrap 5 CSS (para login e componentes) -->
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="vendor/bootstrap.min.css?v=20261225a" rel="stylesheet">
   
   <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <!-- Estilos compilados (fonte em tailwind-fonte/) -->
   
   <!-- Supabase JS SDK -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="vendor/supabase.js?v=20261225a"></script>
   
   <!-- Chart.js para gráficos -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="vendor/chart.umd.min.js?v=20261225a"></script>
   <!-- chartjs-plugin-datalabels - usado só nos gráficos da Central de
        Relatórios (pages/relatorios.js aplica o plugin por instância de
        gráfico, não registra global, então não muda nenhum outro gráfico
        do app - ex. os do Painel do Gestor continuam exatamente iguais). -->
-  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+  <script src="vendor/chartjs-plugin-datalabels.min.js?v=20261225a"></script>
 
   <!-- SheetJS para exportar Excel -->
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
+  <script src="vendor/xlsx.full.min.js?v=20261225a"></script>
 
   <!-- jsPDF + AutoTable para o Relatório PDF de verdade da Agenda de
        Corridas (ver exportarAgendaPDF em pages/agenda.js) - mesma versão
        já usada em produção pelo Bora Lá pro relatório "Escala". -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <script src="vendor/jspdf.umd.min.js?v=20261225a"></script>
+  <script src="vendor/jspdf.plugin.autotable.min.js?v=20261225a"></script>
 
   <!-- Google Fonts: Plus Jakarta Sans (pedido do usuário: visual baseado no
        modelo enviado - só a aparência, nenhuma funcionalidade muda) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="vendor/fonts.css?v=20261225a" rel="stylesheet">
 
-  <!-- Configuração do Tailwind -->
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
-          },
-          colors: {
-            'mc-azul': '#0B4F9C',
-            'mc-azul-escuro': '#0f172a',
-            'mc-verde': '#10b981',
-            'mc-verde-escuro': '#047857',
-            'mc-vermelho': '#ef4444',
-            'mc-vermelho-escuro': '#b91c1c',
-            'mc-laranja': '#f97316',
-            'mc-laranja-escuro': '#c2410c',
-            'mc-amarelo': '#f59e0b',
-            'mc-teal': '#0d9488',
-          },
-          boxShadow: {
-            subtle: '0 1px 2px 0 rgb(0 0 0 / 0.03), 0 1px 6px -1px rgb(0 0 0 / 0.02)',
-            card: '0 4px 6px -1px rgb(0 0 0 / 0.03), 0 2px 4px -2px rgb(0 0 0 / 0.03)',
-            glass: '0 8px 32px 0 rgba(0, 0, 0, 0.08)',
-          }
-        }
-      }
-    }
-  </script>
+  
 
   <!-- Fallback global para Components.Toast (executa ANTES de qualquer script de página) -->
   <script>
@@ -160,761 +130,11 @@
     }
   </script>
   
-  <link rel="icon" type="image/png" sizes="16x16" href="favicon.png?v=20261224a">
-  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png?v=20261224a">
-  <link rel="icon" href="favicon.png?v=20261224a">
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon.png?v=20261225a">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png?v=20261225a">
+  <link rel="icon" href="favicon.png?v=20261225a">
 
-  <style type="text/tailwindcss">
-    /* Visual atualizado (pedido do usuário: reskin baseado no modelo
-       enviado - só aparência, nenhuma tela/função mudou de lugar ou de
-       comportamento). Fonte trocada de Inter pra Plus Jakarta Sans
-       (carregada via <link> no <head>, não @import, que é mais lento). */
-    * {
-      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-    }
-
-    body {
-      background: #f8fafc;
-      min-height: 100vh;
-    }
-
-    /* Animações */
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    @keyframes slideUp {
-      from { opacity: 0; transform: translateY(20px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    @keyframes pulse-ring {
-      0% { transform: scale(1); opacity: 0.5; }
-      100% { transform: scale(1.5); opacity: 0; }
-    }
-    
-    .animate-fade-in { animation: fadeIn 0.3s ease-out; }
-    .animate-slide-up { animation: slideUp 0.4s ease-out; }
-
-    /* Realce temporário da linha que o gestor abriu clicando em "Gerenciar"
-       na Agenda de Corridas (pedido do usuário) - some sozinho depois de
-       alguns segundos (ver abrirNoDashboard em pages/agenda.js). */
-    @keyframes destaqueLinhaGerenciar {
-      0%, 100% { background-color: transparent; }
-      15%, 70% { background-color: #fef3c7; }
-    }
-    .linha-destacada-gerenciar { animation: destaqueLinhaGerenciar 2.5s ease-in-out; }
-
-    /* Scrollbar personalizada */
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-
-    /* Focus visible */
-    *:focus-visible {
-      outline: 2px solid #2563eb;
-      outline-offset: 2px;
-    }
-
-    /* Cards */
-    .card {
-      @apply bg-white rounded-2xl border border-slate-200/80 shadow-subtle transition-all duration-200;
-    }
-
-    /* Badges */
-    .badge { @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold tracking-wide; }
-    .badge-pendente { @apply bg-amber-50 text-amber-700 border border-amber-200/60; }
-    .badge-confirmada { @apply bg-emerald-50 text-emerald-700 border border-emerald-200/60; }
-    .badge-cancelada { @apply bg-rose-50 text-rose-700 border border-rose-200/60; }
-    .badge-em-analise { @apply bg-sky-50 text-sky-700 border border-sky-200/60; }
-    .badge-ocupado { @apply bg-slate-100 text-slate-700 border border-slate-200; }
-    .badge-desprezado { @apply bg-slate-50 text-slate-500 border border-slate-200; }
-    /* PEDIDO DO USUÁRIO: quando o solicitante edita a própria solicitação
-       (dentro do prazo de 24h), mostrar "Editado" em laranja perto do
-       status - ver pages/minhas-solicitacoes.js. */
-    .badge-editado { @apply bg-orange-50 text-orange-700 border border-orange-200; }
-    /* PEDIDO DO USUÁRIO ("exibir MOTOBOY em destaque, imagem de moto em cor
-       diferente"): identificação visual de uma solicitação de Motoboy nas
-       listas/cards de Minhas Solicitações, Painel do Dia e Gerenciamento -
-       ver pages/minhas-solicitacoes.js e pages/painel-dia.js. */
-    .badge-motoboy { @apply bg-orange-100 text-orange-800 border border-orange-300 font-bold; }
-    .badge-motoboy-destaque { @apply bg-orange-600 text-white text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md; }
-    .icone-moto-motoboy { filter: hue-rotate(-25deg) saturate(1.4); }
-    .trip-card-motoboy { @apply bg-white rounded-2xl border border-slate-200/80 p-4 mb-3 border-l-4 transition-all duration-200 hover:shadow-card border-l-orange-600 bg-orange-50/40; box-shadow: 0 4px 10px rgba(15, 23, 42, 0.10), 0 1px 3px rgba(15, 23, 42, 0.08); }
-
-    /* ============================================================
-       CARD DE VIAGEM (mobile) - Condutor (Minha Agenda) e Solicitante
-       (Minhas Solicitações), inspirado no modelo enviado pelo usuário
-       (app "BoraLá") - card com faixa colorida à esquerda (cor pela
-       situação da corrida), horário em destaque, uma etiqueta de
-       contexto ("Ida", "Minha Viagem", "Agenda Geral" etc.), e a rota
-       (Origem/Destino) como dois pontos ligados por uma linha
-       pontilhada, em vez da tabela crua que existia antes. Pensado
-       primeiro pra celular (onde Condutor/Solicitante mais usam o
-       app) - a versão desktop continua sendo a tabela (.desktop-table).
-       ============================================================ */
-    .trip-card {
-      /* Sombra reforçada (pedido do usuário, perfis Condutor e Solicitante:
-         "acrescentar sombra nos cards para melhorar a definição visual") -
-         mantida mais forte que o resto do app mesmo depois do reskin. */
-      @apply bg-white rounded-2xl border border-slate-200/80 p-4 mb-3 border-l-4 transition-all duration-200 hover:shadow-card;
-      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.10), 0 1px 3px rgba(15, 23, 42, 0.08);
-    }
-    .trip-card-confirmada { @apply border-l-mc-verde; }
-    .trip-card-pendente { @apply border-l-mc-amarelo; }
-    .trip-card-em-analise { @apply border-l-mc-azul; }
-    .trip-card-cancelada { @apply border-l-mc-vermelho; }
-    .trip-card-ocupado, .trip-card-desprezado { @apply border-l-slate-300; }
-
-    .trip-tag {
-      @apply inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold uppercase tracking-wider;
-    }
-    .trip-time { @apply text-lg font-extrabold text-slate-900 tracking-tight; }
-
-    /* Rota (Origem/Destino) com dois pontos ligados por linha - só CSS (sem
-       SVG/ícone externo por ponto), leve e fácil de reaproveitar em
-       qualquer card que tenha origem+destino. */
-    .trip-route { @apply relative mt-3 mb-1; padding-left: 20px; }
-    .trip-route::before {
-      /* Linha bem definida (pedido do usuário, perfil Solicitante: "linhas
-         do card - aumentar definição"). */
-      content: '';
-      position: absolute; left: 5px; top: 6px; bottom: 6px;
-      border-left: 3px solid #94a3b8;
-    }
-    .trip-route-point { @apply relative text-sm font-medium text-slate-800 break-words; margin-bottom: 10px; }
-    .trip-route-point:last-child { margin-bottom: 0; }
-    .trip-route-point::before {
-      content: '';
-      position: absolute; left: -20px; top: 4px;
-      width: 9px; height: 9px; border-radius: 9999px;
-    }
-    .trip-route-point.origem::before { background: #10b981; }
-    .trip-route-point.destino::before { background: #1e40af; }
-    .trip-route-label { @apply block text-[10px] font-semibold text-slate-400 uppercase tracking-wider; }
-
-    /* Etapa 3: botão "Ver mapa" nas viagens e menu "Cadastros" */
-    .btn-ver-mapa { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 2px 8px; min-height: 24px; font-size: 11px; font-weight: 600; line-height: 1.2; color: #1e40af; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; text-decoration: none; vertical-align: middle; white-space: nowrap; }
-    .trip-route-end { display: block; margin-top: 1px; font-size: 0.75rem; font-weight: 500; line-height: 1rem; color: #64748b; overflow-wrap: anywhere; } /* mesmo tamanho e peso do texto de passageiros (.trip-meta-row) */
-    /* Km por viagem, correção e avaliações (pages/km-avaliacoes.js e admin-km-avaliacoes.js). Layout dos esboços v4 a v6. */
-    .kma-slot:empty { display: none; }
-    .kma-slot { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
-    .kma-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #044AAA; color: #fff; border-radius: 16px; padding: 14px 16px; margin-bottom: 12px; }
-    .kma-banner-l { font-size: 12px; opacity: .85; }
-    .kma-banner-n { font-size: 30px; line-height: 1.1; font-weight: 600; }
-    .kma-banner-chip { font-size: 13px; padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.18); white-space: nowrap; }
-    .kma-dash { border: 1.5px dashed #93b4e6; border-radius: 14px; background: #fff; padding: 14px; margin-bottom: 12px; }
-    .kma-dash-t { font-size: 15px; font-weight: 600; color: #0f172a; }
-    .kma-dash-p { font-size: 13px; color: #64748b; margin: 4px 0 10px; line-height: 1.4; }
-    .kma-cartao { display: flex; align-items: center; gap: 12px; border: 1px solid #e2e8f0; border-radius: 14px; background: #fff; padding: 12px; margin-bottom: 8px; }
-    .kma-ico { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex: none; background: #eff6ff; color: #044AAA; }
-    .kma-ico svg { width: 20px; height: 20px; }
-    .kma-ico-ok { background: #ecfdf5; color: #059669; } .kma-ico-am { background: #fef3c7; color: #d97706; } .kma-ico-er { background: #fee2e2; color: #dc2626; } .kma-ico-cz { background: #f1f5f9; color: #475569; }
-    .kma-cartao-t { font-size: 15px; font-weight: 600; color: #0f172a; line-height: 1.3; }
-    .kma-cartao-p { font-size: 13px; color: #64748b; line-height: 1.4; }
-    .kma-cartao-h { font-size: 12px; color: #94a3b8; margin-top: 2px; }
-    .kma-ur { border: 2px solid #f59e0b; }
-    .kma-km-box { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 12px; padding: 10px 12px; }
-    .kma-km-l { font-size: 12px; color: #475569; }
-    .kma-km-n { font-size: 22px; line-height: 1.2; font-weight: 600; color: #0f172a; display: flex; align-items: center; gap: 6px; }
-    .kma-km-n svg { width: 18px; height: 18px; color: #044AAA; }
-    .kma-km-s { font-size: 12px; color: #64748b; }
-    .kma-link { font-size: 14px; font-weight: 600; color: #044AAA; background: none; border: 0; padding: 10px 6px; min-height: 44px; cursor: pointer; }
-    .kma-btn { width: 100%; min-height: 48px; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; border: 2px solid #044AAA; display: flex; align-items: center; justify-content: center; gap: 8px; }
-    .kma-btn svg { width: 18px; height: 18px; }
-    .kma-btn-p { background: #044AAA; color: #fff; } .kma-btn-o { background: #fff; color: #044AAA; }
-    .kma-btn:disabled { opacity: .6; }
-    .kma-concl { border: 1px solid #bbf7d0; background: #f0fdf4; border-radius: 12px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    .kma-concl-n { font-size: 22px; font-weight: 600; color: #044AAA; white-space: nowrap; }
-    .kma-concl-t { font-size: 13px; color: #475569; }
-    .kma-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
-    .kma-rot { font-size: 12px; font-weight: 600; color: #044AAA; background: #e0ecff; border-radius: 6px; padding: 1px 8px; display: inline-block; }
-    .kma-rot-volta { color: #047857; background: #d1fae5; }
-    .kma-txt { font-size: 13px; color: #475569; }
-    .kma-card-ok { border-left-color: #10b981 !important; }
-    .kma-ov { position: fixed; inset: 0; z-index: 1000; background: rgba(15,23,42,.5); display: flex; align-items: flex-end; justify-content: center; }
-    .kma-sheet { background: #fff; width: 100%; max-width: 30rem; max-height: 92vh; overflow: auto; border-radius: 24px 24px 0 0; padding: 8px 20px 20px; }
-    .kma-sheet-larga { max-width: 38rem; }
-    @media (min-width: 640px) { .kma-ov { align-items: center; } .kma-sheet { border-radius: 20px; padding-top: 20px; } .kma-grab { display: none; } }
-    .kma-grab { width: 40px; height: 4px; border-radius: 4px; background: #cbd5e1; margin: 4px auto 14px; }
-    .kma-sheet-t { font-size: 22px; font-weight: 600; color: #0f172a; line-height: 1.25; }
-    .kma-sheet-s { font-size: 14px; color: #64748b; margin: 4px 0 14px; line-height: 1.4; }
-    .kma-lab { display: block; font-size: 14px; font-weight: 600; color: #1e293b; margin: 10px 0 6px; }
-    .kma-campo { position: relative; }
-    .kma-campo svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: #044AAA; pointer-events: none; }
-    .kma-campo input { width: 100%; min-height: 52px; padding: 0 12px 0 40px; font-size: 18px; border: 2px solid #cbd5e1; border-radius: 12px; background: #fff; }
-    .kma-campo input:focus, .kma-area:focus { outline: 0; border-color: #044AAA; box-shadow: 0 0 0 3px rgba(4,74,170,.15); }
-    .kma-area { width: 100%; padding: 10px 12px; font-size: 16px; border: 2px solid #cbd5e1; border-radius: 12px; }
-    .kma-par { display: flex; justify-content: space-between; gap: 8px; background: #f1f5f9; border-radius: 10px; padding: 10px 12px; font-size: 14px; color: #475569; margin-top: 8px; }
-    .kma-par b { color: #0f172a; font-weight: 600; }
-    .kma-dica { font-size: 13px; color: #64748b; margin: 10px 0; line-height: 1.4; }
-    .kma-aviso { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 1.4; margin: 10px 0; }
-    .kma-info { background: #e8f3ff; color: #0c4a8a; border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 1.4; margin: 10px 0; }
-    .kma-rodape { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
-    .kma-rodape-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
-    .kma-cancelar { background: none; border: 0; color: #044AAA; font-size: 15px; font-weight: 600; min-height: 44px; cursor: pointer; }
-    .kma-estrelas { color: #f59e0b; letter-spacing: 1px; }
-    .kma-estrela-vazia { color: #cbd5e1; }
-    .kma-estrelas-linha { display: flex; gap: 4px; justify-content: center; }
-    .kma-estrela-btn { font-size: 38px; line-height: 1; min-width: 48px; min-height: 48px; background: none; border: 0; color: #cbd5e1; cursor: pointer; }
-    .kma-estrela-btn.kma-on { color: #f59e0b; }
-    .kma-tag { font-size: 13px; padding: 8px 12px; min-height: 40px; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; color: #334155; cursor: pointer; }
-    .kma-tag.kma-on { background: #044AAA; border-color: #044AAA; color: #fff; }
-    .kma-tag-ro { min-height: 0; padding: 2px 8px; font-size: 12px; cursor: default; background: #f1f5f9; }
-    .kma-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; background: #e8edf5; border-radius: 12px; padding: 4px; margin-bottom: 12px; }
-    .kma-aba { font-size: 14px; font-weight: 600; padding: 8px 14px; min-height: 44px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: #334155; cursor: pointer; }
-    .kma-aba.kma-on { background: #fff; border-color: #bfdbfe; color: #044AAA; box-shadow: 0 1px 2px rgba(15,23,42,.08); }
-    .kma-pilulas { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-    .kma-pilula { font-size: 14px; font-weight: 600; padding: 8px 16px; min-height: 40px; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; color: #334155; cursor: pointer; }
-    .kma-pilula.kma-on { background: #dbeafe; border-color: #93c5fd; color: #044AAA; }
-    .kma-media { display: flex; align-items: baseline; gap: 10px; margin: 6px 0 12px; }
-    .kma-media-n { font-size: 40px; font-weight: 600; color: #0f172a; line-height: 1; }
-    .kma-item { border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px; margin-bottom: 8px; }
-    .kma-item-t { display: flex; justify-content: space-between; gap: 8px; font-size: 15px; font-weight: 600; color: #0f172a; }
-    .kma-item-d { font-size: 12px; font-weight: 400; color: #64748b; }
-    .kma-aval-card { flex: 1 1 100%; order: 5; display: flex; align-items: center; gap: 12px; text-align: left; border: 1.5px solid #fcd34d; background: #fffbeb; border-radius: 14px; padding: 10px 12px; cursor: pointer; }
-    .kma-aval-card b { display: block; font-size: 15px; color: #0f172a; } .kma-aval-card small { font-size: 13px; color: #64748b; }
-    .kma-aval-card .kma-ico { background: #fef3c7; color: #d97706; font-size: 20px; }
-    .kma-faixa { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1.5px solid #fcd34d; background: #fffbeb; border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; font-size: 14px; color: #1e293b; }
-    .kma-faixa:empty { display: none; }
-    .kma-solic { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid #e2e8f0; padding-top: 10px; }
-    .kma-solic-l { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-    .kma-avatar { width: 32px; height: 32px; border-radius: 999px; background: #e0ecff; color: #044AAA; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; flex: none; }
-    .kma-chip-prazo { font-size: 12px; font-weight: 600; color: #b45309; background: #fffbeb; border: 1px solid #fcd34d; border-radius: 999px; padding: 2px 10px; }
-    .kma-linha-dia { position: relative; padding-left: 28px; }
-    .kma-linha-dia::before { content: ''; position: absolute; left: 7px; top: 6px; bottom: 6px; border-left: 2px solid #cbd5e1; }
-    .kma-ponto { position: relative; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; background: #fff; }
-    .kma-ponto::before { content: ''; position: absolute; left: -26px; top: 14px; width: 12px; height: 12px; border-radius: 999px; background: #fff; border: 3px solid #044AAA; }
-    .kma-ponto-fim::before { border-color: #10b981; }
-    .kma-ponto-t { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: #0f172a; }
-    .kma-total { background: #044AAA; color: #fff; border-radius: 16px; padding: 14px 16px; margin: 10px 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .kma-total .kma-banner-n { font-size: 34px; }
-    .kma-contador { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 999px; background: #D85736; color: #fff; font-size: 12px; text-align: center; }
-    /* admin */
-    .kma-cab { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-    .kma-cab h2 { font-size: 26px; font-weight: 600; color: #0f172a; line-height: 1.2; }
-    .kma-cab p { font-size: 14px; color: #64748b; margin-top: 4px; max-width: 46rem; }
-    .kma-btn-sm { font-size: 14px; font-weight: 600; padding: 8px 18px; min-height: 40px; border: 2px solid #044AAA; color: #044AAA; background: #fff; border-radius: 12px; cursor: pointer; }
-    .kma-filtros { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
-    .kma-filtros select, .kma-filtros input { min-height: 44px; padding: 0 12px; border: 1.5px solid #cbd5e1; border-radius: 12px; background: #fff; font-size: 15px; }
-    .kma-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
-    .kma-tile { border: 1px solid #e2e8f0; border-radius: 14px; background: #fff; padding: 10px 14px; }
-    .kma-tile small { display: block; font-size: 13px; color: #64748b; }
-    .kma-tile b { display: block; font-size: 28px; font-weight: 600; color: #0f172a; line-height: 1.2; }
-    .kma-tile .kma-vm { color: #b91c1c; }
-    .kma-tab { width: 100%; border-collapse: collapse; font-size: 14px; }
-    .kma-tab th { background: #f1f5f9; text-align: left; font-weight: 600; color: #1e293b; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; }
-    .kma-tab td { padding: 10px 12px; border-bottom: 1px solid #e2e8f0; color: #1e293b; vertical-align: middle; }
-    .kma-tab .kma-n { text-align: right; font-variant-numeric: tabular-nums; }
-    .kma-tab .kma-baixo td { background: #fef2f2; }
-    .kma-lar { color: #b45309; font-weight: 600; } .kma-vm { color: #b91c1c; font-weight: 600; } .kma-vd { color: #047857; font-weight: 600; }
-    .kma-nota { font-size: 13px; color: #64748b; margin-top: 10px; }
-    .kma-barras { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 14px; }
-    @media (max-width: 640px) { .kma-barras { grid-template-columns: 1fr; } }
-    .kma-barra { display: grid; grid-template-columns: 9rem 1fr 2rem; align-items: center; gap: 8px; font-size: 14px; margin: 6px 0; }
-    .kma-barra i { display: block; height: 10px; border-radius: 6px; background: #e2e8f0; position: relative; overflow: hidden; }
-    .kma-barra i span { position: absolute; inset: 0 auto 0 0; background: #044AAA; border-radius: 6px; }
-    .kma-barra-neg i span { background: #fb923c; }
-    .kma-colunas { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 12px; align-items: end; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px; min-height: 160px; }
-    .kma-coluna { text-align: center; font-size: 13px; color: #64748b; display: flex; flex-direction: column; justify-content: flex-end; height: 140px; }
-    .kma-coluna span { display: block; background: #044AAA; border-radius: 6px 6px 0 0; margin-top: 4px; min-height: 2px; }
-    .kma-coluna b { font-weight: 600; color: #0f172a; }
-    /* Privacidade (pages/privacidade.js e admin-privacidade.js) */
-    .priv-aviso { font-size: 12px; line-height: 1.4; color: #1e3a8a; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 8px 10px; margin-top: 6px; }
-    .priv-aviso-am { color: #92400e; background: #fffbeb; border-color: #fcd34d; }
-    .priv-sec { border: 1px solid #e2e8f0; border-radius: 12px; margin-bottom: 8px; background: #fff; }
-    .priv-sec > summary { cursor: pointer; list-style: none; padding: 12px 14px; font-size: 15px; font-weight: 600; color: #0f172a; display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
-    .priv-sec > summary::-webkit-details-marker { display: none; }
-    .priv-sec > summary::after { content: "›"; font-size: 20px; color: #94a3b8; transition: transform .15s; }
-    .priv-sec[open] > summary::after { transform: rotate(90deg); }
-    .priv-sec .priv-txt { padding: 0 14px 12px; font-size: 14px; line-height: 1.5; color: #475569; }
-    .priv-sec .priv-txt p { margin: 0 0 8px; } .priv-sec .priv-txt ul { margin: 0 0 8px; padding-left: 18px; list-style: disc; }
-    .priv-linha { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid #f1f5f9; font-size: 14px; }
-    .priv-linha span:first-child { color: #475569; } .priv-linha span:last-child { color: #0f172a; text-align: right; overflow-wrap: anywhere; }
-    .priv-chip { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: #fef3c7; color: #92400e; white-space: nowrap; }
-    .priv-chip-ok { background: #d1fae5; color: #065f46; } .priv-chip-er { background: #fee2e2; color: #991b1b; }
-    .priv-opcao { display: flex; gap: 10px; align-items: flex-start; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; }
-    .priv-opcao input { margin-top: 3px; width: 18px; height: 18px; flex: none; accent-color: #044AAA; }
-    .priv-opcao b { display: block; font-size: 14px; color: #0f172a; } .priv-opcao small { font-size: 13px; color: #64748b; line-height: 1.4; }
-    .priv-opcao:has(input:checked) { border-color: #044AAA; background: #eff6ff; }
-    .priv-btn-perigo { background: #b91c1c !important; border-color: #b91c1c !important; color: #fff !important; }
-    /* Layout dos esboços vale só no APK (html.app-nativo). No navegador o mesmo conteúdo fica compacto e neutro. */
-    html:not(.app-nativo) .kma-banner { background: #f8fafc; color: #0f172a; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 14px; }
-    html:not(.app-nativo) .kma-banner-n { font-size: 20px; }
-    html:not(.app-nativo) .kma-banner-chip { background: #e2e8f0; color: #334155; font-size: 12px; padding: 4px 10px; }
-    html:not(.app-nativo) .kma-km-n { font-size: 16px; }
-    html:not(.app-nativo) .kma-btn { width: auto; min-height: 36px; padding: 0 16px; font-size: 14px; border-radius: 10px; }
-    html:not(.app-nativo) .kma-slot .kma-btn { width: auto; align-self: flex-start; }
-    html:not(.app-nativo) .kma-rodape { flex-direction: row; justify-content: flex-end; }
-    html:not(.app-nativo) .kma-rodape-2 { display: flex; justify-content: flex-end; }
-    html:not(.app-nativo) .kma-ov { align-items: center; }
-    html:not(.app-nativo) .kma-sheet { border-radius: 16px; padding-top: 18px; }
-    html:not(.app-nativo) .kma-grab { display: none; }
-    html:not(.app-nativo) .kma-aval-card { flex: 0 0 auto; padding: 6px 12px; border-radius: 10px; }
-    html:not(.app-nativo) .kma-aval-card .kma-ico { width: 28px; height: 28px; font-size: 15px; border-radius: 8px; }
-    html:not(.app-nativo) .kma-aval-card b { font-size: 14px; } html:not(.app-nativo) .kma-aval-card small { font-size: 12px; }
-
-    .btn-ver-mapa:hover { background: #dbeafe; }
-    .btn-ver-mapa:focus-visible { outline: 2px solid #1e40af; outline-offset: 2px; }
-    @media (pointer: coarse) { .btn-ver-mapa { min-height: 32px; padding: 4px 10px; font-size: 12px; } }
-    #menu-cadastros .nav-pill, body.ui-admin #header-nav-admin #menu-cadastros .nav-pill { width: 100%; justify-content: flex-start; text-align: left; margin: 0; }
-    #menu-cadastros .nav-pill.hidden, body.ui-admin #header-nav-admin #menu-cadastros .nav-pill.hidden { display: none; }
-    #grupo-cadastros.ativo > .nav-pill { background: #1e293b; color: #fff; border-color: #1e293b; }
-
-    /* Linha de metadado com ícone pequeno (solicitante, condutor, etc.) */
-    .trip-meta-row { @apply flex items-center gap-1.5 text-xs text-slate-500 mt-2 font-medium; }
-    .trip-meta-row svg { @apply w-3.5 h-3.5 text-slate-400 shrink-0; }
-
-    /* Caixas de aviso (usadas em Registro de KM) - substituem classes do
-       Bootstrap ("alert alert-success" etc.) que nunca existiram de verdade
-       neste app (só Tailwind), deixando aquela tela sem nenhum estilo. */
-    .alert-box { @apply rounded-xl border-l-4 p-4 text-sm font-medium; }
-    .alert-success { @apply bg-emerald-50/80 border-emerald-500 text-emerald-900; }
-    .alert-warning { @apply bg-amber-50/80 border-amber-500 text-amber-900; }
-    .alert-info { @apply bg-sky-50/80 border-sky-500 text-sky-900; }
-    .alert-danger { @apply bg-rose-50/80 border-rose-500 text-rose-900; }
-
-    /* Inputs (também usada em <select> e <textarea> em toda a aplicação) -
-       mantém a borda mais grossa/escura pedida pelo usuário pra destacar os
-       campos, com o visual mais arredondado do novo modelo. */
-    .input-field {
-      @apply w-full px-3.5 py-2.5 bg-slate-50/50 border-2 border-slate-400 rounded-xl text-slate-900 text-sm
-             placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-mc-azul/20
-             focus:border-mc-azul transition-all duration-150;
-    }
-    .input-field:disabled {
-      @apply bg-slate-100 text-slate-500 cursor-not-allowed border-slate-200;
-    }
-
-    /* Botões */
-    .btn-primary {
-      @apply bg-mc-azul text-white px-4 py-2.5 rounded-xl text-sm font-semibold
-             hover:bg-mc-azul-escuro active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-mc-azul/30
-             transition-all duration-150 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed;
-    }
-    .btn-secondary {
-      @apply bg-white text-slate-700 px-4 py-2.5 rounded-xl text-sm font-semibold border border-slate-200
-             hover:bg-slate-50 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-slate-200
-             transition-all duration-150 shadow-subtle;
-    }
-    .btn-success {
-      @apply bg-mc-verde text-white px-4 py-2.5 rounded-xl text-sm font-semibold
-             hover:bg-mc-verde-escuro active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-mc-verde/30
-             transition-all duration-150 shadow-sm;
-    }
-    .btn-danger {
-      @apply bg-mc-vermelho text-white px-4 py-2.5 rounded-xl text-sm font-semibold
-             hover:bg-mc-vermelho-escuro active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-mc-vermelho/30
-             transition-all duration-150 shadow-sm;
-    }
-    .btn-warning {
-      /* PEDIDO DO USUÁRIO (Gerenciamento de Solicitações: "botão ocupado -
-         cor amarela"): só o botão "Ocupado" usa esta classe (ver
-         pages/gerenciamento-solicitacoes.js) - trocado de laranja p/ amarelo. */
-      @apply bg-mc-amarelo text-white px-4 py-2.5 rounded-xl text-sm font-semibold
-             hover:bg-amber-600 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-mc-amarelo/30
-             transition-all duration-150 shadow-sm;
-    }
-    .btn-azul-claro {
-      /* PEDIDO DO USUÁRIO (Minhas Solicitações: "botão editar - cor azul
-         claro"): classe própria, só p/ não afetar os outros botões que já
-         usam btn-outline em outras telas. */
-      @apply bg-sky-100 text-sky-700 px-4 py-2.5 rounded-xl text-sm font-semibold border border-sky-200
-             hover:bg-sky-200 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-sky-300
-             transition-all duration-150;
-    }
-    .btn-outline {
-      @apply bg-transparent border border-slate-300 text-slate-700 px-4 py-2.5 rounded-xl text-sm font-semibold
-             hover:bg-slate-100 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-slate-200
-             transition-all duration-150;
-    }
-
-    /* PEDIDO DO USUÁRIO (Gerenciamento de Solicitações: "botões de ação -
-       diminuir o tamanho, usar cores mais claras - como paleta de status"):
-       versão pequena/clara dos botões de ação da tabela (Confirmar/Ocupado/
-       Cancelar/Salvar) - mesma paleta clara (fundo pastel + texto colorido +
-       borda) já usada nos badges de status (.badge-confirmada etc.) acima,
-       só que em formato de botão em pílula (rounded-full), bem menor que os
-       botões sólidos (.btn-success/.btn-warning/.btn-danger/.btn-primary)
-       usados no resto do app. Usado só na coluna "Ações" dessa tabela - as
-       outras telas continuam com os botões sólidos de sempre. */
-    .btn-acao-claro {
-      @apply inline-flex items-center rounded-full border text-[9px] font-semibold leading-none
-             px-1.5 py-1 transition-colors duration-150;
-    }
-    .btn-acao-verde { @apply bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100; }
-    .btn-acao-amarelo { @apply bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100; }
-    .btn-acao-vermelho { @apply bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100; }
-    .btn-acao-azul { @apply bg-sky-50 text-sky-700 border-sky-200 hover:bg-sky-100; }
-
-    /* Pílulas de navegação (topo do Gestor/Admin) - fundo neutro por
-       padrão, ganham a cor da seção só quando ativas (pílula da tela
-       aberta no momento). */
-    .nav-pill {
-      @apply inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-sm font-semibold
-             border border-transparent bg-slate-100 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900
-             transition-all duration-150 whitespace-nowrap;
-    }
-    .nav-pill span[aria-hidden] { font-size: 1.15em; }
-    .nav-pill-azul.active { @apply bg-mc-azul text-white shadow-sm border-mc-azul; }
-    .nav-pill-verde.active { @apply bg-mc-verde text-white shadow-sm border-mc-verde; }
-    .nav-pill-roxo.active { @apply bg-indigo-600 text-white shadow-sm border-indigo-600; }
-    .nav-pill-laranja.active { @apply bg-mc-laranja text-white shadow-sm border-mc-laranja; }
-    .nav-pill-amarelo.active { @apply bg-amber-500 text-white shadow-sm border-amber-500; }
-    .nav-pill-teal.active { @apply bg-mc-teal text-white shadow-sm border-mc-teal; }
-    .nav-pill-cinza.active { @apply bg-slate-800 text-white shadow-sm border-slate-800; }
-    .nav-pill-vermelho.active { @apply bg-mc-vermelho text-white shadow-sm border-mc-vermelho; }
-
-    /* Variante "cheia" da pílula pro menu lateral (PC) do Condutor/Solicitante:
-       mesma cor/estado ativo do nav-pill normal, só troca o formato (pílula
-       arredondada -> barra retangular ocupando a largura toda da coluna). */
-    .nav-pill-full { @apply rounded-xl w-full justify-start py-2.5 px-4 text-sm font-medium; }
-
-    /* Botões do Condutor/Solicitante no topo (celular): um pouco menores que
-       antes, já que no PC eles somem e viram o menu lateral (#sidebar-nav) -
-       no celular continuam no topo, só com texto/padding mais compactos. */
-    .btn-compact { @apply text-xs px-2.5 py-1.5 rounded-lg; }
-
-    /* Indicação de "aba ativa" pros botões do Condutor/Solicitante no topo
-       (celular) - eles usam btn-success/btn-outline/btn-warning, não
-       nav-pill, então não ganham o preenchimento de cor que o admin tem;
-       aqui é um destaque (anel + sombra) em cima do estilo que já existe. */
-    #header-nav-admin button.active:not(.nav-pill) {
-      @apply ring-2 ring-mc-azul shadow-sm;
-    }
-
-    /* Tabelas */
-    /* CORREÇÃO (lote do admin - "congelar até linha de títulos das
-       colunas"): antes ".table-container" só tinha rolagem horizontal
-       (overflow-x-auto) - em listas longas (Agenda de Corridas,
-       Gerenciamento de Solicitações, Unidades/Setores etc.) a linha de
-       cabeçalho rolava junto com os dados e "sumia" lá em cima, obrigando
-       a rolar de volta pra lembrar qual coluna era qual. Agora o container
-       tem altura máxima + rolagem vertical própria, e o cabeçalho
-       (.table-th) fica "grudado" (position: sticky) no topo dele - a
-       tabela toda rola por dentro da própria caixa, com o título das
-       colunas sempre visível. max-height é generoso o bastante pra não
-       criar rolagem em tabelas pequenas (o navegador só rola quando o
-       conteúdo passa da altura). */
-    .table-container {
-      @apply overflow-x-auto rounded-xl border border-slate-200/80 bg-white shadow-subtle;
-      max-height: 65vh;
-      overflow-y: auto;
-    }
-    .table-th {
-      @apply px-4 py-3 text-left text-[11px] font-bold text-slate-500 uppercase tracking-wider bg-slate-50/80 border-b border-slate-200;
-      position: sticky;
-      top: 0;
-      z-index: 5;
-    }
-    .table-td {
-      @apply px-4 py-3 text-sm text-slate-700 border-b border-slate-100 font-medium;
-    }
-    /* Tabelas menores (dentro de modais, ou divididas lado a lado como
-       Unidades/Setores) usam uma altura máxima menor, pra caber melhor no
-       espaço reduzido sem precisar rolar a página toda. */
-    .table-container-sm {
-      max-height: 40vh;
-    }
-    /* PEDIDO DO USUÁRIO: "gerenciar solicitações deve ocupar verticalmente
-       todo o tamanho da tela" - só nesta tela (não mexe no .table-container
-       padrão, usado em Agenda/Unidades etc.) - 100vh menos uma estimativa
-       de topo do app + cabeçalho da tela + filtros + barra inferior mobile. */
-    .table-container-cheio {
-      max-height: calc(100vh - 300px);
-    }
-    /* Card em volta da tabela: sem isso, com poucas solicitações a tabela
-       fica curta e sobra um vão cinza vazio embaixo do card branco - com
-       min-height o card ocupa a tela inteira mesmo com poucos resultados. */
-    .card-tela-cheia {
-      min-height: calc(100vh - 180px);
-    }
-
-    /* Modal/Overlay */
-    .modal-overlay {
-      @apply fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4;
-    }
-    .modal-content {
-      @apply bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto animate-slide-up;
-    }
-
-    /* Toasts */
-    .toast {
-      @apply fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl shadow-lg text-white animate-slide-up flex items-center gap-2;
-    }
-    .toast-success { @apply bg-mc-verde; }
-    .toast-error { @apply bg-mc-vermelho; }
-    .toast-warning { @apply bg-mc-laranja; }
-    .toast-info { @apply bg-mc-azul; }
-
-    /* Loading spinner */
-    .spinner {
-      @apply w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin;
-    }
-
-    /* Badge notificação */
-    .notification-badge {
-      @apply absolute -top-1 -right-1 w-5 h-5 bg-mc-vermelho text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow-sm animate-pulse;
-    }
-
-    /* Cards de estatística */
-    /* CORREÇÃO (pedido do usuário: "cards muito grandes em dashboards -
-       diminuir"): padding e fonte do número reduzidos - usado só nos
-       cartões de KPI do Dashboard do Solicitante/Condutor (ver
-       dashsol-* e dashcond-* em index.html), onde ficavam 7-8 cartões
-       empilhados e ocupavam tela demais, principalmente no celular. */
-    .stat-card {
-      @apply bg-white rounded-2xl p-3 border border-slate-200/80 shadow-subtle hover:shadow-card transition-all duration-200;
-    }
-
-    /* ============================================================
-       DASHBOARD EXECUTIVO (Painel do Gestor) - cartões de KPI com
-       selo de ícone e cartões de gráfico "CSS puro" (lista ranqueada
-       com barra de progresso, barra segmentada com legenda, pódio de
-       condutores), inspirados no mockup "Painel Executivo" enviado
-       pelo usuário. Sem nenhuma biblioteca de ícone externa (Font
-       Awesome etc.) - só SVG embutido, pra manter o padrão do
-       restante do app. Usado só na tela "tela-gestor" (Dashboard);
-       as outras telas continuam com ".stat-card".
-       ============================================================ */
-    .kpi-exec-card { @apply card p-5 flex flex-col justify-between; }
-    .kpi-exec-icon { @apply w-10 h-10 rounded-xl flex items-center justify-center shrink-0; }
-    .kpi-exec-icon svg { @apply w-5 h-5; }
-    .kpi-exec-footer { @apply border-t border-slate-100 mt-3 pt-2 text-xs font-medium text-slate-400; }
-
-    .chart-exec-card { @apply card p-5 flex flex-col; }
-    .chart-exec-header { @apply flex items-center gap-3 mb-4; }
-    .chart-exec-icon { @apply w-9 h-9 rounded-xl flex items-center justify-center shrink-0; }
-    .chart-exec-icon svg { @apply w-4 h-4; }
-
-    .ranked-bar-row { @apply mb-3.5; }
-    .ranked-bar-row:last-child { @apply mb-0; }
-    .ranked-bar-track { @apply h-2 bg-slate-100 rounded-full overflow-hidden mt-1.5; }
-    .ranked-bar-fill { @apply h-full rounded-full transition-all duration-500; }
-
-    .segbar-track { @apply flex h-2.5 w-full rounded-full overflow-hidden bg-slate-100; }
-    .segbar-track > span { @apply h-full block shrink-0; }
-    .seg-legend-row { @apply flex items-center justify-between gap-2 text-xs font-medium py-1.5 border-b border-slate-100/60; }
-    .seg-legend-row:last-child { @apply border-0; }
-    .seg-legend-dot { @apply w-2.5 h-2.5 rounded-full inline-block shrink-0; }
-
-    .leader-row { @apply flex items-center gap-3 py-2.5 border-b border-slate-100/60; }
-    .leader-row:last-child { @apply border-0; }
-    .leader-avatar { @apply w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0 shadow-sm; }
-
-    /* Central de Relatórios - abas no topo (Opção B do esboço aprovado). */
-    .rel-tab { @apply flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 transition-all duration-150; }
-    .rel-tab.ativa { @apply bg-mc-azul text-white border-mc-azul shadow-sm; }
-
-    /* Perfis de Acesso - modo "Consulta" (ver app.js, aplicarModoConsultaTela):
-       esconde o(s) formulário(s) de criar/editar de uma tela "Gerenciar *"
-       quando o perfil do Admin logado não tem "Pode editar" ali. */
-    .hidden-por-consulta { display: none !important; }
-    .aviso-somente-consulta { @apply mb-4 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-sm; }
-
-    /* Perfis de Acesso - cartão por tela no formulário (novo/editar perfil),
-       com o checkbox de incluir + "Consulta" (fixo) ou "Pode editar"
-       (checkbox) à direita, conforme a natureza de cada tela. */
-    .tela-perm-card { @apply flex items-center gap-3 border border-slate-200 rounded-lg px-3.5 py-2.5 bg-slate-50; }
-    .tela-perm-card.marcada { @apply bg-blue-50 border-blue-200; }
-    .tela-perm-nome { @apply flex-1 text-sm font-medium text-slate-800; }
-    .tela-perm-badge-consulta { @apply text-xs text-sky-700 bg-sky-100 border border-sky-200 rounded-full px-2.5 py-1 whitespace-nowrap; }
-    .tela-perm-badge-acao { @apply text-xs text-slate-500 bg-slate-100 border border-slate-200 rounded-full px-2.5 py-1 whitespace-nowrap; }
-    .tela-perm-editar { @apply flex items-center gap-1.5 text-xs text-slate-700 whitespace-nowrap; }
-    .tag-nivel-editor { @apply text-[10px] bg-green-100 text-green-700 rounded px-1.5 py-0.5 ml-1; }
-    .tag-nivel-consulta { @apply text-[10px] bg-sky-100 text-sky-700 rounded px-1.5 py-0.5 ml-1; }
-
-    /* Células de tabelas geradas via JS (sem classe table-td por linha) */
-    .table-container table td {
-      @apply px-4 py-3 text-sm text-slate-700 border-b border-slate-100 align-middle font-medium;
-    }
-
-    /* PEDIDO DO USUÁRIO ("Minhas Solicitações não está responsiva no uso do
-       PC - ajuste... responsável do setor também"): com várias colunas
-       (Trajeto, Justificativa, Condutor etc.), a tabela ficava mais larga
-       que a tela em resoluções comuns de notebook - a coluna Ações (com os
-       botões Editar/Cancelar) era a primeira a ficar fora da área visível,
-       exigindo rolar a tabela pro lado SEM nenhum indício visual de que
-       dava pra rolar. Fixa (position:sticky) a última coluna (Ações) na
-       borda direita do próprio container (mesma ideia já usada no
-       cabeçalho - .table-th, sticky no topo -, só que no eixo horizontal)
-       nas 2 telas do Solicitante/Responsável do Setor que têm esse
-       problema - os botões ficam sempre visíveis, não importa o quanto
-       role pro lado. Não mexe em nenhuma outra tabela do app. */
-    #tela-minhas-solicitacoes .table-container table th:last-child,
-    #tela-minhas-solicitacoes .table-container table td:last-child,
-    #card-solicitacoes-setor .table-container table th:last-child,
-    #card-solicitacoes-setor .table-container table td:last-child {
-      position: sticky;
-      right: 0;
-      background: white;
-      box-shadow: -6px 0 6px -6px rgba(15, 23, 42, 0.18);
-    }
-    #tela-minhas-solicitacoes .table-container table th:last-child,
-    #card-solicitacoes-setor .table-container table th:last-child {
-      z-index: 6;
-    }
-
-    /* PEDIDO DO USUÁRIO (Gerenciar Solicitações: "diminuir um pouco o
-       espaçamento entre colunas" + "botões de ação - aumentar 10%") - só
-       nesta tabela (id="tabela-gestor-solicitacoes" no <div class=
-       "table-container"> dela), via seletor por id (mais específico que
-       .table-th/.table-container table td) pra não afetar nenhuma outra
-       tela que usa as mesmas classes (Agenda, Motoboy, Unidades etc.). */
-    #tabela-gestor-solicitacoes th,
-    #tabela-gestor-solicitacoes td {
-      padding-left: 0.75rem;
-      padding-right: 0.75rem;
-    }
-    #tabela-gestor-solicitacoes .btn-acao-claro {
-      font-size: 9.9px;
-      padding: 4.4px 6.6px;
-    }
-    #tabela-gestor-solicitacoes .btn-acao-verde { border: 2px solid #047857; }
-    #tabela-gestor-solicitacoes .btn-acao-amarelo { border: 2px solid #b45309; }
-    #tabela-gestor-solicitacoes .btn-acao-vermelho { border: 2px solid #be123c; }
-    #tabela-gestor-solicitacoes .btn-acao-azul { border: 2px solid #0369a1; }
-
-    /* CORREÇÃO: "menus/atributos dos 3 perfis misturados" - .nav-pill,
-       #bottom-nav button e .notification-badge definem "display" (flex/
-       inline-flex) com a MESMA especificidade da utility ".hidden" do
-       Tailwind - e por aparecerem DEPOIS dela no CSS gerado pelo CDN,
-       venciam o empate mesmo com o JS aplicando corretamente
-       classList.add('hidden') por perfil (confirmado: elemento com
-       class="nav-pill ... hidden" renderizando com display:flex mesmo
-       assim). Resultado: pílulas de navegação do Admin, Condutor E
-       Solicitante ficavam todas visíveis ao mesmo tempo (daí "tudo
-       misturado" nos três perfis) e o contador do sino de notificações
-       nunca sumia, mesmo com 0 não lidas. As regras abaixo forçam
-       "hidden" a vencer só nesses três casos - sem mexer no
-       comportamento global de ".hidden" (que precisa continuar perdendo
-       pra ".md:contents" no wrapper "hidden md:contents" dos botões do
-       Condutor/Solicitante no topo, em telas grandes - ver mais abaixo). */
-    .nav-pill.hidden,
-    #bottom-nav button.hidden,
-    .notification-badge.hidden {
-      display: none !important;
-    }
-
-    /* ============================================================
-       MOBILE / PWA
-       ============================================================ */
-
-    /* Evita zoom automático do iOS Safari ao focar em inputs com
-       font-size menor que 16px. */
-    input, select, textarea { font-size: 16px; }
-    @media (min-width: 640px) {
-      input, select, textarea { font-size: inherit; }
-    }
-
-    /* Respeita a "notch"/barra de gestos em iPhones mais novos. */
-    body {
-      padding-left: env(safe-area-inset-left);
-      padding-right: env(safe-area-inset-right);
-    }
-    #bottom-nav {
-      padding-bottom: env(safe-area-inset-bottom);
-    }
-
-    /* Barra de navegação inferior - só aparece em telas pequenas, some no desktop */
-    #bottom-nav {
-      position: fixed;
-      left: 0; right: 0; bottom: 0;
-      z-index: 40;
-      background: rgba(255, 255, 255, 0.92);
-      backdrop-filter: blur(12px);
-      border-top: 1px solid rgba(226, 232, 240, 0.8);
-      display: flex;
-    }
-    #bottom-nav button {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 2px;
-      padding: 8px 4px 6px;
-      font-size: 11px;
-      font-weight: 600;
-      background: transparent;
-      border: none;
-    }
-    #bottom-nav button svg { width: 22px; height: 22px; }
-    @media (min-width: 768px) {
-      #bottom-nav { display: none; }
-    }
-    /* Dá espaço no fim da página pra barra inferior não cobrir conteúdo/botões */
-    @media (max-width: 767.98px) {
-      #main-content { padding-bottom: 76px; }
-    }
-
-    /* Cards mobile (alternativa às tabelas em telas estreitas) */
-    .mobile-cards { display: block; }
-    .desktop-table { display: none; }
-    @media (min-width: 768px) {
-      .mobile-cards { display: none; }
-      .desktop-table { display: block; }
-    }
-    /* CORREÇÃO (pedido do usuário, "Viagens de Hoje sem apresentar cards" -
-       responsável/solicitante no PC): #lista-viagens-do-dia usa a classe
-       .mobile-cards, mas essa tela SÓ tem versão em cards - nunca teve uma
-       tabela desktop par (diferente de Minhas Solicitações/Solicitações do
-       Setor, que têm as duas). A regra geral acima escondia .mobile-cards
-       em telas >=768px esperando que .desktop-table aparecesse no lugar -
-       aqui não tem o que aparecer, então os cards simplesmente sumiam no
-       PC (contador continuava certo porque é um texto à parte, só a lista
-       ficava invisível). Mantém os cards visíveis em qualquer largura só
-       pra esta tela. */
-    #lista-viagens-do-dia.mobile-cards { display: block; }
-
-    /* Banner de instalação do PWA (Android = .apk real / iOS = instruções
-       "Adicionar à Tela de Início", ver comentário no HTML abaixo) */
-    #pwa-install-banner, #ios-install-banner {
-      position: fixed;
-      left: 12px; right: 12px;
-      bottom: calc(12px + env(safe-area-inset-bottom));
-      z-index: 60;
-      max-width: 480px;
-      margin: 0 auto;
-    }
-    @media (min-width: 768px) {
-      #pwa-install-banner, #ios-install-banner { left: auto; right: 24px; bottom: 24px; }
-    }
-
-    /* Menu lateral (Condutor/Solicitante) - é uma GAVETA que desliza da
-       esquerda, usada só no CELULAR (aberta pelo botão ☰ Menu no
-       cabeçalho). No PC esses dois perfis usam uma barra de botões fixos
-       no topo em vez disso (ver #header-nav-admin no HTML - o grupo
-       "hidden md:contents" logo abaixo dos botões do Admin). O Admin não
-       usa nada disso: continua com as pílulas horizontais no topo em tela
-       cheia, em qualquer tamanho de tela. */
-    #sidebar-nav {
-      display: none;
-      position: fixed;
-      top: 0; left: 0; bottom: 0;
-      width: 82vw;
-      max-width: 300px;
-      z-index: 70;
-      overflow-y: auto;
-      transform: translateX(-100%);
-      transition: transform 0.25s ease;
-      box-shadow: 4px 0 24px rgba(0,0,0,0.15);
-    }
-    #sidebar-nav.sidebar-ativa { display: block; }
-    #sidebar-nav.menu-lateral-aberto { transform: translateX(0); }
-    #sidebar-backdrop {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.45);
-      z-index: 65;
-    }
-    #sidebar-backdrop.menu-lateral-aberto { display: block; }
-    @media (min-width: 768px) {
-      /* No PC nem a gaveta nem o fundo escuro existem - o botão ☰ some
-         (md:hidden no próprio botão) e ninguém mais chama pra abrir. */
-      #sidebar-nav, #sidebar-backdrop { display: none !important; }
-    }
-  </style>
+  <link href="vendor/tailwind.css?v=20261225a" rel="stylesheet">
   <style>
     /* ===== UI compacta: Admin + Solicitante (Condutor/Motoboy não usam) =====
        body.ui-compacta  -> Admin e Solicitante
@@ -1150,7 +370,7 @@
     .perfil-tipo-opt:has(input:disabled) { opacity:.6; cursor:default; }
   </style>
   <script>try{var C=window.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform())document.documentElement.classList.add('app-nativo');}catch(e){}</script>
-  <link rel="stylesheet" href="estilo-sinalizacao.css?v=20261224a">
+  <link rel="stylesheet" href="estilo-sinalizacao.css?v=20261225a">
 </head>
 <body class="min-h-screen">
   <!-- PEDIDO DO USUÁRIO: tela de login 20% menor no navegador, e 15% MAIOR
@@ -4863,55 +4083,55 @@
       <button type="button" class="aj-btn" onclick="fecharAjudaPublica()">Fechar</button></div>
     <div class="aj-corpo"><div id="ajuda-publica-conteudo"></div></div>
   </div>
-  <script src="config.js?v=20261224a"></script>
-  <script src="Supabase/supabase-client.js?v=20261224a"></script>
-  <script src="api.js?v=20261224a"></script>
-  <script src="utils.js?v=20261224a"></script>
-  <script src="components.js?v=20261224a"></script>
-  <script src="pages/carregamento.js?v=20261224a"></script>
-  <script src="pages/login.js?v=20261224a"></script>
-  <script src="pages/avisos-tempo-real.js?v=20261224a"></script>
-  <script src="pages/cadastro.js?v=20261224a"></script>
-  <script src="pages/nova-solicitacao.js?v=20261224a"></script>
-  <script src="pages/minhas-solicitacoes.js?v=20261224a"></script>
-  <script src="pages/dashboard-solicitante.js?v=20261224a"></script>
-  <script src="pages/viagens-do-dia.js?v=20261224a"></script>
-  <script src="pages/notificacoes.js?v=20261224a"></script>
-  <script src="pages/km-avaliacoes.js?v=20261224a"></script>
-  <script src="pages/admin-km-avaliacoes.js?v=20261224a"></script>
-  <script src="pages/privacidade.js?v=20261224a"></script>
-  <script src="pages/admin-privacidade.js?v=20261224a"></script>
-  <script src="pages/dashboard-condutor.js?v=20261224a"></script>
-  <script src="pages/painel-dia.js?v=20261224a"></script>
-  <script src="pages/proximas-agendas.js?v=20261224a"></script>
-  <script src="pages/agenda.js?v=20261224a"></script>
-  <script src="pages/agenda-combinada.js?v=20261224a"></script>
-  <script src="pages/agenda-condutor.js?v=20261224a"></script>
-  <script src="pages/registro-km.js?v=20261224a"></script>
-  <script src="pages/gestor.js?v=20261224a"></script>
-  <script src="pages/gerenciamento-solicitacoes.js?v=20261224a"></script>
-  <script src="pages/gerenciar-motoboy-documentos.js?v=20261224a"></script>
-  <script src="pages/gerenciar-condutores.js?v=20261224a"></script>
-  <script src="pages/gerenciar-km.js?v=20261224a"></script>
-  <script src="pages/gerenciar-usuarios.js?v=20261224a"></script>
-  <script src="pages/gerenciar-unidades.js?v=20261224a"></script>
-  <script src="pages/gerenciar-cooperativas.js?v=20261224a"></script>
-  <script src="pages/gerenciar-locais.js?v=20261224a"></script>
-  <script src="pages/gerenciar-veiculos.js?v=20261224a"></script>
-  <script src="pages/gerenciar-frota.js?v=20261224a"></script>
-  <script src="pages/painel-frota.js?v=20261224a"></script>
-  <script src="pages/frota-oficial.js?v=20261224a"></script>
-  <script src="pages/gerenciar-secretarias.js?v=20261224a"></script>
-  <script src="pages/gerenciar-perfis-acesso.js?v=20261224a"></script>
-  <script src="pages/relatorios.js?v=20261224a"></script>
-  <script src="pages/avisos.js?v=20261224a"></script>
-  <script src="pages/atualizacao-apk.js?v=20261224a"></script>
-  <script src="pages/treinamento.js?v=20261224a"></script>
-  <script src="pages/ajuda.js?v=20261224a"></script>
-  <script src="pages/alterar-senha.js?v=20261224a"></script>
-  <script src="pages/menu-topo.js?v=20261224a"></script>
-  <script src="ui-layout.js?v=20261224a"></script>
-  <script src="app.js?v=20261224a"></script>
+  <script src="config.js?v=20261225a"></script>
+  <script src="Supabase/supabase-client.js?v=20261225a"></script>
+  <script src="api.js?v=20261225a"></script>
+  <script src="utils.js?v=20261225a"></script>
+  <script src="components.js?v=20261225a"></script>
+  <script src="pages/carregamento.js?v=20261225a"></script>
+  <script src="pages/login.js?v=20261225a"></script>
+  <script src="pages/avisos-tempo-real.js?v=20261225a"></script>
+  <script src="pages/cadastro.js?v=20261225a"></script>
+  <script src="pages/nova-solicitacao.js?v=20261225a"></script>
+  <script src="pages/minhas-solicitacoes.js?v=20261225a"></script>
+  <script src="pages/dashboard-solicitante.js?v=20261225a"></script>
+  <script src="pages/viagens-do-dia.js?v=20261225a"></script>
+  <script src="pages/notificacoes.js?v=20261225a"></script>
+  <script src="pages/km-avaliacoes.js?v=20261225a"></script>
+  <script src="pages/admin-km-avaliacoes.js?v=20261225a"></script>
+  <script src="pages/privacidade.js?v=20261225a"></script>
+  <script src="pages/admin-privacidade.js?v=20261225a"></script>
+  <script src="pages/dashboard-condutor.js?v=20261225a"></script>
+  <script src="pages/painel-dia.js?v=20261225a"></script>
+  <script src="pages/proximas-agendas.js?v=20261225a"></script>
+  <script src="pages/agenda.js?v=20261225a"></script>
+  <script src="pages/agenda-combinada.js?v=20261225a"></script>
+  <script src="pages/agenda-condutor.js?v=20261225a"></script>
+  <script src="pages/registro-km.js?v=20261225a"></script>
+  <script src="pages/gestor.js?v=20261225a"></script>
+  <script src="pages/gerenciamento-solicitacoes.js?v=20261225a"></script>
+  <script src="pages/gerenciar-motoboy-documentos.js?v=20261225a"></script>
+  <script src="pages/gerenciar-condutores.js?v=20261225a"></script>
+  <script src="pages/gerenciar-km.js?v=20261225a"></script>
+  <script src="pages/gerenciar-usuarios.js?v=20261225a"></script>
+  <script src="pages/gerenciar-unidades.js?v=20261225a"></script>
+  <script src="pages/gerenciar-cooperativas.js?v=20261225a"></script>
+  <script src="pages/gerenciar-locais.js?v=20261225a"></script>
+  <script src="pages/gerenciar-veiculos.js?v=20261225a"></script>
+  <script src="pages/gerenciar-frota.js?v=20261225a"></script>
+  <script src="pages/painel-frota.js?v=20261225a"></script>
+  <script src="pages/frota-oficial.js?v=20261225a"></script>
+  <script src="pages/gerenciar-secretarias.js?v=20261225a"></script>
+  <script src="pages/gerenciar-perfis-acesso.js?v=20261225a"></script>
+  <script src="pages/relatorios.js?v=20261225a"></script>
+  <script src="pages/avisos.js?v=20261225a"></script>
+  <script src="pages/atualizacao-apk.js?v=20261225a"></script>
+  <script src="pages/treinamento.js?v=20261225a"></script>
+  <script src="pages/ajuda.js?v=20261225a"></script>
+  <script src="pages/alterar-senha.js?v=20261225a"></script>
+  <script src="pages/menu-topo.js?v=20261225a"></script>
+  <script src="ui-layout.js?v=20261225a"></script>
+  <script src="app.js?v=20261225a"></script>
 
   <!-- Proteção contra erro fatal de JavaScript:
        se um arquivo externo falhar, o usuário ainda consegue visualizar o login. -->
