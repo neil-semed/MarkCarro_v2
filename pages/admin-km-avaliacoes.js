@@ -6,7 +6,7 @@
 // Todo texto do banco passa por escHtml; botões usam data-kmadm com índice.
 // ============================================================
 
-const _kmadm = { aba: 'pendentes', mes: '', cond: '', status: 'pendente', tipo: 'A', visao: 'setor', dados: null };
+const _kmadm = { aba: 'pendentes', mes: '', dia: '', cond: '', status: 'pendente', tipo: 'A', visao: 'setor', dados: null };
 let _kmadmReg = [];
 let _kmadmRel = { titulo: '', colunas: [], linhas: [], subtitulo: '' };
 let _kmadmCondutores = {};
@@ -36,12 +36,18 @@ function _kmadmMeses() {
   return out;
 }
 function _kmadmPeriodo() {
+  if (_kmadm.dia) {
+    const d = new Date(_kmadm.dia + 'T12:00:00'); d.setDate(d.getDate() - 1);
+    const ontem = dataLocalISO(d);
+    return { ini: _kmadm.dia, fim: _kmadm.dia, ant: { ini: ontem, fim: ontem } };
+  }
   const [a, m] = _kmadm.mes.split('-').map(Number);
   const ini = `${a}-${String(m).padStart(2, '0')}-01`;
   const fim = dataLocalISO(new Date(a, m, 0, 12));
   return { ini, fim, ant: (() => { const d = new Date(a, m - 2, 1, 12); const f = new Date(a, m - 1, 0, 12); return { ini: dataLocalISO(d), fim: dataLocalISO(f) }; })() };
 }
-const _kmadmNoMes = (data) => String(data || '').slice(0, 7) === _kmadm.mes;
+const _kmadmNoMes = (data) => (_kmadm.dia ? String(data || '').slice(0, 10) === _kmadm.dia : String(data || '').slice(0, 7) === _kmadm.mes);
+const _kmadmPeriodoTxt = () => (_kmadm.dia ? `Dia: ${_kmadmData(_kmadm.dia)}` : `Mês: ${_kmadm.mes}`);
 
 // ---------- abertura ----------
 function abrirKmAvaliacoesAdmin(aba) {
@@ -104,7 +110,11 @@ function _kmadmCab(titulo, sub, comExport) {
     ${comExport ? '<div class="flex gap-2"><button type="button" class="kma-btn-sm" data-kmadm="pdf">PDF</button><button type="button" class="kma-btn-sm" data-kmadm="xlsx">Excel</button></div>' : ''}</div>`;
 }
 function _kmadmSelMes() {
-  return `<select aria-label="Mês" data-kmadm-filtro="mes">${_kmadmMeses().map(([v, t]) => `<option value="${v}" ${v === _kmadm.mes ? 'selected' : ''}>${escHtml(t)}</option>`).join('')}</select>`;
+  return `<select aria-label="Mês" data-kmadm-filtro="mes" ${_kmadm.dia ? 'disabled' : ''}>${_kmadmMeses().map(([v, t]) => `<option value="${v}" ${v === _kmadm.mes ? 'selected' : ''}>${escHtml(t)}</option>`).join('')}</select>`;
+}
+function _kmadmSelDia() {
+  return `<input type="date" aria-label="Data específica" title="Data específica" data-kmadm-filtro="dia" value="${escHtml(_kmadm.dia)}">`
+    + (_kmadm.dia ? '<button type="button" class="kma-btn-sm" data-kmadm="limpar-dia">Limpar data</button>' : '');
 }
 function _kmadmSelCond() {
   const opts = Object.entries(_kmadmCondutores).sort((a, b) => String(a[1]).localeCompare(String(b[1])));
@@ -152,12 +162,12 @@ async function _kmadmRenderPendentes(c) {
     return [_kmadmDia(x.data), escHtml(x.nome || ''), escHtml(x.pend), `<span class="kma-lar">Encerrado em ${escHtml(_kmadmDia(dataLocalISO(lim)))}</span>`,
       `<button type="button" class="kma-btn-sm" data-kmadm="lancar" data-i="${i}">Lançar km</button>`];
   });
-  _kmadmGuardaExport('Km pendentes', `Mês: ${_kmadm.mes}`, ['Dia', 'Motorista', 'Pendência', 'Prazo do motorista'], lista.map(x => {
+  _kmadmGuardaExport('Km pendentes', _kmadmPeriodoTxt(), ['Dia', 'Motorista', 'Pendência', 'Prazo do motorista'], lista.map(x => {
     const lim = new Date(x.data + 'T12:00:00'); lim.setDate(lim.getDate() + 3);
     return [_kmadmDia(x.data), x.nome || '', x.pend, 'Encerrado em ' + _kmadmDia(dataLocalISO(lim))];
   }));
   c.innerHTML = _kmadmCab('Km pendentes', 'Dias e viagens em que o motorista não informou km. O gestor lança os que passaram do prazo de 3 dias.', true)
-    + `<div class="kma-filtros">${_kmadmSelMes()}${_kmadmSelCond()}</div>`
+    + `<div class="kma-filtros">${_kmadmSelMes()}${_kmadmSelDia()}${_kmadmSelCond()}</div>`
     + _kmadmTiles([['Fora do prazo', lista.length, lista.length > 0], ['Motoristas com pendência', motoristas], ['Pendências no total', todosItens.length]])
     + _kmadmTabela(['Dia', 'Motorista', 'Pendência', 'Prazo do motorista', ''], linhas)
     + '<p class="kma-nota">Lançamentos do gestor ficam registrados com nome, data e hora.</p>';
@@ -204,9 +214,10 @@ function _kmadmFechar() { document.querySelectorAll('.kma-ov').forEach(o => o.re
 async function _kmadmRenderCorrecoes(c) {
   const [pe, ap, re] = await Promise.all(['pendente', 'aprovada', 'recusada'].map(st => _rpcEtapa3('listar_correcoes_km', { p_status: st })));
   const todas = [...(pe || []), ...(ap || []), ...(re || [])];
-  const noMes = (x) => String(x.pedido_em || x.data_ref).slice(0, 7) === _kmadm.mes;
+  const dataPed = (x) => (x.pedido_em ? dataLocalISO(new Date(x.pedido_em)) : String(x.data_ref || '').slice(0, 10));
+  const noMes = (x) => (_kmadm.dia ? dataPed(x) === _kmadm.dia : String(x.pedido_em || x.data_ref).slice(0, 7) === _kmadm.mes);
   const filtroC = (x) => !_kmadm.cond || String(x.email_condutor || '').toLowerCase() === _kmadm.cond;
-  const lista = todas.filter(x => (x.status === _kmadm.status) && (x.status === 'pendente' || noMes(x)) && filtroC(x));
+  const lista = todas.filter(x => (x.status === _kmadm.status) && ((x.status === 'pendente' && !_kmadm.dia) || noMes(x)) && filtroC(x));
   const linhas = lista.map(x => {
     const i = _kmadmRef({ x });
     const ped = x.pedido_em ? `${_kmadmDia(x.pedido_em)} · ${formatarHoraBR(new Date(x.pedido_em).toTimeString().slice(0, 5))}` : '';
@@ -215,11 +226,11 @@ async function _kmadmRenderCorrecoes(c) {
       x.status === 'pendente' ? `<button type="button" class="kma-btn-sm" data-kmadm="analisar" data-i="${i}">Analisar</button>`
         : `<span class="${x.status === 'aprovada' ? 'kma-vd' : 'kma-vm'}">${x.status === 'aprovada' ? 'Aprovada' : 'Recusada'}</span>${x.motivo_decisao ? ` <span class="kma-nota">${escHtml(x.motivo_decisao)}</span>` : ''}`];
   });
-  _kmadmGuardaExport('Correções de km', `Mês: ${_kmadm.mes}`, ['Pedido', 'Motorista', 'Viagem', 'Km final salvo', 'Km final pedido', 'Situação'],
+  _kmadmGuardaExport('Correções de km', _kmadmPeriodoTxt(), ['Pedido', 'Motorista', 'Viagem', 'Km final salvo', 'Km final pedido', 'Situação'],
     lista.map(x => [_kmadmData(x.pedido_em), x.nome_condutor || '', x.tipo === 'dia' ? 'Dia ' + _kmadmDia(x.data_ref) : 'Viagem ' + _kmadmDia(x.data_ref), x.km_final_antes, x.km_final_novo, x.status]));
   c.innerHTML = _kmadmCab('Correções de km', 'Pedidos dos motoristas para alterar km já salvo.', true)
-    + `<div class="kma-filtros">${_kmadmSelMes()}${_kmadmSelCond()}<select aria-label="Situação" data-kmadm-filtro="status">${[['pendente', 'Pendentes'], ['aprovada', 'Aprovados'], ['recusada', 'Recusados']].map(([v, t]) => `<option value="${v}" ${v === _kmadm.status ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`
-    + _kmadmTiles([['Pendentes', (pe || []).length, (pe || []).length > 0], ['Aprovados no mês', (ap || []).filter(noMes).length], ['Recusados no mês', (re || []).filter(noMes).length]])
+    + `<div class="kma-filtros">${_kmadmSelMes()}${_kmadmSelDia()}${_kmadmSelCond()}<select aria-label="Situação" data-kmadm-filtro="status">${[['pendente', 'Pendentes'], ['aprovada', 'Aprovados'], ['recusada', 'Recusados']].map(([v, t]) => `<option value="${v}" ${v === _kmadm.status ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`
+    + _kmadmTiles([['Pendentes', (pe || []).length, (pe || []).length > 0], [_kmadm.dia ? 'Aprovados no dia' : 'Aprovados no mês', (ap || []).filter(noMes).length], [_kmadm.dia ? 'Recusados no dia' : 'Recusados no mês', (re || []).filter(noMes).length]])
     + _kmadmTabela(['Pedido', 'Motorista', 'Viagem', 'Km salvo', 'Km pedido', ''], linhas, [3, 4])
     + '<p class="kma-nota">O histórico guarda o valor anterior, quem pediu, quem decidiu e quando.</p>';
 }
@@ -273,7 +284,7 @@ async function _kmadmRenderRelatorios(c) {
   c.innerHTML = `<div class="kma-pilulas">${_KMADM_REL.map(([k, t]) => `<button type="button" class="kma-pilula ${k === _kmadm.tipo ? 'kma-on' : ''}" data-kmadm="rel-tipo" data-a="${k}">${escHtml(t)}</button>`).join('')}</div>`
     + _kmadmCab(tituloRel, subs[_kmadm.tipo], true)
     + (_kmadm.tipo === 'B' ? '<div class="kma-info">Quem vê: o próprio solicitante, o gestor do setor (só o setor dele) e o admin.</div>' : '')
-    + `<div class="kma-filtros">${_kmadmSelMes()}${_kmadm.tipo === 'A' || _kmadm.tipo === 'D' ? _kmadmSelCond() : ''}</div>`
+    + `<div class="kma-filtros">${_kmadmSelMes()}${_kmadmSelDia()}${_kmadm.tipo === 'A' || _kmadm.tipo === 'D' ? _kmadmSelCond() : ''}</div>`
     + (_kmadm.tipo === 'B' ? `<div class="kma-pilulas"><button type="button" class="kma-pilula ${_kmadm.visao === 'setor' ? 'kma-on' : ''}" data-kmadm="visao" data-a="setor">Por unidade e setor</button><button type="button" class="kma-pilula ${_kmadm.visao === 'solicitante' ? 'kma-on' : ''}" data-kmadm="visao" data-a="solicitante">Por solicitante</button></div>` : '')
     + '<div id="kmadm-rel-saida"><p class="kma-nota" style="text-align:center;padding:30px 0">Gerando...</p></div>';
   await _kmadmGerar();
@@ -294,7 +305,7 @@ function _kmadmBarras(obj, negativo, nomes) {
 async function _kmadmGerar() {
   const out = document.getElementById('kmadm-rel-saida');
   const p = _kmadmPeriodo();
-  const mesTxt = (_kmadmMeses().find(([v]) => v === _kmadm.mes) || [, _kmadm.mes])[1];
+  const mesTxt = _kmadm.dia ? _kmadmData(_kmadm.dia) : (_kmadmMeses().find(([v]) => v === _kmadm.mes) || [, _kmadm.mes])[1];
   try {
     if (_kmadm.tipo === 'A') {
       const [r, ant] = await Promise.all([_rpcEtapa3('relatorio_avaliacoes', { p_ini: p.ini, p_fim: p.fim }), _rpcEtapa3('relatorio_avaliacoes', { p_ini: p.ant.ini, p_fim: p.ant.fim }).catch(() => null)]);
@@ -313,7 +324,7 @@ async function _kmadmGerar() {
       const tags = _kmadmSomaTags(mot);
       _kmadmGuardaExport('Avaliação dos motoristas', mesTxt, ['Motorista', 'Média', 'Avaliações', 'Resposta', 'Notas 1 e 2'], mot.map(m => [m.nome, _kmadmMedia(m.media), m.avaliacoes, m.concluidas ? Math.round(100 * m.avaliacoes / m.concluidas) + '%' : '', m.notas_baixas]));
       out.innerHTML = _kmadmTiles([['Média geral', _kmadmMedia(media)], ['Avaliações', tot], ['Taxa de resposta', conc ? Math.round(100 * tot / conc) + '%' : '—'], ['Notas 1 e 2', baixas, baixas > 0]])
-        + _kmadmTabela(['Motorista', 'Média', 'Avaliações', 'Resposta', 'Notas 1 e 2', 'Mês anterior'], linhas, [1, 2, 3, 4, 5], mot.map(m => Number(m.media) < 4 ? 'kma-baixo' : ''))
+        + _kmadmTabela(['Motorista', 'Média', 'Avaliações', 'Resposta', 'Notas 1 e 2', _kmadm.dia ? 'Dia anterior' : 'Mês anterior'], linhas, [1, 2, 3, 4, 5], mot.map(m => Number(m.media) < 4 ? 'kma-baixo' : ''))
         + `<div class="kma-barras"><div><b>Mais citados</b>${_kmadmBarras(tags, false, k => !_KMADM_NEGATIVAS.includes(k))}</div><div><b>Pontos de atenção</b>${_kmadmBarras(tags, true, k => _KMADM_NEGATIVAS.includes(k))}</div></div>`;
     } else if (_kmadm.tipo === 'B') {
       const r = await _rpcEtapa3('relatorio_avaliacoes', { p_ini: p.ini, p_fim: p.fim });
@@ -433,6 +444,7 @@ document.addEventListener('click', (ev) => {
   const reg = _kmadmReg[Number(el.getAttribute('data-i'))] || {};
   switch (a) {
     case 'aba': carregarKmAvaliacoesAdmin(el.getAttribute('data-a')); break;
+    case 'limpar-dia': _kmadm.dia = ''; carregarKmAvaliacoesAdmin(); break;
     case 'lancar': _kmadmAbrirLancar(reg); break;
     case 'lancar-ok': _kmadmLancarOk(); break;
     case 'analisar': _kmadmAbrirAnalise(reg.x); break;
